@@ -1,0 +1,109 @@
+{
+  "save": {
+    "storageKey": "pocket_tea_shop_save_v1",
+    "schemaVersion": 1,
+    "autoSaveIntervalSec": 10,
+    "maxOfflineSeconds": 43200
+  },
+  "grid": {
+    "width": 8,
+    "height": 8,
+    "tileWidth": 96,
+    "tileHeight": 48,
+    "doorX": 3,
+    "doorY": 7
+  },
+  "limits": {
+    "maxCustomersBase": 2,
+    "maxCustomersCap": 6,
+    "maxTrashCount": 8,
+    "trashPenaltyThreshold": 4,
+    "trashRepPenaltyEach": 3,
+    "maxLevel": 12,
+    "maxDisplaySlots": 3,
+    "minCameraZoom": 0.65,
+    "maxCameraZoom": 1.6
+  },
+  "economy": {
+    "startingCoins": 180,
+    "startingJade": 15,
+    "waterSpeedMultiplier": 2.0,
+    "speedupJadeCost": 1,
+    "sellRefundRatio": 0.5,
+    "baseReputation": 10,
+    "reputationPerLevel": 5,
+    "customerSpawnMinSec": 5,
+    "customerSpawnMaxSec": 10,
+    "trashSpawnChance": 0.28,
+    "trashCleanCoins": 4,
+    "trashCleanXp": 5
+  },
+  "mixing": {
+    "windowStart": 0.15,
+    "windowEnd": 0.85,
+    "needleSpeed": 1.35,
+    "perfectHalfWidth": 0.08,
+    "goodHalfWidth": 0.18,
+    "goodMultiplier": 1.15,
+    "perfectMultiplier": 1.35
+  },
+  "stationPrices": {
+    "planter": {
+      "coins": 75,
+      "jade": 0,
+      "unlockLevel": 1,
+      "repBonus": 2,
+      "name": "Herb Planter"
+    },
+    "kettle": {
+      "coins": 140,
+      "jade": 0,
+      "unlockLevel": 1,
+      "repBonus": 4,
+      "name": "Magic Kettle"
+    },
+    "display_table": {
+      "coins": 110,
+      "jade": 0,
+      "unlockLevel": 1,
+      "repBonus": 3,
+      "name": "Display Table"
+    }
+  },
+  "palette": {
+    "bgOuter": "#f5e6d3",
+    "bgOuterBottom": "#e9d3b8",
+    "wallLeft": "#fdf1e2",
+    "wallRight": "#f5e4cf",
+    "wallTrim": "#c7a07e",
+    "floorLight": "#e6c7a1",
+    "floorDark": "#dab58a",
+    "floorEdge": "#b78b62",
+    "windowSky": "#c7ecff",
+    "windowSun": "#fff3b8",
+    "windowFrame": "#a97e5d",
+    "woodDark": "#6f4b32",
+    "woodMid": "#9c6e4b",
+    "woodLight": "#c89a70",
+    "soil": "#6d4c3d",
+    "soilWet": "#4e3529",
+    "terracotta": "#d98a6c",
+    "terracottaDark": "#b3664b",
+    "brass": "#e0b454",
+    "brassDark": "#ad822d",
+    "cream": "#fffaf3",
+    "linen": "#f3ebe1",
+    "matcha": "#6ea873",
+    "matchaDark": "#4f8054",
+    "sakura": "#f2a2ba",
+    "sakuraDark": "#c96884",
+    "jade": "#44c2a8",
+    "lavender": "#a993d4",
+    "honey": "#f0b84d",
+    "teaWater": "#bfe8df",
+    "shadow": "rgba(74, 53, 39, 0.18)",
+    "highlightGood": "rgba(110, 168, 115, 0.45)",
+    "highlightBad": "rgba(212, 91, 91, 0.45)",
+    "highlightSelect": "rgba(240, 184, 77, 0.7)"
+  }
+}
