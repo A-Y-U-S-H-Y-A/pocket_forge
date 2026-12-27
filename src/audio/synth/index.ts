@@ -1,6 +1,16 @@
+import sfxConfig from '../sfx.json';
 import type { SfxId } from '../../contracts/ids';
 
-const PENTATONIC = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+interface ToneSpec {
+  freq: number;
+  endFreq: number;
+  durationSec: number;
+  wave: OscillatorType;
+  volume: number;
+  delaySec: number;
+}
+
+const SFX_MAP = sfxConfig.sfx as Record<SfxId, ToneSpec[]>;
 
 export class TeaAudioSynth {
   private ctx: AudioContext | null = null;
@@ -29,86 +39,49 @@ export class TeaAudioSynth {
     return this.muted;
   }
 
-  private tone(
-    freq: number,
-    endFreq: number,
-    durationSec: number,
-    type: OscillatorType = 'sine',
-    volume = 0.08,
-    delaySec = 0,
-  ): void {
+  private tone(spec: ToneSpec): void {
     if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
     try {
-      const now = this.ctx.currentTime + delaySec;
+      const now = this.ctx.currentTime + spec.delaySec;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, now);
-      osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + durationSec);
-      gain.gain.setValueAtTime(volume, now);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+      osc.type = spec.wave;
+      osc.frequency.setValueAtTime(spec.freq, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, spec.endFreq), now + spec.durationSec);
+      gain.gain.setValueAtTime(spec.volume, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + spec.durationSec);
       osc.connect(gain);
       gain.connect(this.ctx.destination);
       osc.start(now);
-      osc.stop(now + durationSec + 0.01);
+      osc.stop(now + spec.durationSec + 0.01);
     } catch {
       // ignore playback error
     }
   }
 
   play(id: SfxId): void {
-    switch (id) {
-      case 'pop': this.tone(520, 740, 0.07, 'sine', 0.07); break;
-      case 'coin':
-        this.tone(988, 988, 0.14, 'sine', 0.08, 0);
-        this.tone(1318, 1318, 0.18, 'sine', 0.08, 0.06);
-        break;
-      case 'plant': this.tone(280, 390, 0.1, 'triangle', 0.09); break;
-      case 'harvest':
-        [523, 659, 784].forEach((f, i) => this.tone(f, f * 1.04, 0.12, 'triangle', 0.08, i * 0.05));
-        break;
-      case 'brewStart': this.tone(240, 320, 0.14, 'sine', 0.08); break;
-      case 'mixGood': this.tone(587, 784, 0.14, 'sine', 0.09); break;
-      case 'mixPerfect':
-        [587, 784, 988, 1175].forEach((f, i) => this.tone(f, f, 0.18, 'sine', 0.09, i * 0.055));
-        break;
-      case 'mixMiss': this.tone(240, 170, 0.16, 'triangle', 0.08); break;
-      case 'serve':
-        this.tone(659, 659, 0.14, 'sine', 0.08, 0);
-        this.tone(880, 880, 0.18, 'sine', 0.08, 0.06);
-        break;
-      case 'effect':
-        [740, 988, 1480].forEach((f, i) => this.tone(f, f * 1.05, 0.22, 'sine', 0.07, i * 0.06));
-        break;
-      case 'levelUp':
-        [523, 659, 784, 1046].forEach((f, i) => this.tone(f, f, 0.24, 'triangle', 0.1, i * 0.08));
-        break;
-      case 'clean': this.tone(460, 820, 0.09, 'sine', 0.07); break;
-      case 'pet':
-        this.tone(620, 920, 0.08, 'sine', 0.07, 0);
-        this.tone(760, 1040, 0.09, 'sine', 0.07, 0.07);
-        break;
-      case 'buy':
-        this.tone(440, 440, 0.1, 'triangle', 0.08, 0);
-        this.tone(587, 587, 0.12, 'triangle', 0.08, 0.05);
-        break;
-      case 'error':
-        this.tone(200, 180, 0.08, 'triangle', 0.08, 0);
-        this.tone(160, 140, 0.1, 'triangle', 0.08, 0.07);
-        break;
-      case 'questDone':
-        [523, 659, 784, 988, 1318].forEach((f, i) => this.tone(f, f, 0.24, 'sine', 0.09, i * 0.07));
-        break;
+    const tones = SFX_MAP[id];
+    if (!tones) return;
+    for (const spec of tones) {
+      this.tone(spec);
     }
   }
 
   startAmbient(): void {
     if (this.ambientTimer !== null) return;
+    const { intervalMs, durationSec, volume, wave, notes } = sfxConfig.ambient;
     this.ambientTimer = window.setInterval(() => {
       if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
-      const note = PENTATONIC[Math.floor(Math.random() * PENTATONIC.length)];
-      this.tone(note, note, 0.7, 'sine', 0.022, 0);
-    }, 1800);
+      const note = notes[Math.floor(Math.random() * notes.length)];
+      this.tone({
+        freq: note,
+        endFreq: note,
+        durationSec,
+        wave: wave as OscillatorType,
+        volume,
+        delaySec: 0,
+      });
+    }, intervalMs);
   }
 
   stopAmbient(): void {
