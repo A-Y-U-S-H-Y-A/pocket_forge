@@ -12,17 +12,31 @@ export function drawCustomerEffect(
   switch (effectId) {
     case 'sparkle': {
       ctx.fillStyle = '#ffe975';
+      ctx.strokeStyle = '#6e4008';
+      ctx.lineWidth = Math.max(0.8, 1 * z);
       for (let i = 0; i < 4; i += 1) {
         const a = timeSec * 3.5 + i * (Math.PI * 0.5);
+        const sx = cx + Math.cos(a) * 20 * z;
+        const sy = bodyY - 12 * z + Math.sin(a) * 8 * z;
+        const r = 4.6 * z;
         ctx.beginPath();
-        ctx.arc(cx + Math.cos(a) * 20 * z, bodyY - 12 * z + Math.sin(a) * 8 * z, 3.5 * z, 0, Math.PI * 2);
+        ctx.moveTo(sx, sy - r);
+        ctx.lineTo(sx + r * 0.32, sy - r * 0.32);
+        ctx.lineTo(sx + r, sy);
+        ctx.lineTo(sx + r * 0.32, sy + r * 0.32);
+        ctx.lineTo(sx, sy + r);
+        ctx.lineTo(sx - r * 0.32, sy + r * 0.32);
+        ctx.lineTo(sx - r, sy);
+        ctx.lineTo(sx - r * 0.32, sy - r * 0.32);
+        ctx.closePath();
         ctx.fill();
+        ctx.stroke();
       }
       break;
     }
     case 'sleepy_zzz': {
       ctx.fillStyle = '#8b79c9';
-      ctx.font = `bold ${Math.max(10, 12 * z)}px sans-serif`;
+      ctx.font = `900 ${Math.max(10, 12 * z)}px Georgia, serif`;
       ctx.textAlign = 'center';
       for (let i = 0; i < 3; i += 1) {
         const p = (timeSec * 0.7 + i * 0.33) % 1;
