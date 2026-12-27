@@ -2,13 +2,18 @@
 
 A cozy magical tea shop simulation game for the web, inspired by **Breaktime Studios'** classic iOS titles *Pocket Potions* and *Sweet Shop*.
 
-## Features
-- **Isometric Fairytale Tea Cottage:** Checkerboard honey-oak parquet floors, striped wallpaper, mahogany wainscoting, arched window overlooking rolling hills, hanging spice jars, menu chalkboard, and twinkling brass fairy lights.
-- **Herb Planters:** Grow 8 magical tea herbs on real-time timers with watering (2x speed), Jade Leaf speed-ups, and offline progress (capped at 12 hours).
-- **Magic Kettles & Stirring Mini-Game:** Brew 10 enchanted teas and tap the sweeping golden diamond pointer inside the emerald sweet spot (`Good +15%` / `Perfect +35%`).
-- **Display Tables & Fairytale Visitors:** Stock porcelain teacups for 6 customer archetypes with custom thought bubbles, patience gauges, favorite-tea tips, and 10 whimsical tea effect animations.
-- **Mascots, Cleaning, Quests & Decor:** Adopt 4 wandering pets, sweep up teacup spills, follow Grandma Willow's 10 mentor quests, and arrange 10 decorations to boost Reputation.
-- **Zero External Assets:** 100% procedural Canvas 2D art, custom inline SVG icons, skeuomorphic carved-wood & parchment UI, and Web Audio API synthesis.
+## Editable JSON Data Files
+All balance numbers, prices, recipes, quests, starter layout, palette, and sound recipes live in plain JSON:
+- `src/config/game.config.json` — grid size, limits, starting currency, economy & mixing tuning, station prices, and palette
+- `src/config/starter-state.json` — starter herbs, tea cups, and initial shop layout
+- `src/data/ingredients/ingredients.json` — all 8 magical tea herbs
+- `src/data/teas/teas.json` — all 10 tea recipes and customer effects
+- `src/data/decor/decor.json` — all 10 shop decorations
+- `src/data/pets/pets.json` — all 4 mascot pets
+- `src/data/customers/customers.json` — all 6 customer archetypes
+- `src/data/quests/quests.json` — all 10 Grandma Willow mentor quests
+- `src/data/levels/levels.json` — all 12 shop level milestones
+- `src/audio/sfx.json` — all 16 Web Audio SFX recipes and ambient music-box notes
 
 ## Run Locally
 ```bash
