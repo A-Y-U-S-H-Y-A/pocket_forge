@@ -40,6 +40,10 @@ export const MIX_GOOD_HALF_WIDTH = gameConfig.mixing.goodHalfWidth;
 export const MIX_GOOD_MULTIPLIER = gameConfig.mixing.goodMultiplier;
 export const MIX_PERFECT_MULTIPLIER = gameConfig.mixing.perfectMultiplier;
 
+// Customer demand tuning
+export const CUSTOMER_DEMANDS_ENABLED = gameConfig.customers.demandsEnabled;
+export const MIX_GAME_ENABLED = gameConfig.mixing.enabled;
+
 // Economy tuning
 export const BASE_REPUTATION = gameConfig.economy.baseReputation;
 export const REPUTATION_PER_LEVEL = gameConfig.economy.reputationPerLevel;

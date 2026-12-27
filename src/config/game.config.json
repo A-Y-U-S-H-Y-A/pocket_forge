@@ -39,6 +39,7 @@
     "trashCleanXp": 5
   },
   "mixing": {
+    "enabled": false,
     "windowStart": 0.15,
     "windowEnd": 0.85,
     "needleSpeed": 1.35,
@@ -46,6 +47,9 @@
     "goodHalfWidth": 0.18,
     "goodMultiplier": 1.15,
     "perfectMultiplier": 1.35
+  },
+  "customers": {
+    "demandsEnabled": false
   },
   "stationPrices": {
     "planter": {

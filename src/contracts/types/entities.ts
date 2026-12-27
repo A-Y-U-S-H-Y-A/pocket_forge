@@ -64,7 +64,7 @@ export interface CustomerEntity {
   targetGx: number;
   targetGy: number;
   phase: CustomerPhase;
-  desiredTeaId: TeaId;
+  desiredTeaId: TeaId | null;
   heldCup: TeaCupItem | null;
   reservedStationId: string | null;
   patienceLeft: number;

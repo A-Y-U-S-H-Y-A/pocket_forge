@@ -143,7 +143,7 @@ export function drawCustomer(
   }
 
   // Parchment thought bubble with painted mini teacup (zero OS emojis)
-  if (customer.phase === 'browsing' || customer.phase === 'waiting_order') {
+  if (customer.desiredTeaId && (customer.phase === 'browsing' || customer.phase === 'waiting_order')) {
     const tea = getTea(customer.desiredTeaId);
     const bx = cx;
     const by = bodyY - 66 * z;
@@ -173,9 +173,12 @@ export function drawCustomer(
     ctx.beginPath();
     ctx.ellipse(bx, by - 3 * z, 5.5 * z, 2.2 * z, 0, 0, Math.PI * 2);
     ctx.fill();
+  }
 
-    // Brass-framed patience gauge
+  // Brass-framed patience gauge (shows for all waiting customers)
+  if (customer.phase === 'browsing' || customer.phase === 'waiting_order') {
     const pRatio = Math.max(0, Math.min(1, customer.patienceLeft / Math.max(1, customer.maxPatience)));
+    const by = bodyY - 66 * z;
     const bw = 28 * z;
     ctx.fillStyle = '#47240f';
     ctx.fillRect(cx - bw * 0.5 - 1 * z, by + 19 * z, bw + 2 * z, 5.5 * z);

@@ -219,10 +219,12 @@ export class ToastsTooltipView {
       const c = state.customers.find((x) => x.id === state.selected.id);
       if (!c) { this.contextBar.classList.add('hidden'); return; }
       const def = getCustomerDef(c.typeId);
-      const want = getTea(c.desiredTeaId);
-      lbl.innerHTML = `${def.name} · wants ${want.name}`;
+      const want = c.desiredTeaId ? getTea(c.desiredTeaId) : null;
+      lbl.innerHTML = want
+        ? `${def.name} · wants ${want.name}`
+        : `${def.name} · takes any tea`;
       if (c.phase === 'browsing' || c.phase === 'waiting_order') {
-        const sorted = [...state.teaInventory].sort((a, b) => (a.teaId === c.desiredTeaId ? -1 : b.teaId === c.desiredTeaId ? 1 : 0));
+        const sorted = [...state.teaInventory].sort((a, b) => (c.desiredTeaId && a.teaId === c.desiredTeaId ? -1 : c.desiredTeaId && b.teaId === c.desiredTeaId ? 1 : 0));
         sorted.slice(0, 2).forEach((cup) => {
           const t = getTea(cup.teaId);
           this.addBtn(`${svgTeaCup(cup.teaId, 14)} Serve ${t.name.split(' ')[0]}`, 'primary', () => this.onAction({ type: 'APPLY_TEA_TO_CUSTOMER', customerId: c.id, cupUid: cup.uid }));

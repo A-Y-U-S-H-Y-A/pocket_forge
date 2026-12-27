@@ -1,4 +1,5 @@
 import {
+  CUSTOMER_DEMANDS_ENABLED,
   CUSTOMER_SPAWN_MAX_SEC,
   CUSTOMER_SPAWN_MIN_SEC,
   DOOR_GRID_X,
@@ -9,6 +10,7 @@ import {
 } from '../../contracts/constants';
 import type { CustomerEntity, GameState, TeaCupItem } from '../../contracts/types';
 import type { EventBus } from '../../core/event-bus';
+import type { TeaId } from '../../contracts/ids';
 import { clamp, dist2D, nextId, pickRandom, randomRange } from '../../core/id-gen';
 import { getCustomerDef, getEligibleCustomerDefs } from '../../data/customers';
 import { getDecor } from '../../data/decor';
@@ -40,10 +42,16 @@ export function spawnCustomer(state: GameState, bus: EventBus): boolean {
   if (state.customers.length >= getMaxCustomers(state)) return false;
   const def = pickRandom(getEligibleCustomerDefs(state.reputation));
   const unlockedTeas = TEA_LIST.filter((t) => t.unlockLevel <= state.level);
-  const favUnlocked = def.favoriteTeas.filter((id) => unlockedTeas.some((t) => t.id === id));
-  const desiredTeaId = favUnlocked.length > 0 && Math.random() < 0.7
-    ? pickRandom(favUnlocked)
-    : (unlockedTeas.length > 0 ? pickRandom(unlockedTeas).id : 'cozy_mint');
+  let desiredTeaId: TeaId | null = null;
+  if (CUSTOMER_DEMANDS_ENABLED) {
+    const favUnlocked = def.favoriteTeas.filter((id) => unlockedTeas.some((t) => t.id === id));
+    desiredTeaId =
+      favUnlocked.length > 0 && Math.random() < 0.7
+        ? pickRandom(favUnlocked)
+        : unlockedTeas.length > 0
+          ? pickRandom(unlockedTeas).id
+          : 'cozy_mint';
+  }
   const spot = pickWalkableTarget(state, 1.5, 5.8, 3.0, 6.2);
   state.customers.push({
     id: nextId(state, 'cust'),
@@ -167,11 +175,16 @@ export function updateCustomers(
         c.targetGy = DOOR_GRID_Y;
         bus.emit({ type: 'float_text', gx: c.gx, gy: c.gy, text: 'Maybe later!', color: '#f5d2c4' });
       } else if (c.phaseTimer <= 0) {
-        const preferred = state.stations.find(
-          (s) => s.type === 'display_table' && s.display?.slots.some((cup) => cup.teaId === c.desiredTeaId),
-        );
-        const fallback = state.stations.find((s) => s.type === 'display_table' && (s.display?.slots.length ?? 0) > 0);
-        const table = preferred ?? fallback;
+        let table;
+        if (CUSTOMER_DEMANDS_ENABLED) {
+          const preferred = state.stations.find(
+            (s) => s.type === 'display_table' && s.display?.slots.some((cup) => cup.teaId === c.desiredTeaId),
+          );
+          const fallback = state.stations.find((s) => s.type === 'display_table' && (s.display?.slots.length ?? 0) > 0);
+          table = preferred ?? fallback;
+        } else {
+          table = state.stations.find((s) => s.type === 'display_table' && (s.display?.slots.length ?? 0) > 0);
+        }
         if (table) {
           c.reservedStationId = table.id;
           c.targetGx = table.gx;
@@ -194,8 +207,12 @@ export function updateCustomers(
       } else if (d <= 0.25 && c.reservedStationId) {
         const table = state.stations.find((s) => s.id === c.reservedStationId && s.display);
         if (table && table.display && table.display.slots.length > 0) {
-          const wantIdx = table.display.slots.findIndex((cup) => cup.teaId === c.desiredTeaId);
-          const [cup] = table.display.slots.splice(wantIdx >= 0 ? wantIdx : 0, 1);
+          let wantIdx = 0;
+          if (CUSTOMER_DEMANDS_ENABLED && c.desiredTeaId) {
+            wantIdx = table.display.slots.findIndex((cup) => cup.teaId === c.desiredTeaId);
+            if (wantIdx < 0) wantIdx = 0;
+          }
+          const [cup] = table.display.slots.splice(wantIdx, 1);
           payAndStartEffect(state, c, cup, 1.0, bus);
           servedCount += 1;
         } else {

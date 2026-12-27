@@ -1,4 +1,4 @@
-import { MIX_GOOD_HALF_WIDTH, MIX_PERFECT_HALF_WIDTH } from '../../contracts/constants';
+import { MIX_GAME_ENABLED, MIX_GOOD_HALF_WIDTH, MIX_PERFECT_HALF_WIDTH } from '../../contracts/constants';
 import type { StationEntity } from '../../contracts/types';
 
 export interface MixBarRect {
@@ -27,6 +27,8 @@ export function drawMixBarOverlay(
   zoom: number,
   timeSec: number,
 ): void {
+  if (!MIX_GAME_ENABLED) return;
+
   const k = station.type === 'kettle' ? station.kettle : undefined;
   if (!k || !k.teaId || k.ready || k.mixAttempted) return;
 

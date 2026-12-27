@@ -1,4 +1,5 @@
 import type { CameraState, GameState, GridPos, ParticleKind } from '../../contracts/types';
+import { MIX_GAME_ENABLED } from '../../contracts/constants';
 import { depthKey, gridToScreen } from '../../core/iso-math';
 import { getDecor } from '../../data/decor';
 import { FxLayer } from '../../render/fx';
@@ -50,6 +51,7 @@ export class GameRenderer {
   }
 
   hitTestMixBars(state: GameState, sx: number, sy: number, camera: CameraState): string | null {
+    if (!MIX_GAME_ENABLED) return null;
     for (const st of state.stations) {
       const k = st.type === 'kettle' ? st.kettle : undefined;
       if (!k || !k.teaId || k.ready || k.mixAttempted) continue;

@@ -1,4 +1,5 @@
 import {
+  MIX_GAME_ENABLED,
   MIX_GOOD_HALF_WIDTH,
   MIX_GOOD_MULTIPLIER,
   MIX_NEEDLE_SPEED,
@@ -48,11 +49,13 @@ export function startBrew(state: GameState, stationId: string, teaId: TeaId, bus
 }
 
 export function isMixWindowOpen(state: GameState, stationId: string): boolean {
+  if (!MIX_GAME_ENABLED) return false;
   const st = state.stations.find((s) => s.id === stationId && s.type === 'kettle' && s.kettle);
   return !!(st && st.kettle && st.kettle.teaId && !st.kettle.ready && !st.kettle.mixAttempted);
 }
 
 export function tapMix(state: GameState, stationId: string, bus: EventBus): BrewQuality | null {
+  if (!MIX_GAME_ENABLED) return null;
   const st = state.stations.find((s) => s.id === stationId && s.type === 'kettle' && s.kettle);
   if (!st || !st.kettle || !st.kettle.teaId || st.kettle.ready || st.kettle.mixAttempted) return null;
   const dist = Math.abs(st.kettle.mixNeedlePos - st.kettle.mixSweetCenter);
