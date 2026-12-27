@@ -3,8 +3,25 @@ import type { PetId } from '../../contracts/ids';
 import type { GameState } from '../../contracts/types';
 import type { EventBus } from '../../core/event-bus';
 import { dist2D, nextId, randomRange } from '../../core/id-gen';
+import { getDecor } from '../../data/decor';
 import { getLevelDef, getLevelForXp } from '../../data/levels';
 import { getPet } from '../../data/pets';
+
+function pickPetSpot(state: GameState): { gx: number; gy: number } {
+  for (let tries = 0; tries < 14; tries += 1) {
+    const gx = randomRange(1, GRID_W - 2);
+    const gy = randomRange(2, GRID_H - 2);
+    const rx = Math.round(gx);
+    const ry = Math.round(gy);
+    const blocked = state.stations.some((s) => {
+      if (s.gx !== rx || s.gy !== ry) return false;
+      if (s.type === 'decor' && s.decorId && getDecor(s.decorId).walkable) return false;
+      return true;
+    });
+    if (!blocked) return { gx, gy };
+  }
+  return { gx: DOOR_GRID_X, gy: Math.max(2, DOOR_GRID_Y - 1) };
+}
 
 function grantXp(state: GameState, amount: number, bus: EventBus): void {
   state.xp += Math.max(0, Math.round(amount));
@@ -101,8 +118,9 @@ export function updatePets(state: GameState, dtSec: number): number {
     } else {
       pet.waitTimer -= dtSec;
       if (pet.waitTimer <= 0) {
-        pet.targetGx = randomRange(1, GRID_W - 2);
-        pet.targetGy = randomRange(2, GRID_H - 2);
+        const spot = pickPetSpot(state);
+        pet.targetGx = spot.gx;
+        pet.targetGy = spot.gy;
         pet.waitTimer = randomRange(2, 5);
       }
     }

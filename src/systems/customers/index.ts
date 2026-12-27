@@ -11,8 +11,26 @@ import type { CustomerEntity, GameState, TeaCupItem } from '../../contracts/type
 import type { EventBus } from '../../core/event-bus';
 import { clamp, dist2D, nextId, pickRandom, randomRange } from '../../core/id-gen';
 import { getCustomerDef, getEligibleCustomerDefs } from '../../data/customers';
+import { getDecor } from '../../data/decor';
+import { getIngredient } from '../../data/ingredients';
 import { getLevelDef, getLevelForXp } from '../../data/levels';
 import { getTea, TEA_LIST } from '../../data/teas';
+
+function pickWalkableTarget(state: GameState, minX: number, maxX: number, minY: number, maxY: number): { gx: number; gy: number } {
+  for (let tries = 0; tries < 14; tries += 1) {
+    const gx = randomRange(minX, maxX);
+    const gy = randomRange(minY, maxY);
+    const rx = Math.round(gx);
+    const ry = Math.round(gy);
+    const blocked = state.stations.some((s) => {
+      if (s.gx !== rx || s.gy !== ry) return false;
+      if (s.type === 'decor' && s.decorId && getDecor(s.decorId).walkable) return false;
+      return true;
+    });
+    if (!blocked) return { gx, gy };
+  }
+  return { gx: DOOR_GRID_X, gy: Math.max(2, DOOR_GRID_Y - 1) };
+}
 
 function grantXp(state: GameState, amount: number, bus: EventBus): void {
   state.xp += Math.max(0, Math.round(amount));
@@ -40,13 +58,14 @@ export function spawnCustomer(state: GameState, bus: EventBus): boolean {
   const desiredTeaId = favUnlocked.length > 0 && Math.random() < 0.7
     ? pickRandom(favUnlocked)
     : (unlockedTeas.length > 0 ? pickRandom(unlockedTeas).id : 'cozy_mint');
+  const spot = pickWalkableTarget(state, 1.5, 5.8, 3.0, 6.2);
   state.customers.push({
     id: nextId(state, 'cust'),
     typeId: def.id,
     gx: DOOR_GRID_X,
     gy: DOOR_GRID_Y,
-    targetGx: randomRange(2, 5),
-    targetGy: randomRange(3.2, 5.8),
+    targetGx: spot.gx,
+    targetGy: spot.gy,
     phase: 'entering',
     desiredTeaId,
     heldCup: null,
@@ -85,6 +104,20 @@ function payAndStartEffect(
   bus.emit({ type: 'sfx', sfx: bonusTip > 1 ? 'effect' : 'serve' });
   bus.emit({ type: 'sfx', sfx: 'coin' });
   bus.emit({ type: 'float_text', gx: customer.gx, gy: customer.gy, text: `+${payout}c`, color: '#ffe66b', scale: 1.1 });
+  // Authentic Pocket Potions detail: delighted guests occasionally gift a bonus herb ingredient!
+  if (Math.random() < (bonusTip > 1 ? 0.32 : 0.16) && tea.ingredients.length > 0) {
+    const gift = pickRandom(tea.ingredients);
+    state.herbs[gift.id] = (state.herbs[gift.id] ?? 0) + 1;
+    const ing = getIngredient(gift.id);
+    bus.emit({
+      type: 'float_text',
+      gx: customer.gx,
+      gy: customer.gy - 0.35,
+      text: `+1 ${ing.name.split(' ').pop()}`,
+      color: ing.accentColor,
+      scale: 0.95,
+    });
+  }
   bus.emit({ type: 'burst', gx: customer.gx, gy: customer.gy, kind: 'sparkle', color: tea.sparkleColor, count: 12 });
   bus.emit({ type: 'quest_event', goalType: 'serve', targetId: tea.id, amount: 1 });
   bus.emit({ type: 'state_changed' });
@@ -159,8 +192,9 @@ export function updateCustomers(
           c.targetGy = Math.min(GRID_H - 1, table.gy + 0.9);
           c.phase = 'waiting_order';
         } else {
-          c.targetGx = randomRange(1.5, 5.5);
-          c.targetGy = randomRange(3.2, 5.8);
+          const spot = pickWalkableTarget(state, 1.5, 5.8, 3.0, 6.2);
+          c.targetGx = spot.gx;
+          c.targetGy = spot.gy;
           c.phaseTimer = 2.6;
         }
       }

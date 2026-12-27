@@ -30,11 +30,15 @@ export function hitTestScene(
     }
   }
 
-  // 3. Customers
+  // 3. Customers (also match levitation lift & speech bubble above head)
   const sortedCust = [...state.customers].sort((a, b) => depthKey(b.gx, b.gy) - depthKey(a.gx, a.gy));
   for (const c of sortedCust) {
     const p = gridToScreen(c.gx, c.gy, viewWidth, viewHeight, camera);
-    if (Math.hypot(sx - p.x, sy - (p.y - 28 * z)) <= 32 * z) {
+    const lift = c.activeEffect === 'levitate' ? 22 * z : 0;
+    const hitBody = Math.hypot(sx - p.x, sy - (p.y - 28 * z - lift)) <= 30 * z;
+    const hasBubble = c.phase === 'browsing' || c.phase === 'waiting_order';
+    const hitBubble = hasBubble && Math.hypot(sx - p.x, sy - (p.y - 66 * z - lift)) <= 18 * z;
+    if (hitBody || hitBubble) {
       return { kind: 'customer', id: c.id, gx: Math.round(c.gx), gy: Math.round(c.gy) };
     }
   }

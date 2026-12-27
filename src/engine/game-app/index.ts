@@ -61,6 +61,7 @@ export class GameApp {
     }
 
     this.renderer = new GameRenderer(canvas);
+    this.fitCameraToViewport();
     const onAction = (action: UIAction) => dispatchUIAction(this.state, action, this.bus, this.audio);
 
     this.toasts = new ToastsTooltipView(uiRoot, onAction);
@@ -151,7 +152,18 @@ export class GameApp {
     for (const v of this.views) v.render(this.state);
   }
 
-  private onResize = (): void => { this.renderer.resize(); };
+  private fitCameraToViewport(): void {
+    const { width, height } = this.renderer.getSize();
+    // Entire 8x8 isometric cottage + walls spans ~790px wide x ~550px tall at zoom 1
+    const zx = (width - 36) / 790;
+    const zy = (height - 170) / 530;
+    this.camera.zoom = clampZoom(Math.min(1.08, zx, zy));
+  }
+
+  private onResize = (): void => {
+    this.renderer.resize();
+    this.fitCameraToViewport();
+  };
   private onBeforeUnload = (): void => { saveGameState(this.state); };
 
   private onPointerDown = (e: PointerEvent): void => {

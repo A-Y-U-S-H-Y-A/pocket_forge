@@ -2,6 +2,7 @@ import type { CameraState, GameState } from '../../contracts/types';
 import type { EventBus } from '../../core/event-bus';
 import { getDecor } from '../../data/decor';
 import { hitTestScene } from '../../render/hit-test';
+import { isInBounds, screenToGrid } from '../../core/iso-math';
 import { collectBrew, tapMix } from '../../systems/brewing';
 import { stockDisplayTable } from '../../systems/displays';
 import {
@@ -47,18 +48,19 @@ export function handleSceneClick(
   }
 
   const size = renderer.getSize();
-  const hit = hitTestScene(state, sx, sy, size.width, size.height, camera);
 
-  // 2. Placement / Move mode
-  if (state.pendingPlacement && (hit.kind === 'tile' || hit.kind === 'station')) {
+  // 2. Placement / Move mode — ALWAYS use exact floor tile under pointer so it matches the green/red highlight!
+  if (state.pendingPlacement) {
+    const g = screenToGrid(sx, sy, size.width, size.height, camera);
+    if (!isInBounds(g.gx, g.gy)) return;
     const p = state.pendingPlacement;
     let ok = false;
     if (p.kind === 'buy_station' && p.stationType) {
-      ok = placeBoughtStation(state, p.stationType, hit.gx, hit.gy, bus);
+      ok = placeBoughtStation(state, p.stationType, g.gx, g.gy, bus);
     } else if (p.kind === 'buy_decor' && p.decorId) {
-      ok = placeBoughtDecor(state, p.decorId, hit.gx, hit.gy, bus);
+      ok = placeBoughtDecor(state, p.decorId, g.gx, g.gy, bus);
     } else if (p.kind === 'move_station' && p.movingStationId) {
-      ok = moveStation(state, p.movingStationId, hit.gx, hit.gy, bus);
+      ok = moveStation(state, p.movingStationId, g.gx, g.gy, bus);
     }
     if (ok) {
       state.pendingPlacement = null;
@@ -67,6 +69,8 @@ export function handleSceneClick(
     }
     return;
   }
+
+  const hit = hitTestScene(state, sx, sy, size.width, size.height, camera);
 
   // 3. Normal interaction
   if (hit.kind === 'trash' && hit.id) {
@@ -96,16 +100,23 @@ export function handleSceneClick(
     }
     const alreadySelected = state.selected.kind === 'station' && state.selected.id === st.id;
     state.selected = { kind: 'station', id: st.id };
+    let playedActionSfx = false;
     if (st.type === 'planter' && st.planter) {
-      if (st.planter.ready) harvestPlanter(state, st.id, bus);
-      else if (!st.planter.ingredientId) state.activeModal = 'seed_picker';
+      if (st.planter.ready) {
+        playedActionSfx = harvestPlanter(state, st.id, bus);
+      } else if (!st.planter.ingredientId) {
+        state.activeModal = 'seed_picker';
+      }
     } else if (st.type === 'kettle' && st.kettle) {
-      if (st.kettle.ready) collectBrew(state, st.id, bus);
-      else if (!st.kettle.teaId) state.activeModal = 'brew_picker';
+      if (st.kettle.ready) {
+        playedActionSfx = collectBrew(state, st.id, bus);
+      } else if (!st.kettle.teaId) {
+        state.activeModal = 'brew_picker';
+      }
     } else if (st.type === 'display_table' && alreadySelected && state.teaInventory.length > 0) {
-      stockDisplayTable(state, st.id, bus);
+      playedActionSfx = stockDisplayTable(state, st.id, bus);
     }
-    bus.emit({ type: 'sfx', sfx: 'pop' });
+    if (!playedActionSfx) bus.emit({ type: 'sfx', sfx: 'pop' });
     bus.emit({ type: 'state_changed' });
     return;
   }

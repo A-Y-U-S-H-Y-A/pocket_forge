@@ -67,6 +67,7 @@ export function claimQuestReward(state: GameState, bus: EventBus): boolean {
     state.jade += def.rewardJade;
     bus.emit({ type: 'sfx', sfx: 'levelUp' });
     bus.emit({ type: 'toast', text: `Level ${state.level}! +${def.rewardCoins}c +${def.rewardJade} Jade`, tone: 'level' });
+    bus.emit({ type: 'quest_event', goalType: 'reach_level', amount: state.level });
   }
   state.quest.currentIndex += 1;
   state.quest.progress = 0;

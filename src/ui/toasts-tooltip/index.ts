@@ -1,4 +1,4 @@
-import { SPEEDUP_JADE_COST } from '../../contracts/constants';
+import { SPEEDUP_JADE_COST, WATER_SPEED_MULTIPLIER } from '../../contracts/constants';
 import type { GameState, UIAction } from '../../contracts/types';
 import { formatDuration } from '../../core/id-gen';
 import { getCustomerDef } from '../../data/customers';
@@ -123,7 +123,7 @@ export class ToastsTooltipView {
         structKey += `|p:${st.planter.ingredientId}:${st.planter.ready}:${st.planter.watered}`;
         if (st.planter.ingredientId && !st.planter.ready) {
           const ing = getIngredient(st.planter.ingredientId);
-          const rem = (st.planter.growDurationSec - st.planter.progressSec) / (st.planter.watered ? 2 : 1);
+          const rem = (st.planter.growDurationSec - st.planter.progressSec) / (st.planter.watered ? WATER_SPEED_MULTIPLIER : 1);
           liveLabel = `${ing.name} · ${formatDuration(rem)}`;
         }
       } else if (st?.type === 'kettle' && st.kettle) {
@@ -187,9 +187,9 @@ export class ToastsTooltipView {
             lbl.textContent = `${ing.name} Ready`;
             this.addBtn('Harvest', 'primary', () => this.onAction({ type: 'HARVEST_PLANTER', stationId: st.id }));
           } else {
-            const rem = (p.growDurationSec - p.progressSec) / (p.watered ? 2 : 1);
+            const rem = (p.growDurationSec - p.progressSec) / (p.watered ? WATER_SPEED_MULTIPLIER : 1);
             lbl.textContent = `${ing.name} · ${formatDuration(rem)}`;
-            if (!p.watered) this.addBtn('Water (2x)', 'jade', () => this.onAction({ type: 'WATER_PLANTER', stationId: st.id }));
+            if (!p.watered) this.addBtn(`Water (${WATER_SPEED_MULTIPLIER}x)`, 'jade', () => this.onAction({ type: 'WATER_PLANTER', stationId: st.id }));
             this.addBtn(`Finish ${SPEEDUP_JADE_COST} ${svgJade(13)}`, 'honey', () => this.onAction({ type: 'SPEEDUP_PLANTER', stationId: st.id }), state.jade < SPEEDUP_JADE_COST);
           }
         }
