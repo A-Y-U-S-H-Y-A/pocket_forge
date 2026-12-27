@@ -9,23 +9,9 @@ import {
 import type { GameState } from '../../contracts/types';
 import type { EventBus } from '../../core/event-bus';
 import { clamp, nextId, pickRandom } from '../../core/id-gen';
-import { getLevelDef, getLevelForXp } from '../../data/levels';
+import { addXp } from '../economy/currency';
 
 const TRASH_KINDS = ['spill', 'cup', 'crumbs'] as const;
-
-function grantXp(state: GameState, amount: number, bus: EventBus): void {
-  state.xp += Math.max(0, Math.round(amount));
-  const next = getLevelForXp(state.xp);
-  while (state.level < next) {
-    state.level += 1;
-    const def = getLevelDef(state.level);
-    state.coins += def.rewardCoins;
-    state.jade += def.rewardJade;
-    bus.emit({ type: 'sfx', sfx: 'levelUp' });
-    bus.emit({ type: 'toast', text: `Level ${state.level}! +${def.rewardCoins}c +${def.rewardJade} Jade`, tone: 'level' });
-    bus.emit({ type: 'quest_event', goalType: 'reach_level', amount: state.level });
-  }
-}
 
 export function maybeSpawnTrash(state: GameState, gx: number, gy: number, nowMs = Date.now()): boolean {
   if (state.trash.length >= MAX_TRASH_COUNT) return false;
@@ -48,7 +34,7 @@ export function cleanTrash(state: GameState, trashId: string, bus: EventBus): bo
   if (idx < 0) return false;
   const [item] = state.trash.splice(idx, 1);
   state.coins += TRASH_CLEAN_COINS;
-  grantXp(state, TRASH_CLEAN_XP, bus);
+  addXp(state, TRASH_CLEAN_XP, bus);
   if (state.selected.kind === 'trash' && state.selected.id === trashId) {
     state.selected = { kind: 'none', id: null };
   }

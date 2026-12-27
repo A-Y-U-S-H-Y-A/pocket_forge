@@ -13,8 +13,8 @@ import { clamp, dist2D, nextId, pickRandom, randomRange } from '../../core/id-ge
 import { getCustomerDef, getEligibleCustomerDefs } from '../../data/customers';
 import { getDecor } from '../../data/decor';
 import { getIngredient } from '../../data/ingredients';
-import { getLevelDef, getLevelForXp } from '../../data/levels';
 import { getTea, TEA_LIST } from '../../data/teas';
+import { addXp } from '../economy/currency';
 
 function pickWalkableTarget(state: GameState, minX: number, maxX: number, minY: number, maxY: number): { gx: number; gy: number } {
   for (let tries = 0; tries < 14; tries += 1) {
@@ -30,20 +30,6 @@ function pickWalkableTarget(state: GameState, minX: number, maxX: number, minY: 
     if (!blocked) return { gx, gy };
   }
   return { gx: DOOR_GRID_X, gy: Math.max(2, DOOR_GRID_Y - 1) };
-}
-
-function grantXp(state: GameState, amount: number, bus: EventBus): void {
-  state.xp += Math.max(0, Math.round(amount));
-  const next = getLevelForXp(state.xp);
-  while (state.level < next) {
-    state.level += 1;
-    const def = getLevelDef(state.level);
-    state.coins += def.rewardCoins;
-    state.jade += def.rewardJade;
-    bus.emit({ type: 'sfx', sfx: 'levelUp' });
-    bus.emit({ type: 'toast', text: `Level ${state.level}! +${def.rewardCoins}c +${def.rewardJade} Jade`, tone: 'level' });
-    bus.emit({ type: 'quest_event', goalType: 'reach_level', amount: state.level });
-  }
 }
 
 export function getMaxCustomers(state: GameState): number {
@@ -94,7 +80,7 @@ function payAndStartEffect(
   const favBonus = def.favoriteTeas.includes(cup.teaId) ? 1.25 : 1.0;
   const payout = Math.round(tea.sellPrice * cup.sellMultiplier * def.tipMultiplier * favBonus * bonusTip);
   state.coins += payout;
-  grantXp(state, tea.xpReward, bus);
+  addXp(state, tea.xpReward, bus);
   customer.heldCup = cup;
   customer.reservedStationId = null;
   customer.activeEffect = tea.effectId;

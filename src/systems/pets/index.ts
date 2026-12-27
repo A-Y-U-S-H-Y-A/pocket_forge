@@ -4,8 +4,8 @@ import type { GameState } from '../../contracts/types';
 import type { EventBus } from '../../core/event-bus';
 import { dist2D, nextId, randomRange } from '../../core/id-gen';
 import { getDecor } from '../../data/decor';
-import { getLevelDef, getLevelForXp } from '../../data/levels';
 import { getPet } from '../../data/pets';
+import { addXp } from '../economy/currency';
 
 function pickPetSpot(state: GameState): { gx: number; gy: number } {
   for (let tries = 0; tries < 14; tries += 1) {
@@ -21,20 +21,6 @@ function pickPetSpot(state: GameState): { gx: number; gy: number } {
     if (!blocked) return { gx, gy };
   }
   return { gx: DOOR_GRID_X, gy: Math.max(2, DOOR_GRID_Y - 1) };
-}
-
-function grantXp(state: GameState, amount: number, bus: EventBus): void {
-  state.xp += Math.max(0, Math.round(amount));
-  const next = getLevelForXp(state.xp);
-  while (state.level < next) {
-    state.level += 1;
-    const def = getLevelDef(state.level);
-    state.coins += def.rewardCoins;
-    state.jade += def.rewardJade;
-    bus.emit({ type: 'sfx', sfx: 'levelUp' });
-    bus.emit({ type: 'toast', text: `Level ${state.level}! +${def.rewardCoins}c +${def.rewardJade} Jade`, tone: 'level' });
-    bus.emit({ type: 'quest_event', goalType: 'reach_level', amount: state.level });
-  }
 }
 
 export function buyPet(state: GameState, petId: PetId, bus: EventBus): boolean {
@@ -89,7 +75,7 @@ export function petMascot(state: GameState, entityId: string, bus: EventBus): bo
   state.jade += def.jadeDrop;
   pet.petCooldownLeft = def.petCooldownSec;
   pet.happyTimer = 2.5;
-  grantXp(state, def.xpDrop, bus);
+  addXp(state, def.xpDrop, bus);
   const label = def.jadeDrop > 0 ? `+${def.coinDrop}c +${def.jadeDrop} Jade` : `+${def.coinDrop}c`;
   bus.emit({ type: 'sfx', sfx: 'pet' });
   bus.emit({ type: 'burst', gx: pet.gx, gy: pet.gy, kind: 'heart', color: '#ff8fb0', count: 10 });

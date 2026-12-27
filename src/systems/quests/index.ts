@@ -1,8 +1,8 @@
 import type { QuestGoalType } from '../../contracts/ids';
 import type { GameState, QuestDef } from '../../contracts/types';
 import type { EventBus } from '../../core/event-bus';
-import { getLevelDef, getLevelForXp } from '../../data/levels';
 import { getQuestByIndex } from '../../data/quests';
+import { addXp } from '../economy/currency';
 
 export function getActiveQuest(state: GameState): QuestDef | null {
   if (state.quest.completedAll) return null;
@@ -58,17 +58,7 @@ export function claimQuestReward(state: GameState, bus: EventBus): boolean {
   if (!q) return false;
   state.coins += q.rewardCoins;
   state.jade += q.rewardJade;
-  state.xp += q.rewardXp;
-  const nextLv = getLevelForXp(state.xp);
-  while (state.level < nextLv) {
-    state.level += 1;
-    const def = getLevelDef(state.level);
-    state.coins += def.rewardCoins;
-    state.jade += def.rewardJade;
-    bus.emit({ type: 'sfx', sfx: 'levelUp' });
-    bus.emit({ type: 'toast', text: `Level ${state.level}! +${def.rewardCoins}c +${def.rewardJade} Jade`, tone: 'level' });
-    bus.emit({ type: 'quest_event', goalType: 'reach_level', amount: state.level });
-  }
+  addXp(state, q.rewardXp, bus);
   state.quest.currentIndex += 1;
   state.quest.progress = 0;
   const nextQ = getQuestByIndex(state.quest.currentIndex);

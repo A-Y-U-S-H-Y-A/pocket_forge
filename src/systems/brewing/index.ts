@@ -10,22 +10,8 @@ import type { BrewQuality, TeaId } from '../../contracts/ids';
 import type { GameState } from '../../contracts/types';
 import type { EventBus } from '../../core/event-bus';
 import { nextId } from '../../core/id-gen';
-import { getLevelDef, getLevelForXp } from '../../data/levels';
 import { getTea } from '../../data/teas';
-
-function grantXp(state: GameState, amount: number, bus: EventBus): void {
-  state.xp += Math.max(0, Math.round(amount));
-  const next = getLevelForXp(state.xp);
-  while (state.level < next) {
-    state.level += 1;
-    const def = getLevelDef(state.level);
-    state.coins += def.rewardCoins;
-    state.jade += def.rewardJade;
-    bus.emit({ type: 'sfx', sfx: 'levelUp' });
-    bus.emit({ type: 'toast', text: `Level ${state.level}! +${def.rewardCoins}c +${def.rewardJade} Jade`, tone: 'level' });
-    bus.emit({ type: 'quest_event', goalType: 'reach_level', amount: state.level });
-  }
-}
+import { addXp } from '../economy/currency';
 
 export function canBrewTea(state: GameState, teaId: TeaId): boolean {
   const tea = getTea(teaId);
@@ -129,7 +115,7 @@ export function collectBrew(state: GameState, stationId: string, bus: EventBus):
   st.kettle.mixAttempted = false;
   st.kettle.mixQuality = 'normal';
   st.kettle.mixMultiplier = 1;
-  grantXp(state, tea.xpReward, bus);
+  addXp(state, tea.xpReward, bus);
   bus.emit({ type: 'sfx', sfx: 'harvest' });
   bus.emit({ type: 'burst', gx: st.gx, gy: st.gy, kind: 'sparkle', color: tea.sparkleColor, count: 12 });
   bus.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: `+1 ${tea.name.split(' ')[0]}`, color: tea.sparkleColor });

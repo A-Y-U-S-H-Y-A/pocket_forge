@@ -3,21 +3,7 @@ import type { IngredientId } from '../../contracts/ids';
 import type { GameState } from '../../contracts/types';
 import type { EventBus } from '../../core/event-bus';
 import { getIngredient } from '../../data/ingredients';
-import { getLevelDef, getLevelForXp } from '../../data/levels';
-
-function grantXp(state: GameState, amount: number, bus: EventBus): void {
-  state.xp += Math.max(0, Math.round(amount));
-  const next = getLevelForXp(state.xp);
-  while (state.level < next) {
-    state.level += 1;
-    const def = getLevelDef(state.level);
-    state.coins += def.rewardCoins;
-    state.jade += def.rewardJade;
-    bus.emit({ type: 'sfx', sfx: 'levelUp' });
-    bus.emit({ type: 'toast', text: `Level ${state.level}! +${def.rewardCoins}c +${def.rewardJade} Jade`, tone: 'level' });
-    bus.emit({ type: 'quest_event', goalType: 'reach_level', amount: state.level });
-  }
-}
+import { addXp } from '../economy/currency';
 
 export function plantSeed(state: GameState, stationId: string, ingredientId: IngredientId, bus: EventBus): boolean {
   const st = state.stations.find((s) => s.id === stationId && s.type === 'planter' && s.planter);
@@ -68,7 +54,7 @@ export function harvestPlanter(state: GameState, stationId: string, bus: EventBu
   st.planter.growDurationSec = 0;
   st.planter.watered = false;
   st.planter.ready = false;
-  grantXp(state, ing.xpReward, bus);
+  addXp(state, ing.xpReward, bus);
   bus.emit({ type: 'sfx', sfx: 'harvest' });
   bus.emit({ type: 'burst', gx: st.gx, gy: st.gy, kind: 'sparkle', color: ing.accentColor, count: 10 });
   bus.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: `+${ing.harvestYield} ${ing.name.split(' ').pop()}`, color: '#c4f7a8' });
