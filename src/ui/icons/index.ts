@@ -1,5 +1,4 @@
 import type { DecorId, IngredientId, PetId, StationBuyId, TeaId } from '../../contracts/ids';
-import { getDecor } from '../../data/decor';
 import { getIngredient } from '../../data/ingredients';
 import { getPet } from '../../data/pets';
 import { getTea } from '../../data/teas';
@@ -202,16 +201,110 @@ export function svgStation(kind: StationBuyId, size = 34): string {
 }
 
 export function svgDecor(id: DecorId, size = 32): string {
-  const d = getDecor(id);
-  return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
-    <rect x="6" y="7" width="24" height="22" rx="7" fill="${d.color}" stroke="#4f2c15" stroke-width="2"/>
-    <circle cx="18" cy="18" r="7" fill="${d.accentColor}" stroke="#4f2c15" stroke-width="1.5"/>
-    <ellipse cx="14" cy="12" rx="5" ry="2.2" fill="#fff" opacity="0.45"/>
-  </svg>`;
+  switch (id) {
+    case 'pastel_rug':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+        <polygon points="18,7 33,18 18,29 3,18" fill="#cf7f98" stroke="#5c2838" stroke-width="2" stroke-linejoin="round"/>
+        <polygon points="18,11 28,18 18,25 8,18" fill="#e5a4b8" stroke="#fff0cc" stroke-width="1.8"/>
+        <polygon points="18,14 23,18 18,22 13,18" fill="#f5c9d6" stroke="#e8b648" stroke-width="1.2"/>
+      </svg>`;
+    case 'paper_lantern':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+        <path d="M18 4v5M18 27v5" stroke="#5c2a0d" stroke-width="2.4" stroke-linecap="round"/>
+        <rect x="13" y="8" width="10" height="3" rx="1" fill="#5c2a0d"/>
+        <ellipse cx="18" cy="18" rx="9" ry="9" fill="#f7b952" stroke="#5c2a0d" stroke-width="2"/>
+        <ellipse cx="15" cy="15" rx="3.5" ry="2.2" fill="#fff7cc" opacity="0.8"/>
+        <rect x="13" y="25" width="10" height="3" rx="1" fill="#5c2a0d"/>
+        <path d="M18 28v5" stroke="#c93848" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>`;
+    case 'tea_bookshelf':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+        <rect x="5" y="5" width="26" height="27" rx="2.5" fill="#7c4520" stroke="#381b09" stroke-width="2"/>
+        <rect x="8" y="9" width="20" height="9" fill="#47220d"/>
+        <rect x="8" y="21" width="20" height="8" fill="#47220d"/>
+        <rect x="9.5" y="10" width="4" height="7.5" fill="#d95978"/>
+        <rect x="14.5" y="10" width="4" height="7.5" fill="#5ba895"/>
+        <rect x="19.5" y="10" width="4" height="7.5" fill="#e6b84c"/>
+        <rect x="10.5" y="22" width="4.5" height="6.5" fill="#8e6fc2"/>
+        <rect x="16.5" y="22" width="4.5" height="6.5" fill="#d95978"/>
+        <rect x="22" y="22" width="4.5" height="6.5" fill="#e6b84c"/>
+      </svg>`;
+    case 'herb_barrel':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+        <circle cx="14" cy="12" r="5.5" fill="#5ba15c" stroke="#244726" stroke-width="1.5"/>
+        <circle cx="22" cy="12" r="5.5" fill="#78c973" stroke="#244726" stroke-width="1.5"/>
+        <ellipse cx="18" cy="23" rx="10" ry="10" fill="#a86a36" stroke="#381b09" stroke-width="2"/>
+        <path d="M9 19c4 2 14 2 18 0M9 27c4 2 14 2 18 0" fill="none" stroke="#4f4640" stroke-width="2.4"/>
+      </svg>`;
+    case 'flower_arch':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+        <path d="M6 31V18a12 12 0 0 1 24 0v13" fill="none" stroke="#294a28" stroke-width="6.5" stroke-linecap="round"/>
+        <path d="M6 31V18a12 12 0 0 1 24 0v13" fill="none" stroke="#6eb065" stroke-width="3.6" stroke-linecap="round"/>
+        <circle cx="8" cy="15" r="3.6" fill="#f598b5" stroke="#78324a" stroke-width="1.2"/>
+        <circle cx="18" cy="7" r="3.8" fill="#ffe1ec" stroke="#78324a" stroke-width="1.2"/>
+        <circle cx="28" cy="15" r="3.6" fill="#f598b5" stroke="#78324a" stroke-width="1.2"/>
+        <circle cx="18" cy="7" r="1.4" fill="#ffe57a"/>
+      </svg>`;
+    case 'velvet_cushion':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+        <ellipse cx="18" cy="20" rx="13" ry="8.5" fill="#9c7cc9" stroke="#3f2259" stroke-width="2"/>
+        <ellipse cx="18" cy="19" rx="12" ry="7.2" fill="none" stroke="#f2c85b" stroke-width="1.2"/>
+        <circle cx="18" cy="18.5" r="2.5" fill="#f2c85b" stroke="#5e3e0c" stroke-width="1"/>
+      </svg>`;
+    case 'wind_chime':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+        <path d="M18 3v5" stroke="#4f2810" stroke-width="2" stroke-linecap="round"/>
+        <path d="M10 17a8 8 0 0 1 16 0z" fill="#7ad4ed" stroke="#255c70" stroke-width="2" stroke-linejoin="round"/>
+        <line x1="18" y1="17" x2="18" y2="21" stroke="#4f2810" stroke-width="1.6"/>
+        <rect x="14.5" y="21" width="7" height="11" rx="1" fill="#e0faff" stroke="#2f6d82" stroke-width="1.6"/>
+      </svg>`;
+    case 'crystal_lamp':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+        <ellipse cx="18" cy="29" rx="8" ry="3.5" fill="#d99e32" stroke="#4a260c" stroke-width="1.8"/>
+        <polygon points="18,4 26,15 18,26 10,15" fill="#b983f0" stroke="#421e66" stroke-width="2" stroke-linejoin="round"/>
+        <polygon points="18,6 22,15 18,19 14,15" fill="#f0dbff" opacity="0.7"/>
+      </svg>`;
+    case 'mini_bonsai':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+        <rect x="9" y="24" width="18" height="7" rx="2" fill="#8c4c32" stroke="#3d1c0c" stroke-width="1.8"/>
+        <path d="M18 24c-2-5 1-8 0-12" fill="none" stroke="#4f2a14" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="12" cy="15" r="5.5" fill="#4e9150" stroke="#244726" stroke-width="1.5"/>
+        <circle cx="24" cy="14" r="5.5" fill="#5aa65c" stroke="#244726" stroke-width="1.5"/>
+        <circle cx="18" cy="10" r="6" fill="#74bd6c" stroke="#244726" stroke-width="1.5"/>
+      </svg>`;
+    case 'tea_banner':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+        <path d="M10 4v29" stroke="#4f2810" stroke-width="3" stroke-linecap="round"/>
+        <path d="M11 7l18 4-3 11-15 3z" fill="#4aa896" stroke="#204f47" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="19" cy="16" r="4" fill="none" stroke="#ffe99c" stroke-width="1.6"/>
+      </svg>`;
+  }
 }
 
 export function svgPet(id: PetId, size = 34): string {
   const p = getPet(id);
+  if (id === 'steam_sprite') {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+      <circle cx="18" cy="8" r="3.2" fill="#fff" stroke="#473861" stroke-width="1.4"/>
+      <path d="M9 26c0-9 4-15 9-15s9 6 9 15c-3 2-6 3-9 3s-6-1-9-3z" fill="${p.color}" stroke="#473861" stroke-width="2"/>
+      <circle cx="14.5" cy="20" r="1.8" fill="#3a2010"/>
+      <circle cx="21.5" cy="20" r="1.8" fill="#3a2010"/>
+      <circle cx="12" cy="23.2" r="2" fill="#d9a6f0" opacity="0.7"/>
+      <circle cx="24" cy="23.2" r="2" fill="#d9a6f0" opacity="0.7"/>
+    </svg>`;
+  }
+  if (id === 'jade_dragonet') {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+      <path d="M12 13L9 5l6 6M24 13l3-8-6 6" fill="${p.accentColor}" stroke="#26473b" stroke-width="1.6" stroke-linejoin="round"/>
+      <circle cx="18" cy="20" r="10.5" fill="${p.color}" stroke="#1d4d40" stroke-width="2"/>
+      <circle cx="14.5" cy="19" r="1.8" fill="#17382f"/>
+      <circle cx="21.5" cy="19" r="1.8" fill="#17382f"/>
+      <path d="M14 24c2.5 1.8 5.5 1.8 8 0" fill="none" stroke="#17382f" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>`;
+  }
+  const scarf = id === 'matcha_shiba'
+    ? '<rect x="10" y="26" width="16" height="4" rx="2" fill="#56a64c" stroke="#244a20" stroke-width="1.3"/>'
+    : '';
   return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
     <path d="M9 15l3-9 6 5 6-5 3 9" fill="${p.accentColor}" stroke="#472714" stroke-width="1.7" stroke-linejoin="round"/>
     <circle cx="18" cy="20" r="10.5" fill="${p.color}" stroke="#472714" stroke-width="2"/>
@@ -220,6 +313,7 @@ export function svgPet(id: PetId, size = 34): string {
     <circle cx="12" cy="22.5" r="2" fill="#f09cb4" opacity="0.55"/>
     <circle cx="24" cy="22.5" r="2" fill="#f09cb4" opacity="0.55"/>
     <path d="M16 23.5c1.2 1.2 2.8 1.2 4 0" fill="none" stroke="#472714" stroke-width="1.5" stroke-linecap="round"/>
+    ${scarf}
   </svg>`;
 }
 
