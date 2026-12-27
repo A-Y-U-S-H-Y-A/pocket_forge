@@ -1,0 +1,72 @@
+:root {
+  /* Breaktime Studios (Pocket Potions / Sweet Shop) storybook palette */
+  --wood-deep: #3d200d;
+  --wood-dark: #5b3115;
+  --wood-mid: #854a22;
+  --wood-light: #b56c35;
+  --brass-dark: #8a560f;
+  --brass-mid: #d99b26;
+  --brass-bright: #ffe694;
+  --parchment-light: #fff6e0;
+  --parchment-mid: #f3dfb8;
+  --parchment-dark: #ddc08d;
+  --ink: #3e2110;
+  --ink-muted: #6e4427;
+  --ribbon-top: #c93b56;
+  --ribbon-bot: #8d1d34;
+  --gel-green-top: #9ae56e;
+  --gel-green-mid: #47ab38;
+  --gel-green-bot: #276e1f;
+  --gel-pink-top: #ff9ab8;
+  --gel-pink-mid: #de4d78;
+  --gel-pink-bot: #942347;
+  --gel-jade-top: #7ff0d7;
+  --gel-jade-mid: #1ba88d;
+  --gel-jade-bot: #0d6656;
+  --gel-gold-top: #ffe887;
+  --gel-gold-mid: #e69d1e;
+  --gel-gold-bot: #9c5b08;
+  --gel-red-top: #ff8e84;
+  --gel-red-mid: #cc3b31;
+  --gel-red-bot: #821d16;
+  --font-serif: 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  --font-ui: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--font-ui);
+  background: #331c10;
+  color: var(--ink);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#game-shell {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: pointer;
+}
+
+#ui-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+#ui-root > * { pointer-events: auto; }
+.hidden { display: none !important; }

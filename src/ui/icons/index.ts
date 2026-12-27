@@ -1,0 +1,268 @@
+import type { DecorId, IngredientId, PetId, StationBuyId, TeaId } from '../../contracts/ids';
+import { getDecor } from '../../data/decor';
+import { getIngredient } from '../../data/ingredients';
+import { getPet } from '../../data/pets';
+import { getTea } from '../../data/teas';
+
+/**
+ * Custom hand-crafted inline SVG icons replacing OS emojis
+ * for an authentic 2011 Breaktime Studios (Pocket Potions / Sweet Shop) look.
+ */
+
+export function svgCoin(size = 22): string {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 28 28" aria-hidden="true">
+    <defs>
+      <radialGradient id="ptCoinG" cx="35%" cy="30%" r="70%">
+        <stop offset="0%" stop-color="#fff4b0"/>
+        <stop offset="48%" stop-color="#f2b830"/>
+        <stop offset="100%" stop-color="#a86510"/>
+      </radialGradient>
+    </defs>
+    <circle cx="14" cy="14" r="12.5" fill="url(#ptCoinG)" stroke="#5c330a" stroke-width="2"/>
+    <circle cx="14" cy="14" r="8.8" fill="none" stroke="#ffe88a" stroke-width="1.3" opacity="0.85"/>
+    <path d="M14 8.5c2.9 2.3 3.6 6.2 0 10.2-3.6-4-2.9-7.9 0-10.2z" fill="#a86510" opacity="0.55"/>
+    <ellipse cx="10.2" cy="9.2" rx="3.4" ry="1.8" transform="rotate(-32 10.2 9.2)" fill="#fff" opacity="0.65"/>
+  </svg>`;
+}
+
+export function svgJade(size = 22): string {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 28 28" aria-hidden="true">
+    <defs>
+      <linearGradient id="ptJadeG" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#c6fff0"/>
+        <stop offset="45%" stop-color="#2ec4a3"/>
+        <stop offset="100%" stop-color="#0f6b5a"/>
+      </linearGradient>
+    </defs>
+    <polygon points="14,2 24,10 19,25 9,25 4,10" fill="url(#ptJadeG)" stroke="#0e453b" stroke-width="2" stroke-linejoin="round"/>
+    <polygon points="14,2 20,10 14,15 8,10" fill="#d9fff4" opacity="0.55"/>
+    <polyline points="4,10 14,15 24,10" fill="none" stroke="#0f6b5a" stroke-width="1.2" opacity="0.7"/>
+    <line x1="14" y1="15" x2="14" y2="25" stroke="#0f6b5a" stroke-width="1.1" opacity="0.6"/>
+  </svg>`;
+}
+
+export function svgStar(size = 20): string {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 28 28" aria-hidden="true">
+    <defs>
+      <linearGradient id="ptStarG" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#fff4b5"/>
+        <stop offset="55%" stop-color="#f5b82e"/>
+        <stop offset="100%" stop-color="#b86b12"/>
+      </linearGradient>
+    </defs>
+    <path d="M14 2.2l3.4 7 7.7 1.1-5.6 5.4 1.3 7.6L14 19.6 7.2 23.3l1.3-7.6-5.6-5.4 7.7-1.1z" fill="url(#ptStarG)" stroke="#5c330a" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M14 5.2l2.1 4.4 4.8.7-3.4 3.3.2.5" fill="none" stroke="#fffbe0" stroke-width="1.1" opacity="0.7"/>
+  </svg>`;
+}
+
+export function svgLevelEmblem(level: number): string {
+  return `<svg class="level-star-svg" width="52" height="52" viewBox="0 0 56 56" aria-hidden="true">
+    <defs>
+      <radialGradient id="ptLvG" cx="38%" cy="32%" r="72%">
+        <stop offset="0%" stop-color="#fff2ad"/>
+        <stop offset="52%" stop-color="#e89e26"/>
+        <stop offset="100%" stop-color="#8c470b"/>
+      </radialGradient>
+    </defs>
+    <path d="M28 2.5l6.2 7.8 9.9-1.2 1.2 9.9 7.8 6.2-4.6 8.8 1.2 9.9-9.7 2.2-5 8.6-7-4.6-7 4.6-5-8.6-9.7-2.2 1.2-9.9-4.6-8.8 7.8-6.2 1.2-9.9 9.9 1.2z"
+      fill="url(#ptLvG)" stroke="#47240a" stroke-width="2.6" stroke-linejoin="round"/>
+    <circle cx="28" cy="28" r="15.5" fill="#fff4d6" stroke="#8c470b" stroke-width="2"/>
+    <circle cx="28" cy="28" r="13" fill="url(#ptLvG)" stroke="#fff7c9" stroke-width="1.1"/>
+  </svg><span class="level-star-num">${level}</span>`;
+}
+
+export function svgSound(muted: boolean, size = 18): string {
+  const wave = muted
+    ? '<path d="M18 9l5 6M23 9l-5 6" stroke="#9e2a2b" stroke-width="2.4" stroke-linecap="round"/>'
+    : '<path d="M17.5 8.5c2 2 2 5 0 7M20.5 6c3.4 3.4 3.4 8.6 0 12" fill="none" stroke="#fff4d6" stroke-width="2" stroke-linecap="round"/>';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 26 24" aria-hidden="true">
+    <path d="M3 9h4.5L13 4v16l-5.5-5H3z" fill="#fff4d6" stroke="#47240a" stroke-width="1.8" stroke-linejoin="round"/>
+    ${wave}
+  </svg>`;
+}
+
+export function svgSave(size = 18): string {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 4h12l4 4v12H4z" fill="#fff4d6" stroke="#47240a" stroke-width="1.8" stroke-linejoin="round"/>
+    <rect x="7" y="4" width="7" height="5" fill="#c98e46" stroke="#47240a" stroke-width="1.3"/>
+    <rect x="7" y="13" width="10" height="7" rx="1" fill="#e8cfa8" stroke="#47240a" stroke-width="1.3"/>
+  </svg>`;
+}
+
+export function svgClose(size = 16): string {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 20 20" aria-hidden="true">
+    <path d="M5 5l10 10M15 5L5 15" stroke="#fff7e6" stroke-width="3" stroke-linecap="round"/>
+  </svg>`;
+}
+
+export function svgGrandmaPortrait(size = 44): string {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 56 56" aria-hidden="true">
+    <defs>
+      <radialGradient id="gwBg" cx="45%" cy="35%" r="70%">
+        <stop offset="0%" stop-color="#f5e3ff"/>
+        <stop offset="100%" stop-color="#b891d4"/>
+      </radialGradient>
+    </defs>
+    <circle cx="28" cy="28" r="26" fill="url(#gwBg)" stroke="#4f2d14" stroke-width="2.5"/>
+    <path d="M10 49c3-10 10-14 18-14s15 4 18 14" fill="#6f4d9e" stroke="#3b2010" stroke-width="2"/>
+    <path d="M21 35l7 7 7-7" fill="#fff3e0" stroke="#3b2010" stroke-width="1.6"/>
+    <circle cx="28" cy="14" r="7" fill="#e9e4ee" stroke="#3b2010" stroke-width="2"/>
+    <circle cx="28" cy="25" r="11.5" fill="#ffd9c4" stroke="#3b2010" stroke-width="2"/>
+    <path d="M16 24c0-9 5-13 12-13s12 4 12 13c-3-4-7-5-12-5s-9 1-12 5z" fill="#f3eff7" stroke="#3b2010" stroke-width="1.8"/>
+    <circle cx="23.5" cy="25" r="3.4" fill="none" stroke="#b88424" stroke-width="1.5"/>
+    <circle cx="32.5" cy="25" r="3.4" fill="none" stroke="#b88424" stroke-width="1.5"/>
+    <line x1="26.9" y1="25" x2="29.1" y2="25" stroke="#b88424" stroke-width="1.5"/>
+    <circle cx="23.5" cy="25" r="1.2" fill="#3d2212"/>
+    <circle cx="32.5" cy="25" r="1.2" fill="#3d2212"/>
+    <circle cx="20" cy="28.5" r="2.2" fill="#f29cae" opacity="0.55"/>
+    <circle cx="36" cy="28.5" r="2.2" fill="#f29cae" opacity="0.55"/>
+    <path d="M24.5 30.5c2 2.2 5 2.2 7 0" fill="none" stroke="#7d3b2c" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="43" cy="15" r="3" fill="#ffe878" stroke="#8a5a0c" stroke-width="1"/>
+  </svg>`;
+}
+
+export function svgHerb(id: IngredientId, size = 34): string {
+  const ing = getIngredient(id);
+  const c = ing.color;
+  const a = ing.accentColor;
+  if (id === 'mint' || id === 'matcha') {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+      <path d="M18 30V13" stroke="#315e35" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M18 24C10 24 6 19 8 12c6 1 10 5 10 12z" fill="${c}" stroke="#274729" stroke-width="1.7"/>
+      <path d="M18 22c8 0 12-5 10-12-6 1-10 5-10 12z" fill="${c}" stroke="#274729" stroke-width="1.7"/>
+      <path d="M18 14c-4-4-4-9 0-11 4 2 4 7 0 11z" fill="${a}" stroke="#274729" stroke-width="1.6"/>
+      <circle cx="25" cy="9" r="2" fill="#fff" opacity="0.75"/>
+    </svg>`;
+  }
+  if (id === 'chamomile' || id === 'sakura' || id === 'lotus' || id === 'hibiscus') {
+    const center = id === 'chamomile' ? '#e39a1c' : id === 'hibiscus' ? '#ffd34e' : id === 'sakura' ? '#ffd1df' : '#fff3b8';
+    return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+      <path d="M18 31v-9" stroke="#3d6e40" stroke-width="2.4" stroke-linecap="round"/>
+      <g transform="translate(18,16)">
+        <ellipse rx="4.4" ry="8" cy="-7" fill="${c}" stroke="#4a281c" stroke-width="1.4"/>
+        <ellipse rx="4.4" ry="8" cy="-7" transform="rotate(72)" fill="${c}" stroke="#4a281c" stroke-width="1.4"/>
+        <ellipse rx="4.4" ry="8" cy="-7" transform="rotate(144)" fill="${a}" stroke="#4a281c" stroke-width="1.4"/>
+        <ellipse rx="4.4" ry="8" cy="-7" transform="rotate(216)" fill="${a}" stroke="#4a281c" stroke-width="1.4"/>
+        <ellipse rx="4.4" ry="8" cy="-7" transform="rotate(288)" fill="${c}" stroke="#4a281c" stroke-width="1.4"/>
+        <circle r="4.6" fill="${center}" stroke="#593311" stroke-width="1.5"/>
+      </g>
+    </svg>`;
+  }
+  if (id === 'jasmine') {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+      <path d="M22 6a12 12 0 1 0 8 20A10 10 0 0 1 22 6z" fill="${c}" stroke="#4a3869" stroke-width="1.8"/>
+      <circle cx="15" cy="14" r="3" fill="${a}" opacity="0.8"/>
+      <path d="M24 9l1.2 2.4L27.6 12l-2.4 1.2L24 15.6l-1.2-2.4-2.4-1.2 2.4-1.2z" fill="#fff"/>
+    </svg>`;
+  }
+  // ginger
+  return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+    <path d="M9 26c0-6 4-8 6-9 1-5 5-9 9-8 4 1 5 6 2 10 3 2 3 8-2 9-3 1-5-1-6 0-3 3-9 2-9-2z" fill="${c}" stroke="#54270d" stroke-width="1.8"/>
+    <path d="M20 11c2-4 5-5 7-4" fill="none" stroke="${a}" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="16" cy="21" r="2.2" fill="${a}" opacity="0.7"/>
+  </svg>`;
+}
+
+export function svgTeaCup(id: TeaId, size = 34): string {
+  const tea = getTea(id);
+  return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+    <path d="M13 11c-2-3 2-5 0-8M19 10c-2-3 2-4 0-7" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+    <ellipse cx="17" cy="28" rx="13" ry="4" fill="#fff6e6" stroke="#5e3a1f" stroke-width="1.7"/>
+    <path d="M25 18c4 0 5 6 0 7" fill="none" stroke="#fff6e6" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M25 18c4 0 5 6 0 7" fill="none" stroke="#5e3a1f" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M7 15h20v4c0 5.5-4.5 9-10 9S7 24.5 7 19z" fill="#fff8ec" stroke="#5e3a1f" stroke-width="1.8"/>
+    <ellipse cx="17" cy="15" rx="10" ry="3.6" fill="${tea.color}" stroke="#5e3a1f" stroke-width="1.6"/>
+    <path d="M11 19c1.5 4 4.5 6 8.5 6" fill="none" stroke="${tea.color}" stroke-width="2.2" opacity="0.45" stroke-linecap="round"/>
+    <circle cx="13" cy="14.5" r="1.8" fill="${tea.sparkleColor}" opacity="0.85"/>
+  </svg>`;
+}
+
+export function svgStation(kind: StationBuyId, size = 34): string {
+  if (kind === 'planter') {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+      <path d="M8 18h20l-3 12H11z" fill="#cf754f" stroke="#4a2612" stroke-width="1.8" stroke-linejoin="round"/>
+      <rect x="6" y="14" width="24" height="5" rx="2" fill="#e6926c" stroke="#4a2612" stroke-width="1.7"/>
+      <path d="M18 14V6M18 11c-5-1-7-5-5-8 4 0 6 4 5 8zm0 0c5-1 7-5 5-8-4 0-6 4-5 8z" fill="#68b56b" stroke="#2c542e" stroke-width="1.4"/>
+    </svg>`;
+  }
+  if (kind === 'kettle') {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+      <path d="M10 15c0-8 16-8 16 0" fill="none" stroke="#4a2612" stroke-width="2.6"/>
+      <path d="M24 19l6-3" stroke="#9e6d21" stroke-width="4" stroke-linecap="round"/>
+      <ellipse cx="17" cy="22" rx="10" ry="8.5" fill="#e3a942" stroke="#4a2612" stroke-width="1.8"/>
+      <ellipse cx="13" cy="19" rx="3.4" ry="2" fill="#fff3b5" opacity="0.7"/>
+      <circle cx="17" cy="12" r="2.6" fill="#f5c962" stroke="#4a2612" stroke-width="1.5"/>
+    </svg>`;
+  }
+  return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+    <path d="M9 17v13M27 17v13" stroke="#5c361a" stroke-width="3" stroke-linecap="round"/>
+    <path d="M4 13l14-6 14 6-14 6z" fill="#fff3df" stroke="#5c361a" stroke-width="1.7" stroke-linejoin="round"/>
+    <path d="M4 13v5l14 6 14-6v-5" fill="#ebd6bc" stroke="#5c361a" stroke-width="1.6" stroke-linejoin="round"/>
+  </svg>`;
+}
+
+export function svgDecor(id: DecorId, size = 32): string {
+  const d = getDecor(id);
+  return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+    <rect x="6" y="7" width="24" height="22" rx="7" fill="${d.color}" stroke="#4f2c15" stroke-width="2"/>
+    <circle cx="18" cy="18" r="7" fill="${d.accentColor}" stroke="#4f2c15" stroke-width="1.5"/>
+    <ellipse cx="14" cy="12" rx="5" ry="2.2" fill="#fff" opacity="0.45"/>
+  </svg>`;
+}
+
+export function svgPet(id: PetId, size = 34): string {
+  const p = getPet(id);
+  return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+    <path d="M9 15l3-9 6 5 6-5 3 9" fill="${p.accentColor}" stroke="#472714" stroke-width="1.7" stroke-linejoin="round"/>
+    <circle cx="18" cy="20" r="10.5" fill="${p.color}" stroke="#472714" stroke-width="2"/>
+    <circle cx="14.5" cy="19" r="1.8" fill="#3a2010"/>
+    <circle cx="21.5" cy="19" r="1.8" fill="#3a2010"/>
+    <circle cx="12" cy="22.5" r="2" fill="#f09cb4" opacity="0.55"/>
+    <circle cx="24" cy="22.5" r="2" fill="#f09cb4" opacity="0.55"/>
+    <path d="M16 23.5c1.2 1.2 2.8 1.2 4 0" fill="none" stroke="#472714" stroke-width="1.5" stroke-linecap="round"/>
+  </svg>`;
+}
+
+export function svgDockIcon(kind: 'garden' | 'kettle' | 'shop' | 'pantry' | 'quests' | 'edit', size = 28): string {
+  switch (kind) {
+    case 'garden':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M8 17h16l-2.5 10h-11z" fill="#d97f54" stroke="#3b1d0c" stroke-width="2"/>
+        <path d="M16 16V8" stroke="#2c5228" stroke-width="2.6"/>
+        <path d="M16 13c-6 0-8-5-6-9 5 0 8 4 6 9zm0 0c6 0 8-5 6-9-5 0-8 4-6 9z" fill="#92eb73" stroke="#2c5228" stroke-width="1.7"/>
+      </svg>`;
+    case 'kettle':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M8 14c0-7 16-7 16 0" fill="none" stroke="#3b1d0c" stroke-width="2.8"/>
+        <path d="M22 18l5-3" stroke="#ffd166" stroke-width="4" stroke-linecap="round"/>
+        <ellipse cx="15" cy="20" rx="9.5" ry="7.8" fill="#ffd970" stroke="#3b1d0c" stroke-width="2"/>
+        <circle cx="15" cy="10.5" r="2.5" fill="#fff0ad" stroke="#3b1d0c" stroke-width="1.6"/>
+      </svg>`;
+    case 'shop':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M5 12h22v14H5z" fill="#fff0d4" stroke="#3b1d0c" stroke-width="2"/>
+        <path d="M3 12l3-7h20l3 7z" fill="#e85878" stroke="#3b1d0c" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M9 12v2a3 3 0 0 1-6 0M15 12v2a3 3 0 0 1-6 0M21 12v2a3 3 0 0 1-6 0M27 12v2a3 3 0 0 1-6 0" fill="#fff6e6" stroke="#3b1d0c" stroke-width="1.5"/>
+        <rect x="12" y="18" width="8" height="8" fill="#a86532" stroke="#3b1d0c" stroke-width="1.6"/>
+      </svg>`;
+    case 'pantry':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="5" y="9" width="22" height="17" rx="4" fill="#d9a062" stroke="#3b1d0c" stroke-width="2"/>
+        <path d="M11 9V7a5 5 0 0 1 10 0v2" fill="none" stroke="#3b1d0c" stroke-width="2.4"/>
+        <rect x="13" y="15" width="6" height="5" rx="1" fill="#ffe27a" stroke="#3b1d0c" stroke-width="1.6"/>
+      </svg>`;
+    case 'quests':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M8 6h16v20H8z" fill="#fff2cf" stroke="#3b1d0c" stroke-width="2"/>
+        <line x1="12" y1="12" x2="20" y2="12" stroke="#8a562c" stroke-width="2" stroke-linecap="round"/>
+        <line x1="12" y1="17" x2="20" y2="17" stroke="#8a562c" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="22" cy="23" r="5" fill="#d43f4d" stroke="#4a1216" stroke-width="1.6"/>
+      </svg>`;
+    case 'edit':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M6 26l2-7L21 6l5 5L13 24z" fill="#ffd970" stroke="#3b1d0c" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M18 9l5 5" stroke="#8a562c" stroke-width="2"/>
+        <path d="M7 10l1.4 3L11.4 14l-3 1.4L7 18.4l-1.4-3L2.6 14l3-1.4z" fill="#fff8c4" stroke="#5e3a12" stroke-width="1"/>
+      </svg>`;
+  }
+}

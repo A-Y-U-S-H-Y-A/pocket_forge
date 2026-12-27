@@ -1,0 +1,142 @@
+import type { CameraState, GameState, GridPos, ParticleKind } from '../../contracts/types';
+import { depthKey, gridToScreen } from '../../core/iso-math';
+import { getDecor } from '../../data/decor';
+import { FxLayer } from '../../render/fx';
+import { drawMixBarOverlay, getMixBarRect, isPointInMixBar } from '../../render/minigame-overlay';
+import { drawRoomBackdrop, drawRoomFloorAndWalls } from '../../render/room';
+import { drawCustomer, drawPet, drawTrash } from '../../render/sprites-entities';
+import { drawStation } from '../../render/sprites-stations';
+
+export class GameRenderer {
+  private canvas: HTMLCanvasElement;
+  private ctx: CanvasRenderingContext2D;
+  private fx = new FxLayer();
+  private viewWidth = 800;
+  private viewHeight = 600;
+  private dpr = 1;
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.canvas = canvas;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas 2D context unavailable');
+    this.ctx = ctx;
+    this.resize();
+  }
+
+  resize(): { width: number; height: number } {
+    const rect = this.canvas.getBoundingClientRect();
+    const w = Math.max(320, rect.width || window.innerWidth);
+    const h = Math.max(240, rect.height || window.innerHeight);
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.canvas.width = Math.round(w * this.dpr);
+    this.canvas.height = Math.round(h * this.dpr);
+    this.viewWidth = w;
+    this.viewHeight = h;
+    return { width: w, height: h };
+  }
+
+  getSize(): { width: number; height: number } {
+    return { width: this.viewWidth, height: this.viewHeight };
+  }
+
+  spawnBurstAtGrid(gx: number, gy: number, camera: CameraState, kind: ParticleKind, color: string, count = 8): void {
+    const p = gridToScreen(gx, gy, this.viewWidth, this.viewHeight, camera);
+    this.fx.spawnBurst(p.x, p.y - 24 * camera.zoom, kind, color, count);
+  }
+
+  spawnTextAtGrid(gx: number, gy: number, camera: CameraState, text: string, color: string, scale = 1): void {
+    const p = gridToScreen(gx, gy, this.viewWidth, this.viewHeight, camera);
+    this.fx.spawnText(p.x, p.y - 44 * camera.zoom, text, color, scale);
+  }
+
+  hitTestMixBars(state: GameState, sx: number, sy: number, camera: CameraState): string | null {
+    for (const st of state.stations) {
+      const k = st.type === 'kettle' ? st.kettle : undefined;
+      if (!k || !k.teaId || k.ready || k.mixAttempted) continue;
+      const p = gridToScreen(st.gx, st.gy, this.viewWidth, this.viewHeight, camera);
+      if (isPointInMixBar(sx, sy, getMixBarRect(p.x, p.y, camera.zoom))) {
+        return st.id;
+      }
+    }
+    return null;
+  }
+
+  render(
+    state: GameState,
+    camera: CameraState,
+    timeSec: number,
+    dtSec: number,
+    hoverTile: GridPos | null,
+    placementValid: boolean | null,
+  ): void {
+    const ctx = this.ctx;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+    drawRoomBackdrop(ctx, this.viewWidth, this.viewHeight, timeSec);
+    drawRoomFloorAndWalls(
+      ctx,
+      this.viewWidth,
+      this.viewHeight,
+      camera,
+      timeSec,
+      hoverTile,
+      placementValid,
+      state.decorateMode || state.pendingPlacement !== null,
+    );
+
+    const drawables: Array<{ key: number; draw: () => void }> = [];
+    for (const st of state.stations) {
+      const walkable = st.type === 'decor' && !!st.decorId && getDecor(st.decorId).walkable;
+      const isSel = state.selected.kind === 'station' && state.selected.id === st.id;
+      drawables.push({
+        key: depthKey(st.gx, st.gy, walkable ? -10 : 0),
+        draw: () => {
+          const p = gridToScreen(st.gx, st.gy, this.viewWidth, this.viewHeight, camera);
+          drawStation(ctx, st, p.x, p.y, camera.zoom, timeSec, isSel);
+        },
+      });
+    }
+    for (const tr of state.trash) {
+      drawables.push({
+        key: depthKey(tr.gx, tr.gy, -5),
+        draw: () => {
+          const p = gridToScreen(tr.gx, tr.gy, this.viewWidth, this.viewHeight, camera);
+          drawTrash(ctx, tr, p.x, p.y, camera.zoom, timeSec);
+        },
+      });
+    }
+    for (const pet of state.pets) {
+      const isSel = state.selected.kind === 'pet' && state.selected.id === pet.id;
+      drawables.push({
+        key: depthKey(pet.gx, pet.gy, 2),
+        draw: () => {
+          const p = gridToScreen(pet.gx, pet.gy, this.viewWidth, this.viewHeight, camera);
+          drawPet(ctx, pet, p.x, p.y, camera.zoom, timeSec, isSel);
+        },
+      });
+    }
+    for (const cust of state.customers) {
+      const isSel = state.selected.kind === 'customer' && state.selected.id === cust.id;
+      drawables.push({
+        key: depthKey(cust.gx, cust.gy, 4),
+        draw: () => {
+          const p = gridToScreen(cust.gx, cust.gy, this.viewWidth, this.viewHeight, camera);
+          drawCustomer(ctx, cust, p.x, p.y, camera.zoom, timeSec, isSel);
+        },
+      });
+    }
+
+    drawables.sort((a, b) => a.key - b.key);
+    for (const d of drawables) d.draw();
+
+    // Active kettle mix bars always render on top
+    for (const st of state.stations) {
+      if (st.type !== 'kettle') continue;
+      const p = gridToScreen(st.gx, st.gy, this.viewWidth, this.viewHeight, camera);
+      drawMixBarOverlay(ctx, st, p.x, p.y, camera.zoom, timeSec);
+    }
+
+    this.fx.update(dtSec);
+    this.fx.draw(ctx);
+  }
+}

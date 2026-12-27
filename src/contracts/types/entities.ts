@@ -1,0 +1,142 @@
+import type {
+  BrewQuality,
+  CustomerPhase,
+  CustomerTypeId,
+  DecorId,
+  IngredientId,
+  PetId,
+  StationType,
+  TeaEffectId,
+  TeaId,
+  UIModalId,
+} from '../ids';
+import type { OfflineSummary, PendingPlacement, SelectionState } from './common';
+
+export interface TeaCupItem {
+  uid: string;
+  teaId: TeaId;
+  quality: BrewQuality;
+  sellMultiplier: number;
+}
+
+export interface PlanterData {
+  ingredientId: IngredientId | null;
+  progressSec: number;
+  growDurationSec: number;
+  watered: boolean;
+  ready: boolean;
+}
+
+export interface KettleData {
+  teaId: TeaId | null;
+  progressSec: number;
+  brewDurationSec: number;
+  ready: boolean;
+  mixAttempted: boolean;
+  mixQuality: BrewQuality;
+  mixMultiplier: number;
+  mixNeedlePos: number;
+  mixNeedleDir: 1 | -1;
+  mixSweetCenter: number;
+}
+
+export interface DisplayData {
+  slots: TeaCupItem[];
+  maxSlots: number;
+}
+
+export interface StationEntity {
+  id: string;
+  type: StationType;
+  gx: number;
+  gy: number;
+  decorId?: DecorId;
+  planter?: PlanterData;
+  kettle?: KettleData;
+  display?: DisplayData;
+}
+
+export interface CustomerEntity {
+  id: string;
+  typeId: CustomerTypeId;
+  gx: number;
+  gy: number;
+  targetGx: number;
+  targetGy: number;
+  phase: CustomerPhase;
+  desiredTeaId: TeaId;
+  heldCup: TeaCupItem | null;
+  reservedStationId: string | null;
+  patienceLeft: number;
+  maxPatience: number;
+  phaseTimer: number;
+  activeEffect: TeaEffectId | null;
+  effectTimer: number;
+  bobSeed: number;
+  facing: 1 | -1;
+}
+
+export interface PetEntity {
+  id: string;
+  petId: PetId;
+  gx: number;
+  gy: number;
+  targetGx: number;
+  targetGy: number;
+  waitTimer: number;
+  petCooldownLeft: number;
+  happyTimer: number;
+  bobSeed: number;
+  facing: 1 | -1;
+}
+
+export interface TrashEntity {
+  id: string;
+  gx: number;
+  gy: number;
+  kind: 'spill' | 'cup' | 'crumbs';
+  spawnedAt: number;
+}
+
+export interface QuestProgressState {
+  currentIndex: number;
+  progress: number;
+  completedAll: boolean;
+  stats: {
+    planted: number;
+    harvested: number;
+    brewed: number;
+    perfectBrews: number;
+    served: number;
+    effectsApplied: number;
+    cleaned: number;
+    petted: number;
+    decorBought: number;
+    petsBought: number;
+  };
+}
+
+export interface GameState {
+  version: number;
+  lastSavedAt: number;
+  coins: number;
+  jade: number;
+  xp: number;
+  level: number;
+  reputation: number;
+  muted: boolean;
+  herbs: Record<IngredientId, number>;
+  teaInventory: TeaCupItem[];
+  stations: StationEntity[];
+  customers: CustomerEntity[];
+  pets: PetEntity[];
+  trash: TrashEntity[];
+  quest: QuestProgressState;
+  nextCustomerTimer: number;
+  nextIdCounter: number;
+  selected: SelectionState;
+  activeModal: UIModalId;
+  decorateMode: boolean;
+  pendingPlacement: PendingPlacement | null;
+  offlineSummary: OfflineSummary | null;
+}

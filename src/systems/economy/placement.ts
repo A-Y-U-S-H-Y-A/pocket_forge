@@ -1,0 +1,175 @@
+import {
+  DOOR_GRID_X,
+  DOOR_GRID_Y,
+  MAX_DISPLAY_SLOTS,
+  SELL_REFUND_RATIO,
+  STATION_PRICES,
+} from '../../contracts/constants';
+import type { DecorId, StationBuyId } from '../../contracts/ids';
+import type { GameState, StationEntity } from '../../contracts/types';
+import type { EventBus } from '../../core/event-bus';
+import { nextId } from '../../core/id-gen';
+import { isInBounds } from '../../core/iso-math';
+import { getDecor } from '../../data/decor';
+import { recomputeReputation, spendCoins, spendJade } from './currency';
+
+export function isTileWalkable(state: GameState, gx: number, gy: number): boolean {
+  if (!isInBounds(gx, gy)) return false;
+  for (const st of state.stations) {
+    if (st.gx !== gx || st.gy !== gy) continue;
+    if (st.type === 'decor' && st.decorId && getDecor(st.decorId).walkable) continue;
+    return false;
+  }
+  return true;
+}
+
+export function canPlaceAt(
+  state: GameState,
+  gx: number,
+  gy: number,
+  ignoreStationId?: string,
+  allowWalkableDecor = false,
+): boolean {
+  if (!isInBounds(gx, gy)) return false;
+  if (!allowWalkableDecor && gx === DOOR_GRID_X && (gy === DOOR_GRID_Y || gy === DOOR_GRID_Y - 1)) {
+    return false;
+  }
+  return !state.stations.some((st) => st.id !== ignoreStationId && st.gx === gx && st.gy === gy);
+}
+
+export function placeBoughtStation(
+  state: GameState,
+  stationType: StationBuyId,
+  gx: number,
+  gy: number,
+  bus: EventBus,
+): boolean {
+  if (!canPlaceAt(state, gx, gy)) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: 'Cannot place there!', tone: 'warn' });
+    return false;
+  }
+  const price = STATION_PRICES[stationType];
+  if (state.level < price.unlockLevel || !spendCoins(state, price.coins)) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: 'Not enough coins!', tone: 'warn' });
+    return false;
+  }
+  let entity: StationEntity;
+  if (stationType === 'planter') {
+    entity = {
+      id: nextId(state, 'pl'), type: 'planter', gx, gy,
+      planter: { ingredientId: null, progressSec: 0, growDurationSec: 0, watered: false, ready: false },
+    };
+  } else if (stationType === 'kettle') {
+    entity = {
+      id: nextId(state, 'kt'), type: 'kettle', gx, gy,
+      kettle: {
+        teaId: null, progressSec: 0, brewDurationSec: 0, ready: false,
+        mixAttempted: false, mixQuality: 'normal', mixMultiplier: 1,
+        mixNeedlePos: 0, mixNeedleDir: 1, mixSweetCenter: 0.5,
+      },
+    };
+  } else {
+    entity = {
+      id: nextId(state, 'tb'), type: 'display_table', gx, gy,
+      display: { maxSlots: MAX_DISPLAY_SLOTS, slots: [] },
+    };
+  }
+  state.stations.push(entity);
+  recomputeReputation(state);
+  bus.emit({ type: 'sfx', sfx: 'buy' });
+  bus.emit({ type: 'burst', gx, gy, kind: 'sparkle', color: '#ffe68a', count: 10 });
+  bus.emit({ type: 'state_changed' });
+  return true;
+}
+
+export function placeBoughtDecor(
+  state: GameState,
+  decorId: DecorId,
+  gx: number,
+  gy: number,
+  bus: EventBus,
+): boolean {
+  const def = getDecor(decorId);
+  if (!canPlaceAt(state, gx, gy, undefined, def.walkable)) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: 'Tile is occupied!', tone: 'warn' });
+    return false;
+  }
+  if (state.level < def.unlockLevel) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: `Unlocks at Level ${def.unlockLevel}`, tone: 'warn' });
+    return false;
+  }
+  const paid = def.currency === 'coins' ? spendCoins(state, def.cost) : spendJade(state, def.cost);
+  if (!paid) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: `Not enough ${def.currency}!`, tone: 'warn' });
+    return false;
+  }
+  state.stations.push({ id: nextId(state, 'dc'), type: 'decor', gx, gy, decorId });
+  recomputeReputation(state);
+  bus.emit({ type: 'sfx', sfx: 'buy' });
+  bus.emit({ type: 'burst', gx, gy, kind: 'sparkle', color: def.accentColor, count: 10 });
+  bus.emit({ type: 'quest_event', goalType: 'buy_decor', targetId: decorId, amount: 1 });
+  bus.emit({ type: 'state_changed' });
+  return true;
+}
+
+export function moveStation(
+  state: GameState,
+  stationId: string,
+  gx: number,
+  gy: number,
+  bus: EventBus,
+): boolean {
+  const st = state.stations.find((s) => s.id === stationId);
+  if (!st) return false;
+  const allowWalkable = st.type === 'decor' && !!st.decorId && getDecor(st.decorId).walkable;
+  if (!canPlaceAt(state, gx, gy, stationId, allowWalkable)) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: 'Cannot move there!', tone: 'warn' });
+    return false;
+  }
+  st.gx = gx;
+  st.gy = gy;
+  bus.emit({ type: 'sfx', sfx: 'pop' });
+  bus.emit({ type: 'state_changed' });
+  return true;
+}
+
+export function sellStation(state: GameState, stationId: string, bus: EventBus): boolean {
+  const idx = state.stations.findIndex((s) => s.id === stationId);
+  if (idx < 0) return false;
+  const st = state.stations[idx];
+  if (st.type !== 'decor') {
+    const count = state.stations.filter((s) => s.type === st.type).length;
+    if (count <= 1) {
+      bus.emit({ type: 'sfx', sfx: 'error' });
+      bus.emit({ type: 'toast', text: 'Keep at least one of each station!', tone: 'warn' });
+      return false;
+    }
+    const refund = Math.floor(STATION_PRICES[st.type].coins * SELL_REFUND_RATIO);
+    state.coins += refund;
+    bus.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: `+${refund}c`, color: '#ffd966' });
+  } else if (st.decorId) {
+    const def = getDecor(st.decorId);
+    const refund = Math.max(1, Math.floor(def.cost * SELL_REFUND_RATIO));
+    if (def.currency === 'coins') {
+      state.coins += refund;
+      bus.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: `+${refund}c`, color: '#ffd966' });
+    } else {
+      state.jade += refund;
+      bus.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: `+${refund} Jade`, color: '#69f0d2' });
+    }
+  }
+  state.stations.splice(idx, 1);
+  if (state.selected.kind === 'station' && state.selected.id === stationId) {
+    state.selected = { kind: 'none', id: null };
+  }
+  recomputeReputation(state);
+  bus.emit({ type: 'sfx', sfx: 'coin' });
+  bus.emit({ type: 'state_changed' });
+  return true;
+}

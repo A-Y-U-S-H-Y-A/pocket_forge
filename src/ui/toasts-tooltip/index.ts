@@ -1,0 +1,253 @@
+import { SPEEDUP_JADE_COST } from '../../contracts/constants';
+import type { GameState, UIAction } from '../../contracts/types';
+import { formatDuration } from '../../core/id-gen';
+import { getCustomerDef } from '../../data/customers';
+import { getDecor } from '../../data/decor';
+import { getIngredient } from '../../data/ingredients';
+import { getPet } from '../../data/pets';
+import { getTea } from '../../data/teas';
+import { svgJade, svgTeaCup } from '../icons';
+
+export class ToastsTooltipView {
+  private contextBar: HTMLDivElement;
+  private hintBanner: HTMLDivElement;
+  private toastStack: HTMLDivElement;
+  private offlineBackdrop: HTMLDivElement;
+  private offlineBody: HTMLDivElement;
+  private onAction: (action: UIAction) => void;
+  private lastHintKey = '';
+  private lastCtxKey = '';
+  private ctxLabelEl: HTMLSpanElement | null = null;
+
+  constructor(root: HTMLElement, onAction: (action: UIAction) => void) {
+    this.onAction = onAction;
+    this.hintBanner = document.createElement('div');
+    this.hintBanner.className = 'hint-banner hidden';
+    this.contextBar = document.createElement('div');
+    this.contextBar.className = 'context-bar hidden';
+    this.toastStack = document.createElement('div');
+    this.toastStack.className = 'toast-stack';
+
+    this.offlineBackdrop = document.createElement('div');
+    this.offlineBackdrop.className = 'modal-backdrop hidden';
+    const card = document.createElement('div');
+    card.className = 'modal-card';
+    card.style.maxWidth = '400px';
+    const head = document.createElement('div');
+    head.className = 'modal-header';
+    head.innerHTML = '<h2>Welcome Back!</h2>';
+    this.offlineBody = document.createElement('div');
+    this.offlineBody.className = 'modal-body';
+    card.append(head, this.offlineBody);
+    this.offlineBackdrop.appendChild(card);
+
+    root.append(this.hintBanner, this.contextBar, this.toastStack, this.offlineBackdrop);
+  }
+
+  pushToast(text: string, tone: 'info' | 'good' | 'warn' | 'level' = 'info'): void {
+    while (this.toastStack.children.length >= 4) {
+      this.toastStack.firstChild?.remove();
+    }
+    const item = document.createElement('div');
+    item.className = `toast-item ${tone}`;
+    item.textContent = text;
+    this.toastStack.appendChild(item);
+    window.setTimeout(() => item.remove(), 3200);
+  }
+
+  private addBtn(labelHtml: string, cls: string, onClick: () => void, disabled = false): void {
+    const b = document.createElement('button');
+    b.className = `ctx-btn ${cls}`;
+    b.innerHTML = labelHtml;
+    b.disabled = disabled;
+    b.addEventListener('click', onClick);
+    this.contextBar.appendChild(b);
+  }
+
+  render(state: GameState): void {
+    const hintKey = state.pendingPlacement ? 'placement' : state.decorateMode ? 'decorate' : 'none';
+    if (hintKey !== this.lastHintKey) {
+      this.lastHintKey = hintKey;
+      if (hintKey === 'placement') {
+        this.hintBanner.classList.remove('hidden');
+        this.hintBanner.innerHTML = '<span>Tap any highlighted green tile to place</span>';
+        const cancel = document.createElement('button');
+        cancel.className = 'ctx-btn danger';
+        cancel.textContent = 'Cancel';
+        cancel.addEventListener('click', () => this.onAction({ type: 'CANCEL_PLACEMENT' }));
+        this.hintBanner.appendChild(cancel);
+      } else if (hintKey === 'decorate') {
+        this.hintBanner.classList.remove('hidden');
+        this.hintBanner.textContent = 'Decorate Mode — Select any piece to Move or Sell';
+      } else {
+        this.hintBanner.classList.add('hidden');
+        this.hintBanner.innerHTML = '';
+      }
+    }
+
+    if (state.activeModal === 'offline' && state.offlineSummary) {
+      const s = state.offlineSummary;
+      this.offlineBackdrop.classList.remove('hidden');
+      if (!this.offlineBody.dataset.shown) {
+        this.offlineBody.dataset.shown = '1';
+        this.offlineBody.innerHTML = `
+          <div class="item-desc">You were away for <strong>${formatDuration(s.elapsedSec)}</strong>!</div>
+          <div class="reward-row">
+            <span class="reward-chip">${s.plantersReady} Herbs Ready</span>
+            <span class="reward-chip">${s.kettlesReady} Brews Ready</span>
+            <span class="reward-chip">${s.petsReady} Pets Rested</span>
+          </div>
+        `;
+        const ok = document.createElement('button');
+        ok.className = 'ui-btn ui-btn-primary';
+        ok.textContent = 'Open Tea Shop';
+        ok.addEventListener('click', () => this.onAction({ type: 'DISMISS_OFFLINE' }));
+        this.offlineBody.appendChild(ok);
+      }
+    } else {
+      this.offlineBackdrop.classList.add('hidden');
+      delete this.offlineBody.dataset.shown;
+    }
+
+    if (state.selected.kind === 'none' || !state.selected.id || state.activeModal !== 'none') {
+      this.contextBar.classList.add('hidden');
+      this.lastCtxKey = '';
+      return;
+    }
+
+    let structKey = `${state.selected.kind}|${state.selected.id}|${state.decorateMode}|${state.teaInventory.length}|${state.jade >= SPEEDUP_JADE_COST}`;
+    let liveLabel = '';
+    if (state.selected.kind === 'station') {
+      const st = state.stations.find((s) => s.id === state.selected.id);
+      if (st?.type === 'planter' && st.planter) {
+        structKey += `|p:${st.planter.ingredientId}:${st.planter.ready}:${st.planter.watered}`;
+        if (st.planter.ingredientId && !st.planter.ready) {
+          const ing = getIngredient(st.planter.ingredientId);
+          const rem = (st.planter.growDurationSec - st.planter.progressSec) / (st.planter.watered ? 2 : 1);
+          liveLabel = `${ing.name} · ${formatDuration(rem)}`;
+        }
+      } else if (st?.type === 'kettle' && st.kettle) {
+        structKey += `|k:${st.kettle.teaId}:${st.kettle.ready}:${st.kettle.mixAttempted}`;
+        if (st.kettle.teaId && !st.kettle.ready) {
+          const tea = getTea(st.kettle.teaId);
+          liveLabel = `${tea.name} · ${formatDuration(st.kettle.brewDurationSec - st.kettle.progressSec)}`;
+        }
+      } else if (st?.type === 'display_table' && st.display) {
+        structKey += `|d:${st.display.slots.length}/${st.display.maxSlots}`;
+      }
+    } else if (state.selected.kind === 'customer') {
+      const c = state.customers.find((x) => x.id === state.selected.id);
+      if (c) structKey += `|c:${c.phase}:${c.desiredTeaId}`;
+    } else if (state.selected.kind === 'pet') {
+      const pet = state.pets.find((x) => x.id === state.selected.id);
+      if (pet) {
+        const ready = pet.petCooldownLeft <= 0;
+        structKey += `|pet:${ready}`;
+        if (!ready) liveLabel = `Resting ${formatDuration(pet.petCooldownLeft)}`;
+      }
+    }
+
+    if (structKey === this.lastCtxKey) {
+      if (liveLabel && this.ctxLabelEl) {
+        if (state.selected.kind === 'pet') {
+          const btn = this.contextBar.querySelector('button');
+          if (btn) btn.textContent = liveLabel;
+        } else {
+          this.ctxLabelEl.textContent = liveLabel;
+        }
+      }
+      return;
+    }
+    this.lastCtxKey = structKey;
+
+    this.contextBar.innerHTML = '';
+    this.contextBar.classList.remove('hidden');
+    const lbl = document.createElement('span');
+    lbl.className = 'ctx-label';
+    this.ctxLabelEl = lbl;
+    this.contextBar.appendChild(lbl);
+
+    if (state.selected.kind === 'station') {
+      const st = state.stations.find((s) => s.id === state.selected.id);
+      if (!st) { this.contextBar.classList.add('hidden'); return; }
+      if (state.decorateMode) {
+        lbl.textContent = st.type === 'decor' && st.decorId ? getDecor(st.decorId).name : st.type.replace('_', ' ');
+        this.addBtn('Move', 'primary', () => this.onAction({ type: 'START_MOVE_STATION', stationId: st.id }));
+        this.addBtn('Sell', 'danger', () => this.onAction({ type: 'SELL_STATION', stationId: st.id }));
+        return;
+      }
+      if (st.type === 'planter' && st.planter) {
+        const p = st.planter;
+        if (!p.ingredientId) {
+          lbl.textContent = 'Empty Planter';
+          this.addBtn('Plant Seed', 'primary', () => this.onAction({ type: 'OPEN_MODAL', modal: 'seed_picker' }));
+        } else {
+          const ing = getIngredient(p.ingredientId);
+          if (p.ready) {
+            lbl.textContent = `${ing.name} Ready`;
+            this.addBtn('Harvest', 'primary', () => this.onAction({ type: 'HARVEST_PLANTER', stationId: st.id }));
+          } else {
+            const rem = (p.growDurationSec - p.progressSec) / (p.watered ? 2 : 1);
+            lbl.textContent = `${ing.name} · ${formatDuration(rem)}`;
+            if (!p.watered) this.addBtn('Water (2x)', 'jade', () => this.onAction({ type: 'WATER_PLANTER', stationId: st.id }));
+            this.addBtn(`Finish ${SPEEDUP_JADE_COST} ${svgJade(13)}`, 'honey', () => this.onAction({ type: 'SPEEDUP_PLANTER', stationId: st.id }), state.jade < SPEEDUP_JADE_COST);
+          }
+        }
+      } else if (st.type === 'kettle' && st.kettle) {
+        const k = st.kettle;
+        if (!k.teaId) {
+          lbl.textContent = 'Magic Kettle';
+          this.addBtn('Brew Tea', 'primary', () => this.onAction({ type: 'OPEN_MODAL', modal: 'brew_picker' }));
+        } else {
+          const tea = getTea(k.teaId);
+          if (k.ready) {
+            lbl.textContent = `${tea.name} Ready`;
+            this.addBtn('Collect Cup', 'primary', () => this.onAction({ type: 'COLLECT_BREW', stationId: st.id }));
+          } else {
+            lbl.textContent = `${tea.name} · ${formatDuration(k.brewDurationSec - k.progressSec)}`;
+            if (!k.mixAttempted) this.addBtn('Stir!', 'honey', () => this.onAction({ type: 'TAP_MIX', stationId: st.id }));
+            this.addBtn(`Finish ${SPEEDUP_JADE_COST} ${svgJade(13)}`, 'jade', () => this.onAction({ type: 'SPEEDUP_BREW', stationId: st.id }), state.jade < SPEEDUP_JADE_COST);
+          }
+        }
+      } else if (st.type === 'display_table' && st.display) {
+        lbl.textContent = `Display Table (${st.display.slots.length}/${st.display.maxSlots})`;
+        this.addBtn('Stock Cup', 'primary', () => this.onAction({ type: 'STOCK_DISPLAY', stationId: st.id }), state.teaInventory.length === 0 || st.display.slots.length >= st.display.maxSlots);
+      } else if (st.type === 'decor' && st.decorId) {
+        lbl.textContent = getDecor(st.decorId).name;
+      }
+    } else if (state.selected.kind === 'customer') {
+      const c = state.customers.find((x) => x.id === state.selected.id);
+      if (!c) { this.contextBar.classList.add('hidden'); return; }
+      const def = getCustomerDef(c.typeId);
+      const want = getTea(c.desiredTeaId);
+      lbl.innerHTML = `${def.name} · wants ${want.name}`;
+      if (c.phase === 'browsing' || c.phase === 'waiting_order') {
+        const sorted = [...state.teaInventory].sort((a, b) => (a.teaId === c.desiredTeaId ? -1 : b.teaId === c.desiredTeaId ? 1 : 0));
+        sorted.slice(0, 2).forEach((cup) => {
+          const t = getTea(cup.teaId);
+          this.addBtn(`${svgTeaCup(cup.teaId, 14)} Serve ${t.name.split(' ')[0]}`, 'primary', () => this.onAction({ type: 'APPLY_TEA_TO_CUSTOMER', customerId: c.id, cupUid: cup.uid }));
+        });
+      }
+    } else if (state.selected.kind === 'pet') {
+      const pet = state.pets.find((x) => x.id === state.selected.id);
+      if (!pet) { this.contextBar.classList.add('hidden'); return; }
+      const def = getPet(pet.petId);
+      lbl.textContent = def.name;
+      if (pet.petCooldownLeft <= 0) {
+        this.addBtn('Pet Mascot', 'primary', () => this.onAction({ type: 'PET_MASCOT', petId: pet.id }));
+      } else {
+        this.addBtn(`Resting ${formatDuration(pet.petCooldownLeft)}`, '', () => {}, true);
+      }
+    } else if (state.selected.kind === 'trash') {
+      lbl.textContent = 'Teacup Spill';
+      this.addBtn('Sweep Clean', 'primary', () => this.onAction({ type: 'CLEAN_TRASH', trashId: state.selected.id! }));
+    }
+  }
+
+  destroy(): void {
+    this.hintBanner.remove();
+    this.contextBar.remove();
+    this.toastStack.remove();
+    this.offlineBackdrop.remove();
+  }
+}

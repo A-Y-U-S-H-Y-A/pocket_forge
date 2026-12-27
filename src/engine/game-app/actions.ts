@@ -1,0 +1,137 @@
+import type { TeaAudioSynth } from '../../audio/synth';
+import type { GameState, UIAction } from '../../contracts/types';
+import type { EventBus } from '../../core/event-bus';
+import { saveGameState } from '../../core/storage';
+import { collectBrew, speedUpBrew, startBrew, tapMix } from '../../systems/brewing';
+import { applyTeaToCustomer } from '../../systems/customers';
+import { stockDisplayTable } from '../../systems/displays';
+import { recomputeReputation, sellStation } from '../../systems/economy';
+import { buyPet, petMascot } from '../../systems/pets';
+import { harvestPlanter, plantSeed, speedUpPlanter, waterPlanter } from '../../systems/planters';
+import { claimQuestReward } from '../../systems/quests';
+import { cleanTrash } from '../../systems/trash';
+
+export function dispatchUIAction(
+  state: GameState,
+  action: UIAction,
+  bus: EventBus,
+  audio: TeaAudioSynth,
+): void {
+  audio.unlock();
+  switch (action.type) {
+    case 'OPEN_MODAL':
+      state.activeModal = action.modal;
+      state.pendingPlacement = null;
+      break;
+    case 'CLOSE_MODAL':
+      state.activeModal = 'none';
+      break;
+    case 'TOGGLE_MUTE':
+      state.muted = !state.muted;
+      audio.setMuted(state.muted);
+      break;
+    case 'TOGGLE_DECORATE':
+      state.decorateMode = !state.decorateMode;
+      state.activeModal = 'none';
+      if (!state.decorateMode) state.pendingPlacement = null;
+      break;
+    case 'CANCEL_PLACEMENT':
+      state.pendingPlacement = null;
+      break;
+    case 'FORCE_SAVE': {
+      const ok = saveGameState(state);
+      bus.emit({ type: 'toast', text: ok ? 'Shop saved!' : 'Save failed', tone: ok ? 'good' : 'warn' });
+      break;
+    }
+    case 'PLANT_SEED':
+      if (plantSeed(state, action.stationId, action.ingredientId, bus)) state.activeModal = 'none';
+      break;
+    case 'WATER_PLANTER':
+      waterPlanter(state, action.stationId, bus);
+      break;
+    case 'HARVEST_PLANTER':
+      harvestPlanter(state, action.stationId, bus);
+      break;
+    case 'SPEEDUP_PLANTER':
+      speedUpPlanter(state, action.stationId, bus);
+      break;
+    case 'START_BREW':
+      if (startBrew(state, action.stationId, action.teaId, bus)) state.activeModal = 'none';
+      break;
+    case 'TAP_MIX':
+      tapMix(state, action.stationId, bus);
+      break;
+    case 'COLLECT_BREW':
+      collectBrew(state, action.stationId, bus);
+      break;
+    case 'SPEEDUP_BREW':
+      speedUpBrew(state, action.stationId, bus);
+      break;
+    case 'STOCK_DISPLAY':
+      stockDisplayTable(state, action.stationId, bus, action.cupUid);
+      break;
+    case 'APPLY_TEA_TO_CUSTOMER':
+      if (applyTeaToCustomer(state, action.customerId, action.cupUid, bus)) state.activeModal = 'none';
+      break;
+    case 'PET_MASCOT':
+      petMascot(state, action.petId, bus);
+      break;
+    case 'CLEAN_TRASH':
+      if (cleanTrash(state, action.trashId, bus)) recomputeReputation(state);
+      break;
+    case 'BUY_STATION':
+      state.activeModal = 'none';
+      state.decorateMode = true;
+      state.pendingPlacement = { kind: 'buy_station', stationType: action.stationType };
+      break;
+    case 'BUY_DECOR':
+      state.activeModal = 'none';
+      state.decorateMode = true;
+      state.pendingPlacement = { kind: 'buy_decor', decorId: action.decorId };
+      break;
+    case 'BUY_PET':
+      if (buyPet(state, action.petId, bus)) {
+        recomputeReputation(state);
+        state.activeModal = 'none';
+      }
+      break;
+    case 'START_MOVE_STATION':
+      state.pendingPlacement = { kind: 'move_station', movingStationId: action.stationId };
+      break;
+    case 'SELL_STATION':
+      sellStation(state, action.stationId, bus);
+      break;
+    case 'CLAIM_QUEST':
+      claimQuestReward(state, bus);
+      break;
+    case 'DISMISS_OFFLINE':
+      state.offlineSummary = null;
+      state.activeModal = 'none';
+      break;
+    case 'QUICK_SELECT_ENTITY': {
+      state.decorateMode = false;
+      state.pendingPlacement = null;
+      if (action.kind === 'planter') {
+        const ready = state.stations.find((s) => s.type === 'planter' && s.planter?.ready);
+        const empty = state.stations.find((s) => s.type === 'planter' && s.planter && !s.planter.ingredientId);
+        const pick = ready ?? empty ?? state.stations.find((s) => s.type === 'planter');
+        if (pick) {
+          state.selected = { kind: 'station', id: pick.id };
+          if (ready) harvestPlanter(state, pick.id, bus);
+          else if (empty) state.activeModal = 'seed_picker';
+        }
+      } else if (action.kind === 'kettle') {
+        const ready = state.stations.find((s) => s.type === 'kettle' && s.kettle?.ready);
+        const empty = state.stations.find((s) => s.type === 'kettle' && s.kettle && !s.kettle.teaId);
+        const pick = ready ?? empty ?? state.stations.find((s) => s.type === 'kettle');
+        if (pick) {
+          state.selected = { kind: 'station', id: pick.id };
+          if (ready) collectBrew(state, pick.id, bus);
+          else if (empty) state.activeModal = 'brew_picker';
+        }
+      }
+      break;
+    }
+  }
+  bus.emit({ type: 'state_changed' });
+}
