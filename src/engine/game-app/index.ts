@@ -24,7 +24,7 @@ import { ShopModalView } from '../../ui/modal-shop';
 import { ToastsTooltipView } from '../../ui/toasts-tooltip';
 import { GameRenderer } from '../renderer-orchestrator';
 import { dispatchUIAction } from './actions';
-import { checkPlacementValid, handleSceneClick } from './pointer';
+import { checkPlacementValid, checkWallPlacementValid, handleSceneClick, isPendingWallPlacement } from './pointer';
 
 export class GameApp {
   private canvas: HTMLCanvasElement;
@@ -163,9 +163,11 @@ export class GameApp {
       this.renderUI();
     }
 
-    const placementValid = this.hoverTile
-      ? checkPlacementValid(this.state, this.hoverTile.gx, this.hoverTile.gy)
-      : null;
+    const placementValid = this.hoverSurface?.side && this.hoverSurface.index !== undefined && isPendingWallPlacement(this.state)
+      ? checkWallPlacementValid(this.state, this.hoverSurface.side, this.hoverSurface.index)
+      : this.hoverTile
+        ? checkPlacementValid(this.state, this.hoverTile.gx, this.hoverTile.gy)
+        : null;
     this.renderer.render(
       this.state,
       this.camera,
@@ -319,6 +321,19 @@ export class GameApp {
       if (this.state.pendingPlacement.surfaceSlot !== 'floor') {
         this.hoverTile = null;
       }
+    } else if (isPendingWallPlacement(this.state)) {
+      this.hoverSurface = hitTestSurfaceTarget(
+        'wall',
+        sx,
+        sy,
+        size.width,
+        size.height,
+        this.camera,
+        this.state.gridW,
+        this.state.gridH,
+      );
+      // Also highlight the floor tile directly below the hovered wall segment
+      this.hoverTile = this.hoverSurface ? { gx: this.hoverSurface.gx, gy: this.hoverSurface.gy } : null;
     } else {
       this.hoverSurface = null;
     }

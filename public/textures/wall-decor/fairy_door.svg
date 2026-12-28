@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="568" viewBox="0 0 96 284">
+  <!-- Outer shadow -->
+  <path d="M6 122 A42 42 0 0 1 90 122 L90 284 L6 284 Z" fill="rgba(22,12,6,0.28)"/>
+  <!-- Gold-trimmed dark walnut frame -->
+  <path d="M9 124 A39 39 0 0 1 87 124 L87 284 L9 284 Z" fill="#472c18" stroke="#24150a" stroke-width="3"/>
+  <!-- Emerald painted fairy door slab -->
+  <path d="M16 126 A32 32 0 0 1 80 126 L80 284 L16 284 Z" fill="#2e7366" stroke="#183d36" stroke-width="2.2"/>
+  <!-- Gold filigree arch & vertical center -->
+  <path d="M22 128 A26 26 0 0 1 74 128 L74 274 L22 274 Z" fill="none" stroke="#e6c15c" stroke-width="2"/>
+  <line x1="48" y1="100" x2="48" y2="274" stroke="#1d4d44" stroke-width="2"/>
+  <!-- Round glowing fairy window -->
+  <circle cx="48" cy="148" r="16" fill="#ffe699" stroke="#e6c15c" stroke-width="3"/>
+  <circle cx="48" cy="148" r="12" fill="#8ee0d8" stroke="#22524a" stroke-width="1.4"/>
+  <path d="M48 136 L48 160 M36 148 L60 148" stroke="#22524a" stroke-width="2"/>
+  <!-- Crescent & blossom ornament -->
+  <circle cx="48" cy="218" r="12" fill="#245c52" stroke="#e6c15c" stroke-width="1.8"/>
+  <path d="M51 209 a8 8 0 1 0 5 14 a6.5 6.5 0 0 1 -5 -14 z" fill="#ffe899"/>
+  <!-- Gold ring knocker & knob -->
+  <circle cx="70" cy="204" r="5.5" fill="#f7cf68" stroke="#5c380c" stroke-width="1.6"/>
+  <circle cx="70" cy="204" r="2" fill="#fff8d6"/>
+  <!-- Threshold step -->
+  <rect x="5" y="276" width="86" height="8" rx="1.5" fill="#3a2414" stroke="#1f1208" stroke-width="1.6"/>
+</svg>

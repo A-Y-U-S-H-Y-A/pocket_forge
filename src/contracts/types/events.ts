@@ -72,11 +72,15 @@ export type UIAction =
   | { type: 'CLEAN_TRASH'; trashId: string }
   | { type: 'BUY_STATION'; stationType: StationBuyId }
   | { type: 'BUY_DECOR'; decorId: DecorId }
+  | { type: 'BUY_PLANT'; ingredientId: IngredientId }
   | { type: 'BUY_PET'; petId: PetId }
+  | { type: 'START_MOVE_PET'; petId: string }
+  | { type: 'SELL_PET'; petId: string }
   | { type: 'BUY_SURFACE_UNIT'; slot: RoomSurfaceSlot; styleId: string; count: number }
   | { type: 'START_PAINT_SURFACE'; slot: RoomSurfaceSlot; styleId: string }
   | { type: 'START_MOVE_STATION'; stationId: string }
   | { type: 'SELL_STATION'; stationId: string }
+  | { type: 'TOGGLE_DOOR'; stationId: string }
   | { type: 'EXPAND_GRID' }
   | { type: 'CLAIM_QUEST' }
   | { type: 'DISMISS_OFFLINE' }

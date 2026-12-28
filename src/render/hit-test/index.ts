@@ -1,6 +1,8 @@
 import type { CameraState, GameState, HitResult } from '../../contracts/types';
 import { depthKey, gridToScreen, isInBounds, screenToGrid } from '../../core/iso-math';
 import { getDecor } from '../../data/decor';
+import { isWallDecorStation } from '../../systems/economy';
+import { hitTestSurfaceTarget } from '../room/hit';
 
 export function hitTestScene(
   state: GameState,
@@ -43,14 +45,24 @@ export function hitTestScene(
     }
   }
 
-  // 4. Stations
+  // 4. Stations (floor)
   const sortedStations = [...state.stations].sort((a, b) => depthKey(b.gx, b.gy) - depthKey(a.gx, a.gy));
   for (const st of sortedStations) {
+    if (isWallDecorStation(st)) continue;
     const isWalkableDecor = st.type === 'decor' && !!st.decorId && getDecor(st.decorId).walkable;
     if (isWalkableDecor && !state.decorateMode) continue;
     const p = gridToScreen(st.gx, st.gy, viewWidth, viewHeight, camera);
     if (Math.abs(sx - p.x) <= 36 * z && sy >= p.y - 58 * z && sy <= p.y + 16 * z) {
       return { kind: 'station', id: st.id, gx: st.gx, gy: st.gy };
+    }
+  }
+
+  // 4b. Wall decorations (hit-test the wall segment they are mounted on)
+  const wallHit = hitTestSurfaceTarget('wall', sx, sy, viewWidth, viewHeight, camera, state.gridW, state.gridH);
+  if (wallHit && wallHit.side && wallHit.index !== undefined) {
+    const wd = state.stations.find((st) => st.wallSide === wallHit.side && st.wallIndex === wallHit.index);
+    if (wd) {
+      return { kind: 'station', id: wd.id, gx: wd.gx, gy: wd.gy };
     }
   }
 

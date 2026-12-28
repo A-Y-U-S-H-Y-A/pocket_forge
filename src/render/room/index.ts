@@ -1,7 +1,8 @@
-import { DOOR_GRID_X, DOOR_GRID_Y, TILE_H, TILE_W } from '../../contracts/constants';
+import { TILE_H, TILE_W } from '../../contracts/constants';
 import type { EdgeStyleId, FloorStyleId, WallStyleId } from '../../contracts/ids';
-import type { CameraState, GridPos, SurfaceTarget } from '../../contracts/types';
+import type { CameraState, GridPos, StationEntity, SurfaceTarget } from '../../contracts/types';
 import { getTileDiamond, gridToScreen, isInBounds } from '../../core/iso-math';
+import { getDecor } from '../../data/decor';
 import {
   DEFAULT_EDGE_STYLE,
   DEFAULT_FLOOR_STYLE,
@@ -101,6 +102,8 @@ export function drawRoomFloorAndWalls(
   gridW: number,
   gridH: number,
   hoverSurface: SurfaceTarget | null = null,
+  wallDecor: StationEntity[] = [],
+  selectedStationId: string | null = null,
 ): void {
   const z = camera.zoom;
   const hw = TILE_W * 0.5 * z;
@@ -228,10 +231,18 @@ export function drawRoomFloorAndWalls(
     ctx.lineTo(b.x, b.y);
     ctx.stroke();
 
-    // Paint-mode highlight on hovered wall line
+    // Paint-mode or wall-decor placement highlight on hovered wall line
     if (isHovered) {
-      ctx.fillStyle = 'rgba(255, 244, 175, 0.32)';
-      ctx.strokeStyle = '#fff5b8';
+      ctx.fillStyle = placementValid === true
+        ? 'rgba(116, 214, 98, 0.42)'
+        : placementValid === false
+          ? 'rgba(218, 68, 58, 0.45)'
+          : 'rgba(255, 244, 175, 0.32)';
+      ctx.strokeStyle = placementValid === true
+        ? '#d8ffbd'
+        : placementValid === false
+          ? '#ffc4bf'
+          : '#fff5b8';
       ctx.lineWidth = 2.6 * z;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
@@ -282,143 +293,63 @@ export function drawRoomFloorAndWalls(
   ctx.lineTo(rightCorner.x, rightCorner.y - wallH);
   ctx.stroke();
 
-  // ---- Arched Fairy Window on left wall ----
-  const wx = (leftCorner.x + topPt.x) * 0.5;
-  const wy = (leftCorner.y + topPt.y) * 0.5 - wallH * 0.56;
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(wx, wy - 14 * z, 31 * z, Math.PI, 0);
-  ctx.lineTo(wx + 31 * z, wy + 28 * z);
-  ctx.lineTo(wx - 31 * z, wy + 28 * z);
-  ctx.closePath();
-  const wSky = ctx.createLinearGradient(wx, wy - 45 * z, wx, wy + 28 * z);
-  wSky.addColorStop(0, '#72c2eb');
-  wSky.addColorStop(0.65, '#ffeab0');
-  wSky.addColorStop(1, '#ffcfa0');
-  ctx.fillStyle = wSky;
-  ctx.fill();
-  ctx.save();
-  ctx.clip();
-  // Distant emerald meadow hill & clouds outside window
-  ctx.fillStyle = '#fff9eb';
-  ctx.beginPath();
-  ctx.arc(wx + 12 * z, wy - 16 * z, 11 * z, 0, Math.PI * 2);
-  ctx.arc(wx + 22 * z, wy - 13 * z, 9 * z, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#6db36b';
-  ctx.beginPath();
-  ctx.arc(wx - 10 * z, wy + 34 * z, 28 * z, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#4e9150';
-  ctx.beginPath();
-  ctx.arc(wx + 22 * z, wy + 36 * z, 26 * z, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-  // Wooden mullions & arched frame
-  ctx.strokeStyle = '#5c3014';
-  ctx.lineWidth = 4.5 * z;
-  ctx.stroke();
-  ctx.lineWidth = 2.8 * z;
-  ctx.beginPath();
-  ctx.moveTo(wx, wy - 45 * z);
-  ctx.lineTo(wx, wy + 28 * z);
-  ctx.moveTo(wx - 31 * z, wy + 2 * z);
-  ctx.lineTo(wx + 31 * z, wy + 2 * z);
-  ctx.stroke();
-  ctx.restore();
-
-  // ---- Hanging apothecary shelf & menu board on right wall ----
-  const dxR = rightCorner.x - topPt.x;
-  const dyR = rightCorner.y - topPt.y;
-  const slopeR = dxR !== 0 ? dyR / dxR : 0.5;
-
-  const drawWallPanel = (frac: number, width: number, height: number, yOff: number, bg: string, border: string) => {
-    const cx = topPt.x + dxR * frac;
-    const cy = topPt.y + dyR * frac - yOff * z;
-    const x0 = cx - width * 0.5 * z;
-    const y0 = cy - width * 0.5 * z * slopeR - height * 0.5 * z;
-    ctx.fillStyle = bg;
-    ctx.strokeStyle = border;
-    ctx.lineWidth = 3 * z;
-    ctx.beginPath();
-    ctx.moveTo(x0, y0);
-    ctx.lineTo(x0 + width * z, y0 + width * z * slopeR);
-    ctx.lineTo(x0 + width * z, y0 + width * z * slopeR + height * z);
-    ctx.lineTo(x0, y0 + height * z);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    return { x0, y0 };
+  // ---- Wrapped SVG Wall Decorations (windows, menu boards, shelves, etc.) ----
+  const getWallSegCorners = (side: 'left' | 'right', index: number) => {
+    if (side === 'left') {
+      const c = gridToScreen(0, index, viewWidth, viewHeight, camera);
+      const pts = getTileDiamond(c.x, c.y, z);
+      return { a: pts[3], b: pts[0] };
+    }
+    const c = gridToScreen(index, 0, viewWidth, viewHeight, camera);
+    const pts = getTileDiamond(c.x, c.y, z);
+    return { a: pts[0], b: pts[1] };
   };
 
-  // Menu chalkboard
-  const board = drawWallPanel(0.32, 62, 44, 92, '#3c4c42', '#5b3115');
-  ctx.strokeStyle = 'rgba(255, 248, 224, 0.72)';
-  ctx.lineWidth = 1.6 * z;
-  for (let row = 0; row < 3; row += 1) {
-    const oy = (12 + row * 10) * z;
-    ctx.beginPath();
-    ctx.moveTo(board.x0 + 8 * z, board.y0 + oy + 8 * z * slopeR);
-    ctx.lineTo(board.x0 + 52 * z, board.y0 + oy + 52 * z * slopeR);
-    ctx.stroke();
-  }
+  for (const st of wallDecor) {
+    if (!st.decorId || !st.wallSide || st.wallIndex === undefined) continue;
+    const def = getDecor(st.decorId);
+    const { a, b } = getWallSegCorners(st.wallSide, st.wallIndex);
+    const p0 = { x: a.x, y: a.y - wallH };
+    const p1 = { x: b.x, y: b.y - wallH };
+    const p3 = a;
 
-  // Hanging shelf with tiny tea jars
-  const shX = topPt.x + dxR * 0.72;
-  const shY = topPt.y + dyR * 0.72 - 82 * z;
-  ctx.strokeStyle = '#5b3115';
-  ctx.lineWidth = 5 * z;
-  ctx.beginPath();
-  ctx.moveTo(shX - 30 * z, shY - 30 * z * slopeR);
-  ctx.lineTo(shX + 30 * z, shY + 30 * z * slopeR);
-  ctx.stroke();
-  const jarColors = ['#e86480', '#7cc48b', '#9e88d4', '#f2be4c'];
-  jarColors.forEach((jc, idx) => {
-    const ox = (-20 + idx * 13) * z;
-    const jx = shX + ox;
-    const jy = shY + ox * slopeR - 4 * z;
-    ctx.fillStyle = jc;
-    ctx.strokeStyle = '#47240f';
-    ctx.lineWidth = 1.5 * z;
-    ctx.beginPath();
-    ctx.roundRect(jx - 4.5 * z, jy - 12 * z, 9 * z, 11 * z, 3 * z);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#ffe59c';
-    ctx.fillRect(jx - 3.5 * z, jy - 15 * z, 7 * z, 3 * z);
-  });
-
-  // ---- Garland of warm brass fairy lights ----
-  ctx.strokeStyle = 'rgba(72, 36, 16, 0.65)';
-  ctx.lineWidth = 1.6 * z;
-  for (let side = 0; side < 2; side += 1) {
-    const a = side === 0 ? leftCorner : topPt;
-    const b = side === 0 ? topPt : rightCorner;
-    ctx.beginPath();
-    for (let i = 0; i <= 16; i += 1) {
-      const t = i / 16;
-      const lx = a.x + (b.x - a.x) * t;
-      const ly = a.y + (b.y - a.y) * t - wallH + (12 + Math.sin(t * Math.PI) * 18) * z;
-      if (i === 0) ctx.moveTo(lx, ly);
-      else ctx.lineTo(lx, ly);
+    // Subtle animated sconce halo behind wall sconces
+    if (def.lightEffect === 'glow') {
+      const mx = (p0.x + p1.x) * 0.5;
+      const my = (p0.y + p1.y) * 0.5 + wallH * 0.4;
+      const pulse = 0.22 + Math.sin(timeSec * 2.8 + st.wallIndex) * 0.06;
+      const g = ctx.createRadialGradient(mx, my, 2 * z, mx, my, 46 * z);
+      g.addColorStop(0, `rgba(255, 232, 150, ${pulse})`);
+      g.addColorStop(1, 'rgba(255, 210, 110, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(mx, my, 46 * z, 0, Math.PI * 2);
+      ctx.fill();
     }
-    ctx.stroke();
-    for (let i = 1; i < 8; i += 1) {
-      const t = i / 8;
-      const lx = a.x + (b.x - a.x) * t;
-      const ly = a.y + (b.y - a.y) * t - wallH + (14 + Math.sin(t * Math.PI) * 18) * z;
-      const pulse = 0.55 + Math.sin(timeSec * 2.4 + i + side * 3) * 0.35;
-      const halo = ctx.createRadialGradient(lx, ly, 0, lx, ly, 12 * z);
-      halo.addColorStop(0, `rgba(255, 240, 155, ${pulse})`);
-      halo.addColorStop(1, 'rgba(255, 210, 110, 0)');
-      ctx.fillStyle = halo;
+
+    const texUrl = def.isDoor && st.doorOpen !== false && def.textureUrlOpen
+      ? def.textureUrlOpen
+      : def.textureUrl;
+    if (texUrl) {
+      const tex = getSurfaceTexture(texUrl, 512);
+      if (tex) {
+        drawTexturedParallelogram(ctx, tex, p0, p1, p3, 1, 1);
+      }
+    }
+
+    // Highlight selected wall decor in decorate mode
+    if (selectedStationId === st.id) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 224, 112, 0.95)';
+      ctx.lineWidth = 3.2 * z;
       ctx.beginPath();
-      ctx.arc(lx, ly, 12 * z, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#fff9c4';
-      ctx.beginPath();
-      ctx.arc(lx, ly, 3.2 * z, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.lineTo(b.x, b.y - wallH);
+      ctx.lineTo(a.x, a.y - wallH);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
     }
   }
 
@@ -572,33 +503,51 @@ export function drawRoomFloorAndWalls(
     }
   }
 
-  // ---- Golden sunbeam pouring from the arched window ----
-  const beam = ctx.createLinearGradient(wx, wy + 24 * z, wx + 185 * z, wy + 225 * z);
-  beam.addColorStop(0, 'rgba(255, 240, 178, 0.24)');
-  beam.addColorStop(1, 'rgba(255, 240, 178, 0)');
-  ctx.fillStyle = beam;
-  ctx.beginPath();
-  ctx.moveTo(wx - 26 * z, wy + 26 * z);
-  ctx.lineTo(wx + 26 * z, wy + 26 * z);
-  ctx.lineTo(wx + 210 * z, wy + 220 * z);
-  ctx.lineTo(wx + 80 * z, wy + 230 * z);
-  ctx.closePath();
-  ctx.fill();
+  // ---- Golden sunbeams pouring from any placed windows ----
+  for (const st of wallDecor) {
+    if (!st.decorId || !st.wallSide || st.wallIndex === undefined) continue;
+    const def = getDecor(st.decorId);
+    if (def.lightEffect !== 'sunbeam' && def.lightEffect !== 'stained') continue;
+    const { a, b } = getWallSegCorners(st.wallSide, st.wallIndex);
+    const wx = (a.x + b.x) * 0.5;
+    const wy = (a.y + b.y) * 0.5 - wallH * 0.42;
+    const dir = st.wallSide === 'left' ? 1 : -1;
+    const beam = ctx.createLinearGradient(wx, wy + 18 * z, wx + dir * 145 * z, wy + 195 * z);
+    if (def.lightEffect === 'stained') {
+      beam.addColorStop(0, 'rgba(242, 165, 200, 0.24)');
+      beam.addColorStop(0.5, 'rgba(130, 212, 198, 0.14)');
+      beam.addColorStop(1, 'rgba(130, 212, 198, 0)');
+    } else {
+      beam.addColorStop(0, 'rgba(255, 240, 178, 0.24)');
+      beam.addColorStop(1, 'rgba(255, 240, 178, 0)');
+    }
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(wx - 18 * z, wy + 18 * z);
+    ctx.lineTo(wx + 18 * z, wy + 18 * z);
+    ctx.lineTo(wx + dir * 165 * z, wy + 190 * z);
+    ctx.lineTo(wx + dir * 58 * z, wy + 205 * z);
+    ctx.closePath();
+    ctx.fill();
+  }
 
-  // ---- Ornate burgundy & gold welcome mat at front door ----
-  const mat = gridToScreen(DOOR_GRID_X, DOOR_GRID_Y, viewWidth, viewHeight, camera);
-  const mp = getTileDiamond(mat.x, mat.y, z * 0.72);
-  ctx.fillStyle = '#99283e';
-  ctx.beginPath();
-  ctx.moveTo(mp[0].x, mp[0].y);
-  ctx.lineTo(mp[1].x, mp[1].y);
-  ctx.lineTo(mp[2].x, mp[2].y);
-  ctx.lineTo(mp[3].x, mp[3].y);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = '#e6b145';
-  ctx.lineWidth = 2.6 * z;
-  ctx.stroke();
+  // ---- Ornate burgundy & gold welcome mat on the floor tile in front of the door ----
+  const doorSt = wallDecor.find((s) => s.decorId && getDecor(s.decorId).isDoor);
+  if (doorSt) {
+    const mat = gridToScreen(doorSt.gx, doorSt.gy, viewWidth, viewHeight, camera);
+    const mp = getTileDiamond(mat.x, mat.y, z * 0.72);
+    ctx.fillStyle = doorSt.doorOpen === false ? '#694048' : '#99283e';
+    ctx.beginPath();
+    ctx.moveTo(mp[0].x, mp[0].y);
+    ctx.lineTo(mp[1].x, mp[1].y);
+    ctx.lineTo(mp[2].x, mp[2].y);
+    ctx.lineTo(mp[3].x, mp[3].y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#e6b145';
+    ctx.lineWidth = 2.6 * z;
+    ctx.stroke();
+  }
 
   // Hover / placement tile highlight
   if (hoverTile && isInBounds(hoverTile.gx, hoverTile.gy)) {

@@ -5,8 +5,8 @@ import { saveGameState } from '../../core/storage';
 import { collectBrew, speedUpBrew, startBrew, tapMix } from '../../systems/brewing';
 import { applyTeaToCustomer } from '../../systems/customers';
 import { stockDisplayTable } from '../../systems/displays';
-import { recomputeReputation, sellStation, expandGrid } from '../../systems/economy';
-import { buyPet, petMascot } from '../../systems/pets';
+import { recomputeReputation, sellStation, expandGrid, toggleShopDoor } from '../../systems/economy';
+import { petMascot, sellPet } from '../../systems/pets';
 import { harvestPlanter, plantSeed, speedUpPlanter, waterPlanter } from '../../systems/planters';
 import { claimQuestReward } from '../../systems/quests';
 import { buySurfaceUnit } from '../../systems/surfaces';
@@ -90,11 +90,21 @@ export function dispatchUIAction(
       state.decorateMode = true;
       state.pendingPlacement = { kind: 'buy_decor', decorId: action.decorId };
       break;
+    case 'BUY_PLANT':
+      state.activeModal = 'none';
+      state.decorateMode = true;
+      state.pendingPlacement = { kind: 'buy_plant', ingredientId: action.ingredientId };
+      break;
     case 'BUY_PET':
-      if (buyPet(state, action.petId, bus)) {
-        recomputeReputation(state);
-        state.activeModal = 'none';
-      }
+      state.activeModal = 'none';
+      state.decorateMode = true;
+      state.pendingPlacement = { kind: 'buy_pet', petId: action.petId };
+      break;
+    case 'START_MOVE_PET':
+      state.pendingPlacement = { kind: 'move_pet', movingPetId: action.petId };
+      break;
+    case 'SELL_PET':
+      sellPet(state, action.petId, bus);
       break;
     case 'BUY_SURFACE_UNIT':
       buySurfaceUnit(state, action.slot, action.styleId, action.count, bus);
@@ -114,6 +124,9 @@ export function dispatchUIAction(
     case 'SELL_STATION':
       sellStation(state, action.stationId, bus);
       break;
+    case 'TOGGLE_DOOR':
+      toggleShopDoor(state, action.stationId, bus);
+      break;
     case 'EXPAND_GRID':
       expandGrid(state, bus);
       break;
@@ -129,12 +142,12 @@ export function dispatchUIAction(
       state.pendingPlacement = null;
       if (action.kind === 'planter') {
         const ready = state.stations.find((s) => s.type === 'planter' && s.planter?.ready);
-        const empty = state.stations.find((s) => s.type === 'planter' && s.planter && !s.planter.ingredientId);
-        const pick = ready ?? empty ?? state.stations.find((s) => s.type === 'planter');
+        const pick = ready ?? state.stations.find((s) => s.type === 'planter');
         if (pick) {
           state.selected = { kind: 'station', id: pick.id };
           if (ready) harvestPlanter(state, pick.id, bus);
-          else if (empty) state.activeModal = 'seed_picker';
+        } else {
+          state.activeModal = 'shop';
         }
       } else if (action.kind === 'kettle') {
         const ready = state.stations.find((s) => s.type === 'kettle' && s.kettle?.ready);

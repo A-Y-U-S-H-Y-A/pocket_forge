@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="568" viewBox="0 0 96 284">
+  <!-- Outer door casing shadow -->
+  <path d="M6 122 A42 42 0 0 1 90 122 L90 284 L6 284 Z" fill="rgba(34,14,4,0.28)"/>
+  <!-- Carved timber arch frame -->
+  <path d="M9 124 A39 39 0 0 1 87 124 L87 284 L9 284 Z" fill="#5b2f13" stroke="#2f1607" stroke-width="3"/>
+  <!-- Door slab (warm oak) -->
+  <path d="M16 126 A32 32 0 0 1 80 126 L80 284 L16 284 Z" fill="#a86a3a" stroke="#3f1f0c" stroke-width="2.2"/>
+  <!-- Vertical wood planks -->
+  <g stroke="#703e1c" stroke-width="1.6" opacity="0.7">
+    <line x1="32" y1="98" x2="32" y2="284"/>
+    <line x1="48" y1="94" x2="48" y2="284"/>
+    <line x1="64" y1="98" x2="64" y2="284"/>
+  </g>
+  <!-- Upper arched glass window -->
+  <path d="M29 144 A19 19 0 0 1 67 144 L67 166 L29 166 Z" fill="#8fd0eb" stroke="#47240f" stroke-width="2.8"/>
+  <line x1="48" y1="125" x2="48" y2="166" stroke="#47240f" stroke-width="2.2"/>
+  <line x1="29" y1="148" x2="67" y2="148" stroke="#47240f" stroke-width="2"/>
+  <polygon points="33,160 46,130 53,130 38,164" fill="#fff" opacity="0.32"/>
+  <!-- Raised lower decorative panel -->
+  <rect x="24" y="198" width="48" height="68" rx="3" fill="#8f5429" stroke="#4f2910" stroke-width="2.2"/>
+  <rect x="29" y="203" width="38" height="58" rx="2" fill="none" stroke="#c78a56" stroke-width="1.4" opacity="0.55"/>
+  <!-- Brass hinges -->
+  <rect x="15" y="150" width="9" height="10" rx="2" fill="#d9a54c" stroke="#47240f" stroke-width="1.3"/>
+  <rect x="15" y="242" width="9" height="10" rx="2" fill="#d9a54c" stroke="#47240f" stroke-width="1.3"/>
+  <!-- Brass doorknob & backplate -->
+  <rect x="66" y="196" width="9" height="22" rx="3" fill="#d9a54c" stroke="#47240f" stroke-width="1.3"/>
+  <circle cx="70.5" cy="206" r="5" fill="#f7cf68" stroke="#47240f" stroke-width="1.5"/>
+  <circle cx="69" cy="204.5" r="1.6" fill="#fff8d6" opacity="0.85"/>
+  <!-- Threshold step -->
+  <rect x="5" y="276" width="86" height="8" rx="1.5" fill="#47240f" stroke="#261206" stroke-width="1.6"/>
+</svg>

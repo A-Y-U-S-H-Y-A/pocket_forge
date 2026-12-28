@@ -19,6 +19,7 @@ export interface IngredientDef {
   emoji: string;
   growSeconds: number;
   seedCost: number;
+  plantCost: number;
   harvestYield: number;
   xpReward: number;
   unlockLevel: number;
@@ -32,12 +33,21 @@ export interface TeaIngredientReq {
   amount: number;
 }
 
+export interface TeaMasteryTier {
+  level: number;
+  requiredBrews: number;
+  sellMultiplier: number;
+  bonusQuantity: number;
+}
+
 export interface TeaDef {
   id: TeaId;
   name: string;
   emoji: string;
   ingredients: TeaIngredientReq[];
   brewSeconds: number;
+  brewQuantity: number;
+  mastery: TeaMasteryTier[];
   sellPrice: number;
   xpReward: number;
   unlockLevel: number;
@@ -57,6 +67,11 @@ export interface DecorDef {
   reputationBonus: number;
   unlockLevel: number;
   walkable: boolean;
+  mount?: 'floor' | 'wall';
+  isDoor?: boolean;
+  textureUrl?: string;
+  textureUrlOpen?: string;
+  lightEffect?: 'sunbeam' | 'stained' | 'glow';
   color: string;
   accentColor: string;
   description: string;

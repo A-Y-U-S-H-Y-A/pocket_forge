@@ -288,6 +288,19 @@ export function svgDecor(id: DecorId, size = 32): string {
         <path d="M11 7l18 4-3 11-15 3z" fill="#4aa896" stroke="#204f47" stroke-width="2" stroke-linejoin="round"/>
         <circle cx="19" cy="16" r="4" fill="none" stroke="#ffe99c" stroke-width="1.6"/>
       </svg>`;
+    case 'arched_window':
+    case 'menu_board':
+    case 'apothecary_shelf':
+    case 'stained_window':
+    case 'botanical_frame':
+    case 'wall_clock':
+    case 'hanging_plants':
+    case 'tea_tapestry':
+    case 'copper_pot_rack':
+    case 'lantern_sconce':
+    case 'cottage_door':
+    case 'fairy_door':
+      return `<img src="./textures/wall-decor/${id}.svg" alt="" width="${size}" height="${size}" style="object-fit:contain;display:block;pointer-events:none;" />`;
   }
 }
 

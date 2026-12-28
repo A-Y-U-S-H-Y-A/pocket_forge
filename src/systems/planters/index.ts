@@ -49,9 +49,9 @@ export function harvestPlanter(state: GameState, stationId: string, bus: EventBu
   if (!st || !st.planter || !st.planter.ingredientId || !st.planter.ready) return false;
   const ing = getIngredient(st.planter.ingredientId);
   state.herbs[ing.id] = (state.herbs[ing.id] ?? 0) + ing.harvestYield;
-  st.planter.ingredientId = null;
+  // Permanent plant: restart growth timer immediately after collection (resources do not stack)
   st.planter.progressSec = 0;
-  st.planter.growDurationSec = 0;
+  st.planter.growDurationSec = ing.growSeconds;
   st.planter.watered = false;
   st.planter.ready = false;
   addXp(state, ing.xpReward, bus);

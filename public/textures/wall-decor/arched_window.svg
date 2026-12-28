@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="568" viewBox="0 0 96 284">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#69bce8"/>
+      <stop offset="65%" stop-color="#ffeab0"/>
+      <stop offset="100%" stop-color="#ffcfa0"/>
+    </linearGradient>
+    <clipPath id="pane">
+      <path d="M12 104 A36 42 0 0 1 84 104 L84 186 L12 186 Z"/>
+    </clipPath>
+  </defs>
+  <!-- Soft wall drop shadow -->
+  <path d="M10 108 A38 44 0 0 1 86 108 L86 196 L10 196 Z" fill="rgba(42,18,6,0.22)"/>
+  <!-- Sky & meadow scene clipped to arch -->
+  <g clip-path="url(#pane)">
+    <rect x="10" y="58" width="76" height="132" fill="url(#sky)"/>
+    <!-- Fluffy clouds -->
+    <g fill="#fff9eb" opacity="0.95">
+      <circle cx="60" cy="96" r="11"/>
+      <circle cx="71" cy="99" r="9"/>
+      <circle cx="52" cy="100" r="7"/>
+      <circle cx="28" cy="116" r="6"/>
+      <circle cx="35" cy="118" r="5"/>
+    </g>
+    <!-- Sun glow -->
+    <circle cx="28" cy="90" r="12" fill="#fff7cc" opacity="0.65"/>
+    <circle cx="28" cy="90" r="6.5" fill="#fffbe0"/>
+    <!-- Rolling emerald hills -->
+    <circle cx="26" cy="198" r="36" fill="#6db36b"/>
+    <circle cx="72" cy="200" r="34" fill="#4e9150"/>
+    <circle cx="48" cy="206" r="24" fill="#5da45e"/>
+    <!-- Tiny glass sheen -->
+    <polygon points="14,132 36,68 48,68 20,152" fill="#ffffff" opacity="0.22"/>
+    <polygon points="24,158 56,68 62,68 28,168" fill="#ffffff" opacity="0.14"/>
+  </g>
+  <!-- Outer wooden arch frame -->
+  <path d="M12 104 A36 42 0 0 1 84 104 L84 186 L12 186 Z" fill="none" stroke="#5c3014" stroke-width="6.5" stroke-linejoin="round"/>
+  <path d="M12 104 A36 42 0 0 1 84 104 L84 186 L12 186 Z" fill="none" stroke="#8a4e26" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Wooden mullions -->
+  <line x1="48" y1="62" x2="48" y2="186" stroke="#5c3014" stroke-width="4.2"/>
+  <line x1="12" y1="124" x2="84" y2="124" stroke="#5c3014" stroke-width="3.8"/>
+  <line x1="12" y1="156" x2="84" y2="156" stroke="#5c3014" stroke-width="3.2"/>
+  <!-- Inner arch detail -->
+  <path d="M22 104 A26 30 0 0 1 74 104" fill="none" stroke="#5c3014" stroke-width="2.6"/>
+  <!-- Window sill resting on chair rail -->
+  <rect x="6" y="184" width="84" height="11" rx="2.5" fill="#7c4520" stroke="#3e1e0b" stroke-width="2.2"/>
+  <rect x="8" y="186" width="80" height="3.2" fill="#b9783e" opacity="0.7"/>
+  <!-- Tiny potted herb on sill -->
+  <polygon points="18,184 28,184 26,174 20,174" fill="#c76e4a" stroke="#4a2210" stroke-width="1.3"/>
+  <circle cx="20" cy="171" r="4" fill="#5da45e" stroke="#244726" stroke-width="1.1"/>
+  <circle cx="26" cy="170" r="3.6" fill="#78c973" stroke="#244726" stroke-width="1.1"/>
+  <circle cx="23" cy="167" r="3.5" fill="#68b86b" stroke="#244726" stroke-width="1.1"/>
+</svg>

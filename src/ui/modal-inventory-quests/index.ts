@@ -49,7 +49,8 @@ export class InventoryQuestsModalView {
     }
     this.backdrop.classList.remove('hidden');
 
-    const key = `${mode}|${state.level}|${state.teaInventory.length}|${state.customers.length}|${state.selected.id}|${state.quest.currentIndex}|${state.quest.progress}|${JSON.stringify(state.floorInventory)}|${JSON.stringify(state.wallInventory)}|${JSON.stringify(state.edgeInventory)}|${JSON.stringify(state.herbs)}`;
+    const totalCups = state.teaInventory.reduce((sum, c) => sum + (c.quantity ?? 1), 0);
+    const key = `${mode}|${state.level}|${totalCups}|${state.teaInventory.length}|${state.customers.length}|${state.selected.id}|${state.quest.currentIndex}|${state.quest.progress}|${JSON.stringify(state.floorInventory)}|${JSON.stringify(state.wallInventory)}|${JSON.stringify(state.edgeInventory)}|${JSON.stringify(state.herbs)}`;
     if (key === this.lastKey) return;
     this.lastKey = key;
 
@@ -58,7 +59,7 @@ export class InventoryQuestsModalView {
       this.titleEl.textContent = 'Tea Pantry & Cups';
       const cupLabel = document.createElement('div');
       cupLabel.className = 'section-label';
-      cupLabel.textContent = `Brewed Tea Cups (${state.teaInventory.length})`;
+      cupLabel.textContent = `Brewed Tea Cups (${totalCups})`;
       this.bodyEl.appendChild(cupLabel);
 
       if (state.teaInventory.length === 0) {
@@ -78,15 +79,17 @@ export class InventoryQuestsModalView {
         cupGrid.className = 'card-grid';
         for (const cup of state.teaInventory) {
           const tea = getTea(cup.teaId);
+          const qty = cup.quantity ?? 1;
           const qText = cup.quality === 'perfect' ? 'Perfect!' : cup.quality === 'good' ? 'Good' : 'Fresh';
+          const unitSell = Math.round(tea.sellPrice * cup.sellMultiplier);
           const card = document.createElement('div');
           card.className = 'item-card';
           card.innerHTML = `
             <div class="item-head">
               <div class="item-swatch">${svgTeaCup(cup.teaId, 34)}</div>
               <div>
-                <div class="item-title">${tea.name}</div>
-                <div class="item-meta">${qText} · ${tea.effectLabel}</div>
+                <div class="item-title">${tea.name} ×${qty}</div>
+                <div class="item-meta">${qText} · ${unitSell}c ea · ${tea.effectLabel}</div>
               </div>
             </div>
           `;

@@ -116,6 +116,27 @@ export function drawDisplayTableSprite(
     ctx.quadraticCurveTo(tx - 3 * z, ty - 11 * z, tx + sOff * 0.5, ty - 15 * z);
     ctx.stroke();
 
+    // Stack quantity badge for multi-cup brews
+    const qty = cup.quantity ?? 1;
+    if (qty > 1) {
+      const label = `×${qty}`;
+      ctx.font = `800 ${Math.max(8, Math.round(9 * z))}px system-ui, sans-serif`;
+      const tw = ctx.measureText(label).width;
+      const bx = tx + 2 * z;
+      const by = ty + 4 * z;
+      ctx.fillStyle = '#4e2710';
+      ctx.strokeStyle = '#ffe599';
+      ctx.lineWidth = 1.2 * z;
+      ctx.beginPath();
+      ctx.roundRect(bx - tw * 0.5 - 3 * z, by - 5.5 * z, tw + 6 * z, 11 * z, 5 * z);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fff9de';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, bx, by);
+    }
+
     if (cup.quality === 'perfect') {
       const r = (4 + Math.sin(timeSec * 6 + idx) * 1) * z;
       ctx.fillStyle = '#ffe66b';

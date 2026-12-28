@@ -20,6 +20,7 @@ export interface TeaCupItem {
   teaId: TeaId;
   quality: BrewQuality;
   sellMultiplier: number;
+  quantity?: number;
 }
 
 export interface PlanterData {
@@ -54,6 +55,9 @@ export interface StationEntity {
   gx: number;
   gy: number;
   decorId?: DecorId;
+  wallSide?: 'left' | 'right';
+  wallIndex?: number;
+  doorOpen?: boolean;
   planter?: PlanterData;
   kettle?: KettleData;
   display?: DisplayData;
@@ -130,6 +134,7 @@ export interface GameState {
   muted: boolean;
   herbs: Record<IngredientId, number>;
   teaInventory: TeaCupItem[];
+  teaMastery: Partial<Record<TeaId, number>>;
   stations: StationEntity[];
   customers: CustomerEntity[];
   pets: PetEntity[];

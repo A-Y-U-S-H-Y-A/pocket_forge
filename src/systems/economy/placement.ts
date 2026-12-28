@@ -15,19 +15,187 @@ import {
   SELL_REFUND_RATIO,
   STATION_PRICES,
 } from '../../contracts/constants';
-import type { DecorId, StationBuyId } from '../../contracts/ids';
+import type { DecorId, IngredientId, StationBuyId } from '../../contracts/ids';
 import type { GameState, StationEntity } from '../../contracts/types';
 import type { EventBus } from '../../core/event-bus';
 import { nextId } from '../../core/id-gen';
 import { isInBounds } from '../../core/iso-math';
 import { getDecor } from '../../data/decor';
+import { getIngredient } from '../../data/ingredients';
 import { recomputeReputation, spendCoins, spendJade } from './currency';
+
+export function isWallDecorId(decorId: DecorId): boolean {
+  return getDecor(decorId).mount === 'wall';
+}
+
+export function isDoorDecorId(decorId: DecorId): boolean {
+  return !!getDecor(decorId).isDoor;
+}
+
+export function isDoorStation(st: StationEntity): boolean {
+  return st.type === 'decor' && !!st.decorId && isDoorDecorId(st.decorId);
+}
+
+export function getShopDoor(state: GameState): StationEntity | undefined {
+  return state.stations.find((st) => isDoorStation(st));
+}
+
+export function isShopDoorOpen(state: GameState): boolean {
+  const door = getShopDoor(state);
+  return !!door && door.doorOpen !== false;
+}
+
+export function toggleShopDoor(state: GameState, stationId: string, bus: EventBus): boolean {
+  const st = state.stations.find((s) => s.id === stationId && isDoorStation(s));
+  if (!st) return false;
+  st.doorOpen = st.doorOpen === false;
+  bus.emit({ type: 'sfx', sfx: 'pop' });
+  bus.emit({
+    type: 'toast',
+    text: st.doorOpen ? 'Door opened — customers welcome!' : 'Door closed — customers stopped entering.',
+    tone: st.doorOpen ? 'good' : 'warn',
+  });
+  bus.emit({ type: 'state_changed' });
+  return true;
+}
+
+/**
+ * Guarantees a compulsory shop door exists (used when migrating older saves).
+ */
+export function ensureShopDoor(state: GameState): void {
+  if (getShopDoor(state)) return;
+  const candidates: Array<{ side: 'left' | 'right'; index: number }> = [];
+  for (let i = state.gridH - 1; i >= 0; i -= 1) candidates.push({ side: 'left', index: i });
+  for (let i = state.gridW - 1; i >= 0; i -= 1) candidates.push({ side: 'right', index: i });
+  for (const c of candidates) {
+    if (canPlaceWallAt(state, c.side, c.index)) {
+      const { gx, gy } = wallSegmentToGrid(c.side, c.index);
+      state.stations.push({
+        id: nextId(state, 'dr'),
+        type: 'decor',
+        gx,
+        gy,
+        decorId: 'cottage_door',
+        wallSide: c.side,
+        wallIndex: c.index,
+        doorOpen: true,
+      });
+      return;
+    }
+  }
+}
+
+export function isWallDecorStation(st: StationEntity): boolean {
+  return st.wallSide !== undefined && st.wallIndex !== undefined;
+}
+
+export function wallSegmentToGrid(side: 'left' | 'right', index: number): { gx: number; gy: number } {
+  return side === 'left' ? { gx: 0, gy: index } : { gx: index, gy: 0 };
+}
+
+export function canPlaceWallAt(
+  state: GameState,
+  side: 'left' | 'right',
+  index: number,
+  ignoreStationId?: string,
+): boolean {
+  if (side === 'left' ? (index < 0 || index >= state.gridH) : (index < 0 || index >= state.gridW)) {
+    return false;
+  }
+  if (state.stations.some((st) => st.id !== ignoreStationId && st.wallSide === side && st.wallIndex === index)) {
+    return false;
+  }
+  const { gx, gy } = wallSegmentToGrid(side, index);
+  return canPlaceAt(state, gx, gy, ignoreStationId, false);
+}
+
+export function placeBoughtWallDecor(
+  state: GameState,
+  decorId: DecorId,
+  side: 'left' | 'right',
+  index: number,
+  bus: EventBus,
+): boolean {
+  const def = getDecor(decorId);
+  if (def.mount !== 'wall') return false;
+  const existingDoor = def.isDoor ? getShopDoor(state) : undefined;
+  if (!canPlaceWallAt(state, side, index, existingDoor?.id)) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: 'Wall or floor tile below is occupied!', tone: 'warn' });
+    return false;
+  }
+  if (state.level < def.unlockLevel) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: `Unlocks at Level ${def.unlockLevel}`, tone: 'warn' });
+    return false;
+  }
+  const paid = def.currency === 'coins' ? spendCoins(state, def.cost) : spendJade(state, def.cost);
+  if (!paid) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: `Not enough ${def.currency}!`, tone: 'warn' });
+    return false;
+  }
+  const { gx, gy } = wallSegmentToGrid(side, index);
+  if (def.isDoor && existingDoor) {
+    // Only one door allowed: replace/move the existing compulsory door in place
+    existingDoor.decorId = decorId;
+    existingDoor.wallSide = side;
+    existingDoor.wallIndex = index;
+    existingDoor.gx = gx;
+    existingDoor.gy = gy;
+    bus.emit({ type: 'toast', text: `Door updated to ${def.name}!`, tone: 'good' });
+  } else {
+    state.stations.push({
+      id: nextId(state, def.isDoor ? 'dr' : 'wd'),
+      type: 'decor',
+      gx,
+      gy,
+      decorId,
+      wallSide: side,
+      wallIndex: index,
+      ...(def.isDoor ? { doorOpen: true } : {}),
+    });
+  }
+  recomputeReputation(state);
+  bus.emit({ type: 'sfx', sfx: 'buy' });
+  bus.emit({ type: 'burst', gx, gy, kind: 'sparkle', color: def.accentColor, count: 10 });
+  bus.emit({ type: 'quest_event', goalType: 'buy_decor', targetId: decorId, amount: 1 });
+  bus.emit({ type: 'state_changed' });
+  return true;
+}
+
+export function moveWallDecor(
+  state: GameState,
+  stationId: string,
+  side: 'left' | 'right',
+  index: number,
+  bus: EventBus,
+): boolean {
+  const st = state.stations.find((s) => s.id === stationId);
+  if (!st || !isWallDecorStation(st)) return false;
+  if (!canPlaceWallAt(state, side, index, stationId)) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: 'Wall or floor tile below is occupied!', tone: 'warn' });
+    return false;
+  }
+  const { gx, gy } = wallSegmentToGrid(side, index);
+  st.wallSide = side;
+  st.wallIndex = index;
+  st.gx = gx;
+  st.gy = gy;
+  bus.emit({ type: 'sfx', sfx: 'pop' });
+  bus.emit({ type: 'state_changed' });
+  return true;
+}
 
 export function isTileWalkable(state: GameState, gx: number, gy: number): boolean {
   if (!isInBounds(gx, gy)) return false;
   for (const st of state.stations) {
     if (st.gx !== gx || st.gy !== gy) continue;
     if (st.type === 'decor' && st.decorId && getDecor(st.decorId).walkable) continue;
+    return false;
+  }
+  if (state.pets.some((p) => Math.round(p.gx) === gx && Math.round(p.gy) === gy)) {
     return false;
   }
   return true;
@@ -39,12 +207,19 @@ export function canPlaceAt(
   gy: number,
   ignoreStationId?: string,
   allowWalkableDecor = false,
+  ignorePetId?: string,
 ): boolean {
   if (!isInBounds(gx, gy, state.gridW, state.gridH)) return false;
   if (!allowWalkableDecor && gx === DOOR_GRID_X && (gy === DOOR_GRID_Y || gy === DOOR_GRID_Y - 1)) {
     return false;
   }
-  return !state.stations.some((st) => st.id !== ignoreStationId && st.gx === gx && st.gy === gy);
+  if (state.stations.some((st) => st.id !== ignoreStationId && st.gx === gx && st.gy === gy)) {
+    return false;
+  }
+  if (state.pets.some((p) => p.id !== ignorePetId && Math.round(p.gx) === gx && Math.round(p.gy) === gy)) {
+    return false;
+  }
+  return true;
 }
 
 export function placeBoughtStation(
@@ -90,6 +265,51 @@ export function placeBoughtStation(
   recomputeReputation(state);
   bus.emit({ type: 'sfx', sfx: 'buy' });
   bus.emit({ type: 'burst', gx, gy, kind: 'sparkle', color: '#ffe68a', count: 10 });
+  bus.emit({ type: 'state_changed' });
+  return true;
+}
+
+export function placeBoughtPlant(
+  state: GameState,
+  ingredientId: IngredientId,
+  gx: number,
+  gy: number,
+  bus: EventBus,
+): boolean {
+  const ing = getIngredient(ingredientId);
+  if (!canPlaceAt(state, gx, gy)) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: 'Tile is occupied!', tone: 'warn' });
+    return false;
+  }
+  if (state.level < ing.unlockLevel) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: `Unlocks at Level ${ing.unlockLevel}`, tone: 'warn' });
+    return false;
+  }
+  if (!spendCoins(state, ing.plantCost)) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: 'Not enough coins!', tone: 'warn' });
+    return false;
+  }
+  state.stations.push({
+    id: nextId(state, 'pl'),
+    type: 'planter',
+    gx,
+    gy,
+    planter: {
+      ingredientId,
+      progressSec: 0,
+      growDurationSec: ing.growSeconds,
+      watered: false,
+      ready: false,
+    },
+  });
+  recomputeReputation(state);
+  bus.emit({ type: 'sfx', sfx: 'buy' });
+  bus.emit({ type: 'sfx', sfx: 'plant' });
+  bus.emit({ type: 'burst', gx, gy, kind: 'leaf', color: ing.color, count: 10 });
+  bus.emit({ type: 'quest_event', goalType: 'plant', targetId: ingredientId, amount: 1 });
   bus.emit({ type: 'state_changed' });
   return true;
 }
@@ -153,14 +373,22 @@ export function sellStation(state: GameState, stationId: string, bus: EventBus):
   const idx = state.stations.findIndex((s) => s.id === stationId);
   if (idx < 0) return false;
   const st = state.stations[idx];
+  if (isDoorStation(st)) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: 'Your shop must have a door!', tone: 'warn' });
+    return false;
+  }
   if (st.type !== 'decor') {
     const count = state.stations.filter((s) => s.type === st.type).length;
-    if (count <= 1) {
+    if (count <= 1 && st.type !== 'planter') {
       bus.emit({ type: 'sfx', sfx: 'error' });
       bus.emit({ type: 'toast', text: 'Keep at least one of each station!', tone: 'warn' });
       return false;
     }
-    const refund = Math.floor(STATION_PRICES[st.type].coins * SELL_REFUND_RATIO);
+    const baseCost = st.type === 'planter' && st.planter?.ingredientId
+      ? getIngredient(st.planter.ingredientId).plantCost
+      : STATION_PRICES[st.type].coins;
+    const refund = Math.max(1, Math.floor(baseCost * SELL_REFUND_RATIO));
     state.coins += refund;
     bus.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: `+${refund}c`, color: '#ffd966' });
   } else if (st.decorId) {

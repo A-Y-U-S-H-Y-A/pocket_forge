@@ -1,30 +1,19 @@
-import { DOOR_GRID_X, DOOR_GRID_Y } from '../../contracts/constants';
+import { SELL_REFUND_RATIO } from '../../contracts/constants';
 import type { PetId } from '../../contracts/ids';
 import type { GameState } from '../../contracts/types';
 import type { EventBus } from '../../core/event-bus';
-import { dist2D, nextId, randomRange } from '../../core/id-gen';
-import { getDecor } from '../../data/decor';
+import { nextId } from '../../core/id-gen';
 import { getPet } from '../../data/pets';
-import { addXp } from '../economy/currency';
+import { addXp, recomputeReputation } from '../economy/currency';
+import { canPlaceAt } from '../economy/placement';
 
-function pickPetSpot(state: GameState): { gx: number; gy: number } {
-  for (let tries = 0; tries < 14; tries += 1) {
-    const gx = randomRange(1, state.gridW - 2);
-    const gy = randomRange(2, state.gridH - 2);
-    const rx = Math.round(gx);
-    const ry = Math.round(gy);
-    const blocked = state.stations.some((s) => {
-      if (s.gx !== rx || s.gy !== ry) return false;
-      if (s.type === 'decor' && s.decorId && getDecor(s.decorId).walkable) return false;
-      return true;
-    });
-    if (!blocked) return { gx, gy };
-  }
-  return { gx: DOOR_GRID_X, gy: Math.max(2, DOOR_GRID_Y - 1) };
-}
-
-export function buyPet(state: GameState, petId: PetId, bus: EventBus): boolean {
+export function buyPet(state: GameState, petId: PetId, gx: number, gy: number, bus: EventBus): boolean {
   const def = getPet(petId);
+  if (!canPlaceAt(state, gx, gy)) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: 'Tile is occupied!', tone: 'warn' });
+    return false;
+  }
   if (state.level < def.unlockLevel) {
     bus.emit({ type: 'sfx', sfx: 'error' });
     bus.emit({ type: 'toast', text: `Unlocks at Level ${def.unlockLevel}`, tone: 'warn' });
@@ -42,21 +31,62 @@ export function buyPet(state: GameState, petId: PetId, bus: EventBus): boolean {
   state.pets.push({
     id: nextId(state, 'pet'),
     petId,
-    gx: DOOR_GRID_X,
-    gy: DOOR_GRID_Y - 1,
-    targetGx: 3,
-    targetGy: 3.5,
-    waitTimer: 1.5,
+    gx,
+    gy,
+    targetGx: gx,
+    targetGy: gy,
+    waitTimer: 0,
     petCooldownLeft: 0,
     happyTimer: 2,
     bobSeed: Math.random() * Math.PI * 2,
     facing: 1,
   });
+  recomputeReputation(state);
   bus.emit({ type: 'sfx', sfx: 'buy' });
   bus.emit({ type: 'sfx', sfx: 'pet' });
-  bus.emit({ type: 'burst', gx: DOOR_GRID_X, gy: DOOR_GRID_Y - 1, kind: 'heart', color: '#ff8fb0', count: 10 });
-  bus.emit({ type: 'toast', text: `${def.name} joined your shop!`, tone: 'good' });
+  bus.emit({ type: 'burst', gx, gy, kind: 'heart', color: '#ff8fb0', count: 10 });
+  bus.emit({ type: 'toast', text: `${def.name} placed in your shop!`, tone: 'good' });
   bus.emit({ type: 'quest_event', goalType: 'buy_pet', targetId: petId, amount: 1 });
+  bus.emit({ type: 'state_changed' });
+  return true;
+}
+
+export function movePet(state: GameState, entityId: string, gx: number, gy: number, bus: EventBus): boolean {
+  const pet = state.pets.find((p) => p.id === entityId);
+  if (!pet) return false;
+  if (!canPlaceAt(state, gx, gy, undefined, false, entityId)) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: 'Cannot move there!', tone: 'warn' });
+    return false;
+  }
+  pet.gx = gx;
+  pet.gy = gy;
+  pet.targetGx = gx;
+  pet.targetGy = gy;
+  bus.emit({ type: 'sfx', sfx: 'pop' });
+  bus.emit({ type: 'state_changed' });
+  return true;
+}
+
+export function sellPet(state: GameState, entityId: string, bus: EventBus): boolean {
+  const idx = state.pets.findIndex((p) => p.id === entityId);
+  if (idx < 0) return false;
+  const pet = state.pets[idx];
+  const def = getPet(pet.petId);
+  const refund = Math.max(1, Math.floor(def.cost * SELL_REFUND_RATIO));
+  if (def.currency === 'coins') {
+    state.coins += refund;
+    bus.emit({ type: 'float_text', gx: pet.gx, gy: pet.gy, text: `+${refund}c`, color: '#ffd966' });
+  } else {
+    state.jade += refund;
+    bus.emit({ type: 'float_text', gx: pet.gx, gy: pet.gy, text: `+${refund} Jade`, color: '#69f0d2' });
+  }
+  state.pets.splice(idx, 1);
+  if (state.selected.kind === 'pet' && state.selected.id === entityId) {
+    state.selected = { kind: 'none', id: null };
+  }
+  recomputeReputation(state);
+  bus.emit({ type: 'sfx', sfx: 'coin' });
   bus.emit({ type: 'state_changed' });
   return true;
 }
@@ -92,24 +122,9 @@ export function updatePets(state: GameState, dtSec: number): number {
     pet.petCooldownLeft = Math.max(0, pet.petCooldownLeft - dtSec);
     if (wasCooling && pet.petCooldownLeft === 0) newlyReady += 1;
     pet.happyTimer = Math.max(0, pet.happyTimer - dtSec);
-
-    const d = dist2D(pet.gx, pet.gy, pet.targetGx, pet.targetGy);
-    if (d > 0.08) {
-      const step = Math.min(d, 0.85 * dtSec);
-      const dx = (pet.targetGx - pet.gx) / d;
-      const dy = (pet.targetGy - pet.gy) / d;
-      pet.gx += dx * step;
-      pet.gy += dy * step;
-      if (Math.abs(dx) > 0.05) pet.facing = dx >= 0 ? 1 : -1;
-    } else {
-      pet.waitTimer -= dtSec;
-      if (pet.waitTimer <= 0) {
-        const spot = pickPetSpot(state);
-        pet.targetGx = spot.gx;
-        pet.targetGy = spot.gy;
-        pet.waitTimer = randomRange(2, 5);
-      }
-    }
+    // Pets are stationary and stay where placed
+    pet.targetGx = pet.gx;
+    pet.targetGy = pet.gy;
   }
   return newlyReady;
 }

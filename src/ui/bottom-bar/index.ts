@@ -47,7 +47,7 @@ export class BottomBarView {
 
   render(state: GameState): void {
     const planterNotice = state.stations.some(
-      (s) => s.type === 'planter' && s.planter && (s.planter.ready || s.planter.ingredientId === null),
+      (s) => s.type === 'planter' && s.planter && s.planter.ready,
     );
     const kettleNotice = state.stations.some(
       (s) => s.type === 'kettle' && s.kettle && s.kettle.ready,

@@ -2,6 +2,7 @@ import type { GameState, UIAction } from '../../contracts/types';
 import { formatDuration } from '../../core/id-gen';
 import { getIngredient, INGREDIENT_LIST } from '../../data/ingredients';
 import { TEA_LIST } from '../../data/teas';
+import { getTeaMasteryInfo } from '../../systems/brewing';
 import { svgClose, svgCoin, svgHerb, svgTeaCup } from '../icons';
 
 export class SeedBrewModalView {
@@ -46,7 +47,7 @@ export class SeedBrewModalView {
     }
     this.backdrop.classList.remove('hidden');
     const stationId = state.selected.kind === 'station' ? state.selected.id : null;
-    const key = `${mode}|${stationId}|${state.level}|${state.coins}|${JSON.stringify(state.herbs)}`;
+    const key = `${mode}|${stationId}|${state.level}|${state.coins}|${JSON.stringify(state.herbs)}|${JSON.stringify(state.teaMastery)}`;
     if (key === this.lastKey) return;
     this.lastKey = key;
 
@@ -97,15 +98,21 @@ export class SeedBrewModalView {
           const have = state.herbs[req.id] ?? 0;
           return `<span class="req-chip${have < req.amount ? ' short' : ''}">${svgHerb(req.id, 14)} ${ing.name.split(' ').pop()} ${have}/${req.amount}</span>`;
         }).join('');
+        const m = getTeaMasteryInfo(state, tea.id);
+        const totalQty = (tea.brewQuantity ?? 1) + m.bonusQuantity;
+        const unitSell = Math.round(tea.sellPrice * m.sellMultiplier);
+        const masteryText = m.nextRequiredBrews !== null
+          ? `Mastery Lv.${m.level} (${m.brewCount}/${m.nextRequiredBrews})`
+          : `Mastery MAX (${m.brewCount} brews)`;
         card.innerHTML = `
           <div class="item-head">
             <div class="item-swatch">${svgTeaCup(tea.id, 34)}</div>
             <div>
               <div class="item-title">${tea.name}</div>
-              <div class="item-meta">${svgCoin(13)} ${tea.sellPrice} · ${formatDuration(tea.brewSeconds)}</div>
+              <div class="item-meta">${svgCoin(13)} ${unitSell} ea · ${formatDuration(tea.brewSeconds)} · ×${totalQty}</div>
             </div>
           </div>
-          <div class="item-desc">Charm: ${tea.effectLabel}</div>
+          <div class="item-desc">${masteryText}${m.bonusQuantity > 0 ? ` · +${m.bonusQuantity} qty` : ''}</div>
           <div class="req-row">${chips}</div>
         `;
         const btn = document.createElement('button');

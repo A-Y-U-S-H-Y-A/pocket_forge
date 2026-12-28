@@ -8,24 +8,48 @@ import { collectBrew, tapMix } from '../../systems/brewing';
 import { stockDisplayTable } from '../../systems/displays';
 import {
   canPlaceAt,
+  canPlaceWallAt,
+  getShopDoor,
+  isDoorDecorId,
+  isDoorStation,
+  isWallDecorId,
+  isWallDecorStation,
   moveStation,
+  moveWallDecor,
   placeBoughtDecor,
+  placeBoughtPlant,
   placeBoughtStation,
+  placeBoughtWallDecor,
   recomputeReputation,
+  toggleShopDoor,
 } from '../../systems/economy';
-import { petMascot } from '../../systems/pets';
+import { buyPet, movePet, petMascot } from '../../systems/pets';
 import { harvestPlanter } from '../../systems/planters';
 import { paintSurfaceAt } from '../../systems/surfaces';
 import { cleanTrash } from '../../systems/trash';
 import type { GameRenderer } from '../renderer-orchestrator';
 
+export function isPendingWallPlacement(state: GameState): boolean {
+  const p = state.pendingPlacement;
+  if (!p) return false;
+  if (p.kind === 'buy_decor' && p.decorId) return isWallDecorId(p.decorId);
+  if (p.kind === 'move_station' && p.movingStationId) {
+    const st = state.stations.find((s) => s.id === p.movingStationId);
+    return !!st && isWallDecorStation(st);
+  }
+  return false;
+}
+
 export function checkPlacementValid(state: GameState, gx: number, gy: number): boolean | null {
   const p = state.pendingPlacement;
   if (!p) return null;
+  if (isPendingWallPlacement(state)) return null;
   if (p.kind === 'paint_surface') {
     return p.surfaceSlot === 'floor' ? true : null;
   }
   if (p.kind === 'buy_station') return canPlaceAt(state, gx, gy);
+  if (p.kind === 'buy_plant') return canPlaceAt(state, gx, gy);
+  if (p.kind === 'buy_pet') return canPlaceAt(state, gx, gy);
   if (p.kind === 'buy_decor' && p.decorId) {
     return canPlaceAt(state, gx, gy, undefined, getDecor(p.decorId).walkable);
   }
@@ -34,7 +58,27 @@ export function checkPlacementValid(state: GameState, gx: number, gy: number): b
     const allow = !!st && st.type === 'decor' && !!st.decorId && getDecor(st.decorId).walkable;
     return canPlaceAt(state, gx, gy, p.movingStationId, allow);
   }
+  if (p.kind === 'move_pet' && p.movingPetId) {
+    return canPlaceAt(state, gx, gy, undefined, false, p.movingPetId);
+  }
   return null;
+}
+
+export function checkWallPlacementValid(
+  state: GameState,
+  side: 'left' | 'right',
+  index: number,
+): boolean | null {
+  const p = state.pendingPlacement;
+  if (!p || !isPendingWallPlacement(state)) return null;
+  let ignoreId: string | undefined;
+  if (p.kind === 'move_station') {
+    ignoreId = p.movingStationId;
+  } else if (p.kind === 'buy_decor' && p.decorId && isDoorDecorId(p.decorId)) {
+    // Only one door allowed: replacing it may reuse its own wall & floor tile
+    ignoreId = getShopDoor(state)?.id;
+  }
+  return canPlaceWallAt(state, side, index, ignoreId);
 }
 
 export function handleSceneClick(
@@ -78,15 +122,47 @@ export function handleSceneClick(
       return;
     }
 
+    if (isPendingWallPlacement(state)) {
+      const target = hitTestSurfaceTarget(
+        'wall',
+        sx,
+        sy,
+        size.width,
+        size.height,
+        camera,
+        state.gridW,
+        state.gridH,
+      );
+      if (!target || !target.side || target.index === undefined) return;
+      let ok = false;
+      if (p.kind === 'buy_decor' && p.decorId) {
+        ok = placeBoughtWallDecor(state, p.decorId, target.side, target.index, bus);
+      } else if (p.kind === 'move_station' && p.movingStationId) {
+        ok = moveWallDecor(state, p.movingStationId, target.side, target.index, bus);
+      }
+      if (ok) {
+        state.pendingPlacement = null;
+        state.decorateMode = false;
+        bus.emit({ type: 'state_changed' });
+      }
+      return;
+    }
+
     const g = screenToGrid(sx, sy, size.width, size.height, camera);
     if (!isInBounds(g.gx, g.gy, state.gridW, state.gridH)) return;
     let ok = false;
     if (p.kind === 'buy_station' && p.stationType) {
       ok = placeBoughtStation(state, p.stationType, g.gx, g.gy, bus);
+    } else if (p.kind === 'buy_plant' && p.ingredientId) {
+      ok = placeBoughtPlant(state, p.ingredientId, g.gx, g.gy, bus);
+    } else if (p.kind === 'buy_pet' && p.petId) {
+      ok = buyPet(state, p.petId, g.gx, g.gy, bus);
     } else if (p.kind === 'buy_decor' && p.decorId) {
       ok = placeBoughtDecor(state, p.decorId, g.gx, g.gy, bus);
     } else if (p.kind === 'move_station' && p.movingStationId) {
       ok = moveStation(state, p.movingStationId, g.gx, g.gy, bus);
+    } else if (p.kind === 'move_pet' && p.movingPetId) {
+      ok = movePet(state, p.movingPetId, g.gx, g.gy, bus);
     }
     if (ok) {
       state.pendingPlacement = null;
@@ -105,7 +181,11 @@ export function handleSceneClick(
   }
   if (hit.kind === 'pet' && hit.id) {
     state.selected = { kind: 'pet', id: hit.id };
-    petMascot(state, hit.id, bus);
+    if (state.decorateMode) {
+      bus.emit({ type: 'sfx', sfx: 'pop' });
+    } else {
+      petMascot(state, hit.id, bus);
+    }
     bus.emit({ type: 'state_changed' });
     return;
   }
@@ -141,6 +221,8 @@ export function handleSceneClick(
       }
     } else if (st.type === 'display_table' && alreadySelected && state.teaInventory.length > 0) {
       playedActionSfx = stockDisplayTable(state, st.id, bus);
+    } else if (isDoorStation(st)) {
+      playedActionSfx = toggleShopDoor(state, st.id, bus);
     }
     if (!playedActionSfx) bus.emit({ type: 'sfx', sfx: 'pop' });
     bus.emit({ type: 'state_changed' });

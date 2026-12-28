@@ -34,6 +34,7 @@ export function createInitialState(nowMs = Date.now()): GameState {
     muted: false,
     herbs: starter.herbs,
     teaInventory: starter.teaInventory,
+    teaMastery: {},
     stations: starter.stations,
     customers: [],
     pets: [],

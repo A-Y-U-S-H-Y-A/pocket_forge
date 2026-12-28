@@ -2,6 +2,7 @@ import type { CameraState, GameState, GridPos, ParticleKind, SurfaceTarget } fro
 import { MIX_GAME_ENABLED } from '../../contracts/constants';
 import { depthKey, gridToScreen } from '../../core/iso-math';
 import { getDecor } from '../../data/decor';
+import { isWallDecorStation } from '../../systems/economy';
 import { FxLayer } from '../../render/fx';
 import { drawMixBarOverlay, getMixBarRect, isPointInMixBar } from '../../render/minigame-overlay';
 import { drawRoomBackdrop, drawRoomFloorAndWalls } from '../../render/room';
@@ -76,6 +77,9 @@ export class GameRenderer {
     const ctx = this.ctx;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
+    const wallDecor = state.stations.filter((st) => isWallDecorStation(st));
+    const selectedStationId = state.selected.kind === 'station' ? state.selected.id : null;
+
     drawRoomBackdrop(ctx, this.viewWidth, this.viewHeight, timeSec);
     drawRoomFloorAndWalls(
       ctx,
@@ -94,10 +98,13 @@ export class GameRenderer {
       state.gridW,
       state.gridH,
       hoverSurface,
+      wallDecor,
+      selectedStationId,
     );
 
     const drawables: Array<{ key: number; draw: () => void }> = [];
     for (const st of state.stations) {
+      if (isWallDecorStation(st)) continue;
       const walkable = st.type === 'decor' && !!st.decorId && getDecor(st.decorId).walkable;
       const isSel = state.selected.kind === 'station' && state.selected.id === st.id;
       drawables.push({

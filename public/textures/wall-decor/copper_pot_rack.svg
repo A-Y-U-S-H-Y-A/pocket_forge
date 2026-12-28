@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="568" viewBox="0 0 96 284">
+  <!-- Wall shadow -->
+  <rect x="10" y="96" width="76" height="10" rx="3" fill="rgba(42,18,6,0.2)"/>
+  <!-- Wooden rail mounted on wall -->
+  <rect x="8" y="92" width="80" height="12" rx="3" fill="#6e3a1a" stroke="#361a08" stroke-width="2.4"/>
+  <rect x="12" y="95" width="72" height="3" fill="#b9783e" opacity="0.6"/>
+  <!-- Brass bar & hooks -->
+  <line x1="14" y1="110" x2="82" y2="110" stroke="#d9a54c" stroke-width="3.2" stroke-linecap="round"/>
+  <g stroke="#8c621c" stroke-width="2" fill="none">
+    <path d="M24 104 v10 c0 3 3 4 3 1"/>
+    <path d="M48 104 v10 c0 3 3 4 3 1"/>
+    <path d="M72 104 v10 c0 3 3 4 3 1"/>
+  </g>
+  <!-- Copper ladle -->
+  <line x1="25" y1="114" x2="25" y2="156" stroke="#c97240" stroke-width="3.4" stroke-linecap="round"/>
+  <circle cx="25" cy="160" r="9.5" fill="#de8652" stroke="#592910" stroke-width="2"/>
+  <circle cx="22.5" cy="157.5" r="3" fill="#ffd9b8" opacity="0.6"/>
+  <!-- Hanging copper mini pot -->
+  <line x1="48" y1="114" x2="48" y2="136" stroke="#b86434" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="48" cy="148" rx="12" ry="11" fill="#d97b45" stroke="#592910" stroke-width="2"/>
+  <ellipse cx="44" cy="144" rx="4" ry="2.5" fill="#ffd9b8" opacity="0.6"/>
+  <!-- Tea strainer -->
+  <line x1="72" y1="114" x2="72" y2="144" stroke="#d9a54c" stroke-width="2.8" stroke-linecap="round"/>
+  <circle cx="72" cy="152" r="8" fill="#e6cfa0" stroke="#63451c" stroke-width="1.8"/>
+  <g stroke="#7a5828" stroke-width="0.9">
+    <line x1="66" y1="152" x2="78" y2="152"/>
+    <line x1="72" y1="146" x2="72" y2="158"/>
+  </g>
+</svg>

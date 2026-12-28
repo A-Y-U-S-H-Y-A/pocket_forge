@@ -16,6 +16,13 @@ import { getDecor } from '../../data/decor';
 import { getIngredient } from '../../data/ingredients';
 import { getTea, TEA_LIST } from '../../data/teas';
 import { addXp } from '../economy/currency';
+import { getShopDoor } from '../economy/placement';
+
+function getDoorPos(state: GameState): { gx: number; gy: number } {
+  const door = getShopDoor(state);
+  if (door) return { gx: door.gx, gy: door.gy };
+  return { gx: DOOR_GRID_X, gy: DOOR_GRID_Y };
+}
 
 function pickWalkableTarget(state: GameState, minX: number, maxX: number, minY: number, maxY: number): { gx: number; gy: number } {
   for (let tries = 0; tries < 14; tries += 1) {
@@ -38,6 +45,9 @@ export function getMaxCustomers(state: GameState): number {
 }
 
 export function spawnCustomer(state: GameState, bus: EventBus): boolean {
+  const door = getShopDoor(state);
+  // Customers can only enter through an open door
+  if (!door || door.doorOpen === false) return false;
   if (state.customers.length >= getMaxCustomers(state)) return false;
   const def = pickRandom(getEligibleCustomerDefs(state.reputation));
   const unlockedTeas = TEA_LIST.filter((t) => t.unlockLevel <= state.level);
@@ -51,12 +61,12 @@ export function spawnCustomer(state: GameState, bus: EventBus): boolean {
           ? pickRandom(unlockedTeas).id
           : 'cozy_mint';
   }
-  const spot = pickWalkableTarget(state, 1.5, 5.8, 3.0, 6.2);
+  const spot = pickWalkableTarget(state, 1.5, 5.8, 2.5, 6.2);
   state.customers.push({
     id: nextId(state, 'cust'),
     typeId: def.id,
-    gx: DOOR_GRID_X,
-    gy: DOOR_GRID_Y,
+    gx: door.gx,
+    gy: door.gy,
     targetGx: spot.gx,
     targetGy: spot.gy,
     phase: 'entering',
@@ -126,9 +136,16 @@ export function applyTeaToCustomer(
   if (!customer || (customer.phase !== 'browsing' && customer.phase !== 'waiting_order')) return false;
   const idx = state.teaInventory.findIndex((c) => c.uid === cupUid);
   if (idx < 0) return false;
-  const [cup] = state.teaInventory.splice(idx, 1);
-  payAndStartEffect(state, customer, cup, 1.3, bus);
-  bus.emit({ type: 'quest_event', goalType: 'apply_effect', targetId: cup.teaId, amount: 1 });
+  const stack = state.teaInventory[idx];
+  const qty = stack.quantity ?? 1;
+  const servedCup: TeaCupItem = { ...stack, quantity: 1 };
+  if (qty <= 1) {
+    state.teaInventory.splice(idx, 1);
+  } else {
+    stack.quantity = qty - 1;
+  }
+  payAndStartEffect(state, customer, servedCup, 1.3, bus);
+  bus.emit({ type: 'quest_event', goalType: 'apply_effect', targetId: servedCup.teaId, amount: 1 });
   return true;
 }
 
@@ -140,10 +157,13 @@ export function updateCustomers(
   let servedCount = 0;
   const leftPos: Array<{ gx: number; gy: number }> = [];
 
-  state.nextCustomerTimer -= dtSec;
-  if (state.nextCustomerTimer <= 0) {
-    spawnCustomer(state, bus);
-    state.nextCustomerTimer = randomRange(CUSTOMER_SPAWN_MIN_SEC, CUSTOMER_SPAWN_MAX_SEC);
+  const door = getShopDoor(state);
+  if (door && door.doorOpen !== false) {
+    state.nextCustomerTimer -= dtSec;
+    if (state.nextCustomerTimer <= 0) {
+      spawnCustomer(state, bus);
+      state.nextCustomerTimer = randomRange(CUSTOMER_SPAWN_MIN_SEC, CUSTOMER_SPAWN_MAX_SEC);
+    }
   }
 
   for (let i = state.customers.length - 1; i >= 0; i -= 1) {
@@ -169,9 +189,10 @@ export function updateCustomers(
       c.patienceLeft -= dtSec;
       c.phaseTimer -= dtSec;
       if (c.patienceLeft <= 0) {
+        const dp = getDoorPos(state);
         c.phase = 'leaving';
-        c.targetGx = DOOR_GRID_X;
-        c.targetGy = DOOR_GRID_Y;
+        c.targetGx = dp.gx;
+        c.targetGy = dp.gy;
         bus.emit({ type: 'float_text', gx: c.gx, gy: c.gy, text: 'Maybe later!', color: '#f5d2c4' });
       } else if (c.phaseTimer <= 0) {
         let table;
@@ -199,10 +220,11 @@ export function updateCustomers(
     } else if (c.phase === 'waiting_order') {
       c.patienceLeft -= dtSec;
       if (c.patienceLeft <= 0) {
+        const dp = getDoorPos(state);
         c.reservedStationId = null;
         c.phase = 'leaving';
-        c.targetGx = DOOR_GRID_X;
-        c.targetGy = DOOR_GRID_Y;
+        c.targetGx = dp.gx;
+        c.targetGy = dp.gy;
       } else if (d <= 0.25 && c.reservedStationId) {
         const table = state.stations.find((s) => s.id === c.reservedStationId && s.display);
         if (table && table.display && table.display.slots.length > 0) {
@@ -211,8 +233,15 @@ export function updateCustomers(
             wantIdx = table.display.slots.findIndex((cup) => cup.teaId === c.desiredTeaId);
             if (wantIdx < 0) wantIdx = 0;
           }
-          const [cup] = table.display.slots.splice(wantIdx, 1);
-          payAndStartEffect(state, c, cup, 1.0, bus);
+          const stack = table.display.slots[wantIdx];
+          const qty = stack.quantity ?? 1;
+          const servedCup: TeaCupItem = { ...stack, quantity: 1 };
+          if (qty <= 1) {
+            table.display.slots.splice(wantIdx, 1);
+          } else {
+            stack.quantity = qty - 1;
+          }
+          payAndStartEffect(state, c, servedCup, 1.0, bus);
           servedCount += 1;
         } else {
           c.reservedStationId = null;
@@ -223,10 +252,11 @@ export function updateCustomers(
     } else if (c.phase === 'effect') {
       c.effectTimer -= dtSec;
       if (c.effectTimer <= 0) {
+        const dp = getDoorPos(state);
         leftPos.push({ gx: c.gx, gy: c.gy });
         c.phase = 'leaving';
-        c.targetGx = DOOR_GRID_X;
-        c.targetGy = DOOR_GRID_Y;
+        c.targetGx = dp.gx;
+        c.targetGy = dp.gy;
       }
     } else if (c.phase === 'leaving') {
       if (d <= 0.15) {

@@ -30,7 +30,7 @@
       "type": "planter",
       "gx": 2,
       "gy": 1,
-      "planter": { "ingredientId": null, "progressSec": 0, "growDurationSec": 0, "watered": false, "ready": false }
+      "planter": { "ingredientId": "mint", "progressSec": 6, "growDurationSec": 12, "watered": false, "ready": false }
     },
     {
       "id": "st_planter_3",
@@ -94,6 +94,10 @@
     },
     { "id": "st_decor_1", "type": "decor", "gx": 3, "gy": 2, "decorId": "pastel_rug" },
     { "id": "st_decor_2", "type": "decor", "gx": 0, "gy": 0, "decorId": "paper_lantern" },
-    { "id": "st_decor_3", "type": "decor", "gx": 7, "gy": 0, "decorId": "flower_arch" }
+    { "id": "st_decor_3", "type": "decor", "gx": 7, "gy": 0, "decorId": "flower_arch" },
+    { "id": "st_wall_1", "type": "decor", "gx": 0, "gy": 3, "decorId": "arched_window", "wallSide": "left", "wallIndex": 3 },
+    { "id": "st_wall_2", "type": "decor", "gx": 2, "gy": 0, "decorId": "menu_board", "wallSide": "right", "wallIndex": 2 },
+    { "id": "st_wall_3", "type": "decor", "gx": 5, "gy": 0, "decorId": "apothecary_shelf", "wallSide": "right", "wallIndex": 5 },
+    { "id": "st_door_1", "type": "decor", "gx": 0, "gy": 6, "decorId": "cottage_door", "wallSide": "left", "wallIndex": 6, "doorOpen": true }
   ]
 }

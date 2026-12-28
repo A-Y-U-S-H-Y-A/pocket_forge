@@ -35,6 +35,18 @@ export const DECOR_IDS = [
   'crystal_lamp',
   'mini_bonsai',
   'tea_banner',
+  'arched_window',
+  'menu_board',
+  'apothecary_shelf',
+  'stained_window',
+  'botanical_frame',
+  'wall_clock',
+  'hanging_plants',
+  'tea_tapestry',
+  'copper_pot_rack',
+  'lantern_sconce',
+  'cottage_door',
+  'fairy_door',
 ] as const;
 export type DecorId = (typeof DECOR_IDS)[number];
 

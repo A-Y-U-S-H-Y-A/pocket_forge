@@ -68,13 +68,18 @@ export class ToastsTooltipView {
 
   render(state: GameState): void {
     const pp = state.pendingPlacement;
+    const isWallPlace =
+      (pp?.kind === 'buy_decor' && !!pp.decorId && getDecor(pp.decorId).mount === 'wall') ||
+      (pp?.kind === 'move_station' && !!pp.movingStationId && !!state.stations.find((s) => s.id === pp.movingStationId)?.wallSide);
     const hintKey = pp?.kind === 'paint_surface' && pp.surfaceSlot && pp.surfaceStyleId
       ? `paint|${pp.surfaceSlot}|${pp.surfaceStyleId}|${getSurfaceInventoryCount(state, pp.surfaceSlot, pp.surfaceStyleId)}|${state.coins}|${state.jade}`
-      : pp
-        ? 'placement'
-        : state.decorateMode
-          ? 'decorate'
-          : 'none';
+      : isWallPlace
+        ? 'wall_placement'
+        : pp
+          ? 'placement'
+          : state.decorateMode
+            ? 'decorate'
+            : 'none';
     if (hintKey !== this.lastHintKey) {
       this.lastHintKey = hintKey;
       if (pp?.kind === 'paint_surface' && pp.surfaceSlot && pp.surfaceStyleId) {
@@ -89,6 +94,14 @@ export class ToastsTooltipView {
         done.textContent = 'Done';
         done.addEventListener('click', () => this.onAction({ type: 'CANCEL_PLACEMENT' }));
         this.hintBanner.appendChild(done);
+      } else if (hintKey === 'wall_placement') {
+        this.hintBanner.classList.remove('hidden');
+        this.hintBanner.innerHTML = '<span>Tap any highlighted wall segment (occupies wall &amp; floor below)</span>';
+        const cancel = document.createElement('button');
+        cancel.className = 'ctx-btn danger';
+        cancel.textContent = 'Cancel';
+        cancel.addEventListener('click', () => this.onAction({ type: 'CANCEL_PLACEMENT' }));
+        this.hintBanner.appendChild(cancel);
       } else if (hintKey === 'placement') {
         this.hintBanner.classList.remove('hidden');
         this.hintBanner.innerHTML = '<span>Tap any highlighted green tile to place</span>';
@@ -147,6 +160,8 @@ export class ToastsTooltipView {
           const rem = (st.planter.growDurationSec - st.planter.progressSec) / (st.planter.watered ? WATER_SPEED_MULTIPLIER : 1);
           liveLabel = `${ing.name} · ${formatDuration(rem)}`;
         }
+      } else if (st?.type === 'decor' && st.decorId && getDecor(st.decorId).isDoor) {
+        structKey += `|door:${st.doorOpen !== false}`;
       } else if (st?.type === 'kettle' && st.kettle) {
         structKey += `|k:${st.kettle.teaId}:${st.kettle.ready}:${st.kettle.mixAttempted}`;
         if (st.kettle.teaId && !st.kettle.ready) {
@@ -192,9 +207,19 @@ export class ToastsTooltipView {
       const st = state.stations.find((s) => s.id === state.selected.id);
       if (!st) { this.contextBar.classList.add('hidden'); return; }
       if (state.decorateMode) {
-        lbl.textContent = st.type === 'decor' && st.decorId ? getDecor(st.decorId).name : st.type.replace('_', ' ');
+        const isDoor = st.type === 'decor' && !!st.decorId && !!getDecor(st.decorId).isDoor;
+        lbl.textContent = st.type === 'decor' && st.decorId
+          ? getDecor(st.decorId).name
+          : st.type === 'planter' && st.planter?.ingredientId
+            ? getIngredient(st.planter.ingredientId).name
+            : st.type.replace('_', ' ');
         this.addBtn('Move', 'primary', () => this.onAction({ type: 'START_MOVE_STATION', stationId: st.id }));
-        this.addBtn('Sell', 'danger', () => this.onAction({ type: 'SELL_STATION', stationId: st.id }));
+        if (isDoor) {
+          const open = st.doorOpen !== false;
+          this.addBtn(open ? 'Close Door' : 'Open Door', open ? 'honey' : 'jade', () => this.onAction({ type: 'TOGGLE_DOOR', stationId: st.id }));
+        } else {
+          this.addBtn('Sell', 'danger', () => this.onAction({ type: 'SELL_STATION', stationId: st.id }));
+        }
         return;
       }
       if (st.type === 'planter' && st.planter) {
@@ -234,7 +259,14 @@ export class ToastsTooltipView {
         lbl.textContent = `Display Table (${st.display.slots.length}/${st.display.maxSlots})`;
         this.addBtn('Stock Cup', 'primary', () => this.onAction({ type: 'STOCK_DISPLAY', stationId: st.id }), state.teaInventory.length === 0 || st.display.slots.length >= st.display.maxSlots);
       } else if (st.type === 'decor' && st.decorId) {
-        lbl.textContent = getDecor(st.decorId).name;
+        const d = getDecor(st.decorId);
+        if (d.isDoor) {
+          const open = st.doorOpen !== false;
+          lbl.textContent = `${d.name} (${open ? 'Open' : 'Closed'})`;
+          this.addBtn(open ? 'Close Door' : 'Open Door', open ? 'honey' : 'jade', () => this.onAction({ type: 'TOGGLE_DOOR', stationId: st.id }));
+        } else {
+          lbl.textContent = d.name;
+        }
       }
     } else if (state.selected.kind === 'customer') {
       const c = state.customers.find((x) => x.id === state.selected.id);
@@ -256,6 +288,11 @@ export class ToastsTooltipView {
       if (!pet) { this.contextBar.classList.add('hidden'); return; }
       const def = getPet(pet.petId);
       lbl.textContent = def.name;
+      if (state.decorateMode) {
+        this.addBtn('Move', 'primary', () => this.onAction({ type: 'START_MOVE_PET', petId: pet.id }));
+        this.addBtn('Sell', 'danger', () => this.onAction({ type: 'SELL_PET', petId: pet.id }));
+        return;
+      }
       if (pet.petCooldownLeft <= 0) {
         this.addBtn('Pet Mascot', 'primary', () => this.onAction({ type: 'PET_MASCOT', petId: pet.id }));
       } else {

@@ -21,7 +21,14 @@ export function stockDisplayTable(
     return false;
   }
   const [cup] = state.teaInventory.splice(idx, 1);
-  st.display.slots.push(cup);
+  const sameSlot = st.display.slots.find(
+    (s) => s.teaId === cup.teaId && s.quality === cup.quality && Math.abs(s.sellMultiplier - cup.sellMultiplier) < 0.001,
+  );
+  if (sameSlot) {
+    sameSlot.quantity = (sameSlot.quantity ?? 1) + (cup.quantity ?? 1);
+  } else {
+    st.display.slots.push(cup);
+  }
   bus.emit({ type: 'sfx', sfx: 'pop' });
   bus.emit({ type: 'burst', gx: st.gx, gy: st.gy, kind: 'sparkle', color: getTea(cup.teaId).sparkleColor, count: 6 });
   bus.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: 'Displayed!', color: '#fff2cc' });
@@ -51,7 +58,9 @@ export function takeCupFromDisplay(state: GameState, stationId: string, cupUid?:
 export function countDisplayedCups(state: GameState): number {
   let total = 0;
   for (const st of state.stations) {
-    if (st.type === 'display_table' && st.display) total += st.display.slots.length;
+    if (st.type === 'display_table' && st.display) {
+      for (const s of st.display.slots) total += s.quantity ?? 1;
+    }
   }
   return total;
 }

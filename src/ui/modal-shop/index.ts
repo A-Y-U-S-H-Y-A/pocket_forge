@@ -7,13 +7,15 @@ import {
 import type { RoomSurfaceSlot, StationBuyId } from '../../contracts/ids';
 import type { GameState, UIAction } from '../../contracts/types';
 import { DECOR_LIST } from '../../data/decor';
+import { INGREDIENT_LIST } from '../../data/ingredients';
 import { PET_LIST } from '../../data/pets';
+import { formatDuration } from '../../core/id-gen';
 import { getSurfaceList, getSurfacePreviewUrl } from '../../data/surfaces';
 import { getSurfaceInventoryCount } from '../../systems/surfaces';
 import { canExpandGrid, expansionCost } from '../../systems/economy';
-import { svgClose, svgCoin, svgDecor, svgJade, svgPet, svgStar, svgStation } from '../icons';
+import { svgClose, svgCoin, svgDecor, svgHerb, svgJade, svgPet, svgStar, svgStation } from '../icons';
 
-type ShopTab = 'stations' | 'decor' | 'pets' | 'surfaces' | 'expansion';
+type ShopTab = 'stations' | 'plants' | 'decor' | 'pets' | 'surfaces' | 'expansion';
 
 export class ShopModalView {
   private backdrop: HTMLDivElement;
@@ -46,18 +48,20 @@ export class ShopModalView {
 
     const tabBar = document.createElement('div');
     tabBar.className = 'modal-tabs';
-    (['stations', 'decor', 'pets', 'surfaces', 'expansion'] as ShopTab[]).forEach((tab) => {
+    (['stations', 'plants', 'decor', 'pets', 'surfaces', 'expansion'] as ShopTab[]).forEach((tab) => {
       const btn = document.createElement('button');
       btn.className = 'modal-tab';
       btn.textContent = tab === 'stations'
         ? 'Stations'
-        : tab === 'decor'
-          ? 'Decor'
-          : tab === 'pets'
-            ? 'Mascots'
-            : tab === 'surfaces'
-              ? 'Surfaces'
-              : 'Expansion';
+        : tab === 'plants'
+          ? 'Plants'
+          : tab === 'decor'
+            ? 'Decor'
+            : tab === 'pets'
+              ? 'Mascots'
+              : tab === 'surfaces'
+                ? 'Surfaces'
+                : 'Expansion';
       btn.addEventListener('click', () => {
         this.activeTab = tab;
         this.lastKey = '';
@@ -95,7 +99,7 @@ export class ShopModalView {
     grid.className = 'card-grid';
 
     if (this.activeTab === 'stations') {
-      const ids: StationBuyId[] = ['planter', 'kettle', 'display_table'];
+      const ids: StationBuyId[] = ['kettle', 'display_table'];
       for (const id of ids) {
         const info = STATION_PRICES[id];
         const card = document.createElement('div');
@@ -118,35 +122,82 @@ export class ShopModalView {
         card.appendChild(btn);
         grid.appendChild(card);
       }
-    } else if (this.activeTab === 'decor') {
-      for (const d of DECOR_LIST) {
-        const locked = state.level < d.unlockLevel;
-        const canAfford = d.currency === 'coins' ? state.coins >= d.cost : state.jade >= d.cost;
+    } else if (this.activeTab === 'plants') {
+      for (const ing of INGREDIENT_LIST) {
+        const locked = state.level < ing.unlockLevel;
+        const canAfford = state.coins >= ing.plantCost;
         const card = document.createElement('div');
         card.className = `item-card${locked ? ' is-locked' : ''}`;
         card.innerHTML = `
           <div class="item-head">
-            <div class="item-swatch">${svgDecor(d.id, 32)}</div>
+            <div class="item-swatch">${svgHerb(ing.id, 34)}</div>
             <div>
-              <div class="item-title">${d.name}</div>
-              <div class="item-meta">${svgStar(13)} +${d.reputationBonus} Rep</div>
+              <div class="item-title">${ing.name}</div>
+              <div class="item-meta">+${ing.harvestYield} every ${formatDuration(ing.growSeconds)}</div>
             </div>
           </div>
-          <div class="item-desc">${d.description}</div>
+          <div class="item-desc">One-time purchase. Regrows after each harvest (does not stack).</div>
         `;
         const btn = document.createElement('button');
-        btn.className = `ui-btn ${d.currency === 'jade' ? 'ui-btn-jade' : 'ui-btn-primary'}`;
+        btn.className = 'ui-btn ui-btn-primary';
         if (locked) {
-          btn.textContent = `Unlocks Lv.${d.unlockLevel}`;
+          btn.textContent = `Unlocks Lv.${ing.unlockLevel}`;
           btn.disabled = true;
         } else {
-          btn.innerHTML = d.currency === 'jade' ? `Buy ${svgJade(15)} ${d.cost}` : `Buy ${svgCoin(15)} ${d.cost}`;
+          btn.innerHTML = `Buy ${svgCoin(15)} ${ing.plantCost}`;
           btn.disabled = !canAfford;
-          btn.addEventListener('click', () => this.onAction({ type: 'BUY_DECOR', decorId: d.id }));
+          btn.addEventListener('click', () => this.onAction({ type: 'BUY_PLANT', ingredientId: ing.id }));
         }
         card.appendChild(btn);
         grid.appendChild(card);
       }
+    } else if (this.activeTab === 'decor') {
+      const sections: Array<{ label: string; items: typeof DECOR_LIST }> = [
+        { label: 'Floor Decor', items: DECOR_LIST.filter((d) => d.mount !== 'wall') },
+        { label: 'Wall Decor (occupies wall & floor below)', items: DECOR_LIST.filter((d) => d.mount === 'wall') },
+      ];
+      for (const sec of sections) {
+        const heading = document.createElement('div');
+        heading.className = 'section-label';
+        heading.textContent = sec.label;
+        this.bodyEl.appendChild(heading);
+
+        const secGrid = document.createElement('div');
+        secGrid.className = 'card-grid';
+        for (const d of sec.items) {
+          const locked = state.level < d.unlockLevel;
+          const canAfford = d.currency === 'coins' ? state.coins >= d.cost : state.jade >= d.cost;
+          const card = document.createElement('div');
+          card.className = `item-card${locked ? ' is-locked' : ''}`;
+          const swatchHtml = d.textureUrl
+            ? `<div class="item-swatch" style="overflow:hidden;padding:2px;"><img src="${d.textureUrl}" alt="" style="width:100%;height:100%;object-fit:contain;transform:scale(1.55) translateY(-6%);" /></div>`
+            : `<div class="item-swatch">${svgDecor(d.id, 32)}</div>`;
+          card.innerHTML = `
+            <div class="item-head">
+              ${swatchHtml}
+              <div>
+                <div class="item-title">${d.name}</div>
+                <div class="item-meta">${svgStar(13)} +${d.reputationBonus} Rep</div>
+              </div>
+            </div>
+            <div class="item-desc">${d.description}</div>
+          `;
+          const btn = document.createElement('button');
+          btn.className = `ui-btn ${d.currency === 'jade' ? 'ui-btn-jade' : 'ui-btn-primary'}`;
+          if (locked) {
+            btn.textContent = `Unlocks Lv.${d.unlockLevel}`;
+            btn.disabled = true;
+          } else {
+            btn.innerHTML = d.currency === 'jade' ? `Buy ${svgJade(15)} ${d.cost}` : `Buy ${svgCoin(15)} ${d.cost}`;
+            btn.disabled = !canAfford;
+            btn.addEventListener('click', () => this.onAction({ type: 'BUY_DECOR', decorId: d.id }));
+          }
+          card.appendChild(btn);
+          secGrid.appendChild(card);
+        }
+        this.bodyEl.appendChild(secGrid);
+      }
+      return;
     } else if (this.activeTab === 'pets') {
       for (const p of PET_LIST) {
         const locked = state.level < p.unlockLevel;
