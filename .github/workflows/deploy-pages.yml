@@ -18,7 +18,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # Fetch by ref name, not SHA: this repo uses SHA-256 object format,
+      # where fetching an arbitrary SHA from the runner fails.
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 20
