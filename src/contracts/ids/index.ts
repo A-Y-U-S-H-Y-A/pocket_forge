@@ -127,7 +127,6 @@ export type SfxId =
 
 export type UIModalId =
   | 'none'
-  | 'seed_picker'
   | 'brew_picker'
   | 'shop'
   | 'inventory'

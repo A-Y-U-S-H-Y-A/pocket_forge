@@ -169,9 +169,7 @@ export class ShopModalView {
           const canAfford = d.currency === 'coins' ? state.coins >= d.cost : state.jade >= d.cost;
           const card = document.createElement('div');
           card.className = `item-card${locked ? ' is-locked' : ''}`;
-          const swatchHtml = d.textureUrl
-            ? `<div class="item-swatch" style="overflow:hidden;padding:2px;"><img src="${d.textureUrl}" alt="" style="width:100%;height:100%;object-fit:contain;transform:scale(1.55) translateY(-6%);" /></div>`
-            : `<div class="item-swatch">${svgDecor(d.id, 32)}</div>`;
+          const swatchHtml = `<div class="item-swatch">${svgDecor(d.id, 34)}</div>`;
           card.innerHTML = `
             <div class="item-head">
               ${swatchHtml}

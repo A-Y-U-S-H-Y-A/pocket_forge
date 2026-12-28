@@ -12,6 +12,7 @@ import type { GameState } from '../../contracts/types';
 import type { EventBus } from '../../core/event-bus';
 import { nextId } from '../../core/id-gen';
 import { getTea } from '../../data/teas';
+import { getDisplayMaxQuantity, getDisplayQuantity, getDisplayTeaId } from '../displays';
 import { addXp } from '../economy/currency';
 
 export function getTeaMasteryInfo(state: GameState, teaId: TeaId): {
@@ -128,39 +129,36 @@ export function collectBrew(state: GameState, stationId: string, bus: EventBus):
     quantity: totalQty,
   };
 
-  // Auto-stock to an open display table slot if available; otherwise merge/add to pantry
-  let stocked = false;
-  for (const displaySt of state.stations) {
-    if (
-      displaySt.type === 'display_table' &&
-      displaySt.display
-    ) {
-      const sameSlot = displaySt.display.slots.find(
-        (s) => s.teaId === cup.teaId && s.quality === cup.quality && Math.abs(s.sellMultiplier - cup.sellMultiplier) < 0.001,
-      );
-      if (sameSlot) {
-        sameSlot.quantity = (sameSlot.quantity ?? 1) + totalQty;
-        stocked = true;
-      } else if (displaySt.display.slots.length < displaySt.display.maxSlots) {
-        displaySt.display.slots.push(cup);
-        stocked = true;
-      }
-      if (stocked) {
-        bus.emit({ type: 'sfx', sfx: 'pop' });
-        bus.emit({ type: 'burst', gx: displaySt.gx, gy: displaySt.gy, kind: 'sparkle', color: tea.sparkleColor, count: 6 });
-        bus.emit({ type: 'float_text', gx: displaySt.gx, gy: displaySt.gy, text: `Displayed ×${totalQty}!`, color: '#fff2cc' });
-        break;
-      }
+  // Auto-stock to tables matching this tea first, then empty tables (max qty per table from JSON)
+  let remaining = totalQty;
+  const candidateTables = [
+    ...state.stations.filter((s) => s.type === 'display_table' && s.display && getDisplayTeaId(s) === tea.id),
+    ...state.stations.filter((s) => s.type === 'display_table' && s.display && getDisplayTeaId(s) === null),
+  ];
+  for (const displaySt of candidateTables) {
+    if (remaining <= 0 || !displaySt.display) break;
+    const spaceLeft = getDisplayMaxQuantity(displaySt) - getDisplayQuantity(displaySt);
+    if (spaceLeft <= 0) continue;
+    const moveQty = Math.min(remaining, spaceLeft);
+    remaining -= moveQty;
+    if (displaySt.display.slots.length > 0) {
+      displaySt.display.slots[0].quantity = (displaySt.display.slots[0].quantity ?? 1) + moveQty;
+      displaySt.display.slots[0].sellMultiplier = Math.max(displaySt.display.slots[0].sellMultiplier, cup.sellMultiplier);
+    } else {
+      displaySt.display.slots.push({ ...cup, quantity: moveQty });
     }
+    bus.emit({ type: 'sfx', sfx: 'pop' });
+    bus.emit({ type: 'burst', gx: displaySt.gx, gy: displaySt.gy, kind: 'sparkle', color: tea.sparkleColor, count: 6 });
+    bus.emit({ type: 'float_text', gx: displaySt.gx, gy: displaySt.gy, text: `Displayed ×${moveQty}!`, color: '#fff2cc' });
   }
-  if (!stocked) {
+  if (remaining > 0) {
     const existing = state.teaInventory.find(
       (s) => s.teaId === cup.teaId && s.quality === cup.quality && Math.abs(s.sellMultiplier - cup.sellMultiplier) < 0.001,
     );
     if (existing) {
-      existing.quantity = (existing.quantity ?? 1) + totalQty;
+      existing.quantity = (existing.quantity ?? 1) + remaining;
     } else {
-      state.teaInventory.push(cup);
+      state.teaInventory.push({ ...cup, quantity: remaining });
     }
   }
 

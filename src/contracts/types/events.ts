@@ -58,7 +58,6 @@ export type UIAction =
   | { type: 'TOGGLE_DECORATE' }
   | { type: 'CANCEL_PLACEMENT' }
   | { type: 'FORCE_SAVE' }
-  | { type: 'PLANT_SEED'; stationId: string; ingredientId: IngredientId }
   | { type: 'WATER_PLANTER'; stationId: string }
   | { type: 'HARVEST_PLANTER'; stationId: string }
   | { type: 'SPEEDUP_PLANTER'; stationId: string }

@@ -289,18 +289,111 @@ export function svgDecor(id: DecorId, size = 32): string {
         <circle cx="19" cy="16" r="4" fill="none" stroke="#ffe99c" stroke-width="1.6"/>
       </svg>`;
     case 'arched_window':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+        <path d="M7 16 A11 12 0 0 1 29 16 L29 30 L7 30 Z" fill="#8fd0eb" stroke="#5c3014" stroke-width="2.4" stroke-linejoin="round"/>
+        <circle cx="13" cy="14" r="3" fill="#fff7cc"/>
+        <path d="M7 30 Q14 21 20 26 Q25 22 29 27 L29 30 Z" fill="#6db36b"/>
+        <line x1="18" y1="4" x2="18" y2="30" stroke="#5c3014" stroke-width="1.8"/>
+        <line x1="7" y1="19" x2="29" y2="19" stroke="#5c3014" stroke-width="1.8"/>
+        <rect x="4" y="29" width="28" height="4" rx="1.2" fill="#7c4520" stroke="#3e1e0b" stroke-width="1.4"/>
+      </svg>`;
     case 'menu_board':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+        <path d="M12 8 L18 3 L24 8" fill="none" stroke="#8a6239" stroke-width="1.6" stroke-linecap="round"/>
+        <rect x="6" y="7" width="24" height="24" rx="2.5" fill="#6e3a1a" stroke="#3b1c09" stroke-width="2"/>
+        <rect x="9" y="10" width="18" height="18" rx="1" fill="#35473e"/>
+        <line x1="12" y1="14" x2="24" y2="14" stroke="#f2c86b" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="12" y1="19" x2="21" y2="19" stroke="#fff8e0" stroke-width="1.4" stroke-linecap="round"/>
+        <line x1="12" y1="23.5" x2="22" y2="23.5" stroke="#fff8e0" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>`;
     case 'apothecary_shelf':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+        <rect x="6" y="6" width="5" height="9" rx="1.5" fill="#e86480" stroke="#47240f" stroke-width="1.2"/>
+        <rect x="13" y="5" width="5" height="10" rx="1.5" fill="#7cc48b" stroke="#2d4f33" stroke-width="1.2"/>
+        <rect x="20" y="7" width="5" height="8" rx="1.5" fill="#9e88d4" stroke="#3b285c" stroke-width="1.2"/>
+        <rect x="26" y="6" width="5" height="9" rx="1.5" fill="#f2be4c" stroke="#5c380c" stroke-width="1.2"/>
+        <rect x="3" y="14" width="30" height="4" rx="1.2" fill="#7c4520" stroke="#3b1c09" stroke-width="1.5"/>
+        <ellipse cx="12" cy="25" rx="5" ry="4" fill="#fff5e0" stroke="#47240f" stroke-width="1.4"/>
+        <rect x="20" y="21" width="7" height="8" rx="1.5" fill="#6ab5c9" stroke="#254c57" stroke-width="1.4"/>
+        <rect x="3" y="28" width="30" height="4" rx="1.2" fill="#7c4520" stroke="#3b1c09" stroke-width="1.5"/>
+      </svg>`;
     case 'stained_window':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+        <path d="M7 16 A11 12 0 0 1 29 16 L29 30 L7 30 Z" fill="#f29cb8" stroke="#3c2618" stroke-width="2.4" stroke-linejoin="round"/>
+        <polygon points="18,6 27,16 18,26 9,16" fill="#59b8a8" stroke="#3c2618" stroke-width="1.2"/>
+        <circle cx="18" cy="16" r="5" fill="#ffe68a" stroke="#3c2618" stroke-width="1.2"/>
+        <circle cx="18" cy="16" r="2.2" fill="#e86f8c"/>
+        <rect x="4" y="29" width="28" height="4" rx="1.2" fill="#52311b" stroke="#2c1709" stroke-width="1.4"/>
+      </svg>`;
     case 'botanical_frame':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+        <rect x="7" y="5" width="22" height="26" rx="2" fill="#825027" stroke="#3d210b" stroke-width="2"/>
+        <rect x="10" y="8" width="16" height="20" fill="#fbf2df" stroke="#d9a84e" stroke-width="1.2"/>
+        <path d="M18 25 C17 19 19 15 18 12" fill="none" stroke="#4f7546" stroke-width="1.6"/>
+        <ellipse cx="14" cy="19" rx="3.4" ry="1.8" transform="rotate(-30 14 19)" fill="#6ca868"/>
+        <ellipse cx="22" cy="17" rx="3.4" ry="1.8" transform="rotate(30 22 17)" fill="#6ca868"/>
+        <circle cx="18" cy="12" r="2.4" fill="#f0b636"/>
+      </svg>`;
     case 'wall_clock':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+        <polygon points="8,11 18,3 28,11" fill="#82461f" stroke="#361a08" stroke-width="1.6" stroke-linejoin="round"/>
+        <rect x="11" y="10" width="14" height="14" rx="3" fill="#7c4520" stroke="#361a08" stroke-width="1.8"/>
+        <circle cx="18" cy="17" r="5.5" fill="#fff5de" stroke="#d9a54c" stroke-width="1.6"/>
+        <line x1="18" y1="17" x2="18" y2="13.5" stroke="#301809" stroke-width="1.4" stroke-linecap="round"/>
+        <line x1="18" y1="17" x2="21.5" y2="17" stroke="#301809" stroke-width="1.4" stroke-linecap="round"/>
+        <rect x="13" y="24" width="10" height="8" rx="1.5" fill="#4f2912" stroke="#361a08" stroke-width="1.4"/>
+        <circle cx="18" cy="29" r="2.5" fill="#f5c95c"/>
+      </svg>`;
     case 'hanging_plants':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+        <line x1="10" y1="13" x2="10" y2="4" stroke="#c99a40" stroke-width="1.5"/>
+        <line x1="26" y1="13" x2="26" y2="4" stroke="#c99a40" stroke-width="1.5"/>
+        <path d="M11 20 C9 25 12 28 10 32 M18 21 C20 26 17 29 19 33 M25 20 C27 25 24 28 26 32" fill="none" stroke="#366335" stroke-width="1.8" stroke-linecap="round"/>
+        <polygon points="7,12 29,12 26,21 10,21" fill="#a86a3a" stroke="#45220e" stroke-width="1.8" stroke-linejoin="round"/>
+        <circle cx="12" cy="10" r="4" fill="#4f8f50"/>
+        <circle cx="18" cy="9" r="4.6" fill="#68b86b"/>
+        <circle cx="24" cy="10" r="4" fill="#5da65e"/>
+        <circle cx="15" cy="8.5" r="1.5" fill="#f7a8c0"/>
+        <circle cx="21" cy="8.5" r="1.5" fill="#ffe1ec"/>
+      </svg>`;
     case 'tea_tapestry':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+        <rect x="5" y="6" width="26" height="3.5" rx="1.5" fill="#6e3a1a" stroke="#361a08" stroke-width="1.2"/>
+        <polygon points="8,9 28,9 28,25 18,31 8,25" fill="#324163" stroke="#1e273d" stroke-width="1.8" stroke-linejoin="round"/>
+        <polygon points="11,12 25,12 25,24 18,28 11,24" fill="none" stroke="#e3bc62" stroke-width="1.1"/>
+        <path d="M19 14 a4.5 4.5 0 1 0 3 7.5 a3.6 3.6 0 0 1 -3 -7.5 z" fill="#ffe899"/>
+      </svg>`;
     case 'copper_pot_rack':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+        <rect x="4" y="8" width="28" height="5" rx="1.5" fill="#6e3a1a" stroke="#361a08" stroke-width="1.5"/>
+        <line x1="10" y1="13" x2="10" y2="23" stroke="#c97240" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="10" cy="25" r="3.8" fill="#de8652" stroke="#592910" stroke-width="1.3"/>
+        <line x1="18" y1="13" x2="18" y2="20" stroke="#b86434" stroke-width="2" stroke-linecap="round"/>
+        <ellipse cx="18" cy="24" rx="4.5" ry="4" fill="#d97b45" stroke="#592910" stroke-width="1.3"/>
+        <line x1="26" y1="13" x2="26" y2="22" stroke="#d9a54c" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="26" cy="25" r="3.4" fill="#e6cfa0" stroke="#63451c" stroke-width="1.2"/>
+      </svg>`;
     case 'lantern_sconce':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+        <circle cx="18" cy="14" r="10" fill="#ffe68a" opacity="0.5"/>
+        <rect x="13" y="21" width="10" height="10" rx="3" fill="#c9963c" stroke="#4f2d0d" stroke-width="1.6"/>
+        <path d="M12 14 A6 6 0 0 1 24 14 L22 21 L14 21 Z" fill="#fff1a6" stroke="#5c3810" stroke-width="1.8"/>
+        <path d="M13 10 L18 5 L23 10 Z" fill="#c9963c" stroke="#4f2d0d" stroke-width="1.4" stroke-linejoin="round"/>
+      </svg>`;
     case 'cottage_door':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+        <path d="M8 14 A10 10 0 0 1 28 14 L28 32 L8 32 Z" fill="#a86a3a" stroke="#3f1f0c" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M13 14 A5 5 0 0 1 23 14 L23 18 L13 18 Z" fill="#8fd0eb" stroke="#47240f" stroke-width="1.4"/>
+        <rect x="12" y="21" width="12" height="8" rx="1" fill="#8f5429" stroke="#4f2910" stroke-width="1.2"/>
+        <circle cx="24" cy="22" r="2" fill="#f7cf68" stroke="#47240f" stroke-width="1"/>
+      </svg>`;
     case 'fairy_door':
-      return `<img src="./textures/wall-decor/${id}.svg" alt="" width="${size}" height="${size}" style="object-fit:contain;display:block;pointer-events:none;" />`;
+      return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+        <path d="M8 14 A10 10 0 0 1 28 14 L28 32 L8 32 Z" fill="#2e7366" stroke="#183d36" stroke-width="2.4" stroke-linejoin="round"/>
+        <circle cx="18" cy="14" r="4.5" fill="#8ee0d8" stroke="#e6c15c" stroke-width="1.8"/>
+        <circle cx="18" cy="25" r="3" fill="#ffe899" opacity="0.8"/>
+        <circle cx="24" cy="22" r="2" fill="#f7cf68" stroke="#5c380c" stroke-width="1"/>
+      </svg>`;
   }
 }
 

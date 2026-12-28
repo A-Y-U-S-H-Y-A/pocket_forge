@@ -72,11 +72,14 @@ export function drawDisplayTableSprite(
   ctx.fill();
 
   if (!display) return;
-  const offsets = [
-    { x: -13, y: -17 },
-    { x: 12, y: -16 },
-    { x: 0, y: -25 },
-  ];
+  const offsets =
+    display.slots.length === 1
+      ? [{ x: 0, y: -20 }]
+      : [
+          { x: -13, y: -17 },
+          { x: 12, y: -16 },
+          { x: 0, y: -25 },
+        ];
   display.slots.forEach((cup, idx) => {
     const off = offsets[idx] ?? offsets[0];
     const tx = cx + off.x * z;

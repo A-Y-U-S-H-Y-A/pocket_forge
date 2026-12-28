@@ -210,8 +210,6 @@ export function handleSceneClick(
     if (st.type === 'planter' && st.planter) {
       if (st.planter.ready) {
         playedActionSfx = harvestPlanter(state, st.id, bus);
-      } else if (!st.planter.ingredientId) {
-        state.activeModal = 'seed_picker';
       }
     } else if (st.type === 'kettle' && st.kettle) {
       if (st.kettle.ready) {

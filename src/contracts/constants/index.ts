@@ -21,6 +21,7 @@ export const TRASH_PENALTY_THRESHOLD = gameConfig.limits.trashPenaltyThreshold;
 export const TRASH_REP_PENALTY_EACH = gameConfig.limits.trashRepPenaltyEach;
 export const MAX_LEVEL = gameConfig.limits.maxLevel;
 export const MAX_DISPLAY_SLOTS = gameConfig.limits.maxDisplaySlots;
+export const MAX_DISPLAY_QUANTITY = gameConfig.limits.maxDisplayQuantity;
 export const MIN_CAMERA_ZOOM = gameConfig.limits.minCameraZoom;
 export const MAX_CAMERA_ZOOM = gameConfig.limits.maxCameraZoom;
 

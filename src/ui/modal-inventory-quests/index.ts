@@ -4,6 +4,7 @@ import { INGREDIENT_LIST } from '../../data/ingredients';
 import { getQuestByIndex } from '../../data/quests';
 import { getSurfaceList, getSurfacePreviewUrl } from '../../data/surfaces';
 import { getTea } from '../../data/teas';
+import { canTableAcceptTea } from '../../systems/displays';
 import { getSurfaceInventoryCount } from '../../systems/surfaces';
 import { svgClose, svgCoin, svgGrandmaPortrait, svgHerb, svgJade, svgStar, svgTeaCup } from '../icons';
 
@@ -68,9 +69,6 @@ export class InventoryQuestsModalView {
         empty.textContent = 'No brewed cups yet — tap a kettle to brew tea.';
         this.bodyEl.appendChild(empty);
       } else {
-        const openTable = state.stations.find(
-          (s) => s.type === 'display_table' && s.display && s.display.slots.length < s.display.maxSlots,
-        );
         const selectedGuest = state.selected.kind === 'customer'
           ? state.customers.find((c) => c.id === state.selected.id && (c.phase === 'browsing' || c.phase === 'waiting_order'))
           : undefined;
@@ -93,6 +91,7 @@ export class InventoryQuestsModalView {
               </div>
             </div>
           `;
+          const openTable = state.stations.find((s) => canTableAcceptTea(s, cup.teaId));
           if (openTable) {
             const b = document.createElement('button');
             b.className = 'ui-btn ui-btn-primary';

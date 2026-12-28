@@ -59,32 +59,6 @@ export function toggleShopDoor(state: GameState, stationId: string, bus: EventBu
   return true;
 }
 
-/**
- * Guarantees a compulsory shop door exists (used when migrating older saves).
- */
-export function ensureShopDoor(state: GameState): void {
-  if (getShopDoor(state)) return;
-  const candidates: Array<{ side: 'left' | 'right'; index: number }> = [];
-  for (let i = state.gridH - 1; i >= 0; i -= 1) candidates.push({ side: 'left', index: i });
-  for (let i = state.gridW - 1; i >= 0; i -= 1) candidates.push({ side: 'right', index: i });
-  for (const c of candidates) {
-    if (canPlaceWallAt(state, c.side, c.index)) {
-      const { gx, gy } = wallSegmentToGrid(c.side, c.index);
-      state.stations.push({
-        id: nextId(state, 'dr'),
-        type: 'decor',
-        gx,
-        gy,
-        decorId: 'cottage_door',
-        wallSide: c.side,
-        wallIndex: c.index,
-        doorOpen: true,
-      });
-      return;
-    }
-  }
-}
-
 export function isWallDecorStation(st: StationEntity): boolean {
   return st.wallSide !== undefined && st.wallIndex !== undefined;
 }

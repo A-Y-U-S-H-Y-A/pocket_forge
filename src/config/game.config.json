@@ -1,7 +1,7 @@
 {
   "save": {
-    "storageKey": "pocket_tea_shop_save_v1",
-    "schemaVersion": 1,
+    "storageKey": "pocket_tea_shop_save_v2",
+    "schemaVersion": 2,
     "autoSaveIntervalSec": 10,
     "maxOfflineSeconds": 43200
   },
@@ -20,7 +20,8 @@
     "trashPenaltyThreshold": 4,
     "trashRepPenaltyEach": 3,
     "maxLevel": 12,
-    "maxDisplaySlots": 3,
+    "maxDisplaySlots": 1,
+    "maxDisplayQuantity": 999,
     "minCameraZoom": 0.65,
     "maxCameraZoom": 1.6
   },

@@ -1,37 +1,8 @@
 import { SPEEDUP_JADE_COST, WATER_SPEED_MULTIPLIER } from '../../contracts/constants';
-import type { IngredientId } from '../../contracts/ids';
 import type { GameState } from '../../contracts/types';
 import type { EventBus } from '../../core/event-bus';
 import { getIngredient } from '../../data/ingredients';
 import { addXp } from '../economy/currency';
-
-export function plantSeed(state: GameState, stationId: string, ingredientId: IngredientId, bus: EventBus): boolean {
-  const st = state.stations.find((s) => s.id === stationId && s.type === 'planter' && s.planter);
-  if (!st || !st.planter || st.planter.ingredientId !== null) return false;
-  const ing = getIngredient(ingredientId);
-  if (state.level < ing.unlockLevel) {
-    bus.emit({ type: 'sfx', sfx: 'error' });
-    bus.emit({ type: 'toast', text: `Unlocks at Level ${ing.unlockLevel}`, tone: 'warn' });
-    return false;
-  }
-  if (state.coins < ing.seedCost) {
-    bus.emit({ type: 'sfx', sfx: 'error' });
-    bus.emit({ type: 'toast', text: 'Not enough coins!', tone: 'warn' });
-    return false;
-  }
-  state.coins -= ing.seedCost;
-  st.planter.ingredientId = ingredientId;
-  st.planter.progressSec = 0;
-  st.planter.growDurationSec = ing.growSeconds;
-  st.planter.watered = false;
-  st.planter.ready = false;
-  bus.emit({ type: 'sfx', sfx: 'plant' });
-  bus.emit({ type: 'burst', gx: st.gx, gy: st.gy, kind: 'leaf', color: ing.color, count: 7 });
-  bus.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: `-${ing.seedCost}c`, color: '#ffd1a1' });
-  bus.emit({ type: 'quest_event', goalType: 'plant', targetId: ingredientId, amount: 1 });
-  bus.emit({ type: 'state_changed' });
-  return true;
-}
 
 export function waterPlanter(state: GameState, stationId: string, bus: EventBus): boolean {
   const st = state.stations.find((s) => s.id === stationId && s.type === 'planter' && s.planter);

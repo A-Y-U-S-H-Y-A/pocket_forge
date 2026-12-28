@@ -7,6 +7,7 @@ import { getIngredient } from '../../data/ingredients';
 import { getPet } from '../../data/pets';
 import { getSurfaceDef } from '../../data/surfaces';
 import { getTea } from '../../data/teas';
+import { canTableAcceptTea, getDisplayMaxQuantity, getDisplayQuantity, getDisplayTeaId } from '../../systems/displays';
 import { getSurfaceInventoryCount } from '../../systems/surfaces';
 import { svgJade, svgTeaCup } from '../icons';
 
@@ -169,7 +170,7 @@ export class ToastsTooltipView {
           liveLabel = `${tea.name} · ${formatDuration(st.kettle.brewDurationSec - st.kettle.progressSec)}`;
         }
       } else if (st?.type === 'display_table' && st.display) {
-        structKey += `|d:${st.display.slots.length}/${st.display.maxSlots}`;
+        structKey += `|d:${getDisplayTeaId(st) ?? 'none'}:${getDisplayQuantity(st)}`;
       }
     } else if (state.selected.kind === 'customer') {
       const c = state.customers.find((x) => x.id === state.selected.id);
@@ -224,10 +225,7 @@ export class ToastsTooltipView {
       }
       if (st.type === 'planter' && st.planter) {
         const p = st.planter;
-        if (!p.ingredientId) {
-          lbl.textContent = 'Empty Planter';
-          this.addBtn('Plant Seed', 'primary', () => this.onAction({ type: 'OPEN_MODAL', modal: 'seed_picker' }));
-        } else {
+        if (p.ingredientId) {
           const ing = getIngredient(p.ingredientId);
           if (p.ready) {
             lbl.textContent = `${ing.name} Ready`;
@@ -256,8 +254,14 @@ export class ToastsTooltipView {
           }
         }
       } else if (st.type === 'display_table' && st.display) {
-        lbl.textContent = `Display Table (${st.display.slots.length}/${st.display.maxSlots})`;
-        this.addBtn('Stock Cup', 'primary', () => this.onAction({ type: 'STOCK_DISPLAY', stationId: st.id }), state.teaInventory.length === 0 || st.display.slots.length >= st.display.maxSlots);
+        const curTea = getDisplayTeaId(st);
+        const qty = getDisplayQuantity(st);
+        const maxQty = getDisplayMaxQuantity(st);
+        lbl.textContent = curTea
+          ? `${getTea(curTea as Parameters<typeof getTea>[0]).name} (${qty}/${maxQty})`
+          : `Display Table (Empty · max ${maxQty})`;
+        const canStock = state.teaInventory.some((c) => canTableAcceptTea(st, c.teaId));
+        this.addBtn('Stock Cup', 'primary', () => this.onAction({ type: 'STOCK_DISPLAY', stationId: st.id }), !canStock);
       } else if (st.type === 'decor' && st.decorId) {
         const d = getDecor(st.decorId);
         if (d.isDoor) {

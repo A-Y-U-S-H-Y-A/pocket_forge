@@ -1,6 +1,6 @@
 import type { GameState, UIAction } from '../../contracts/types';
 import { formatDuration } from '../../core/id-gen';
-import { getIngredient, INGREDIENT_LIST } from '../../data/ingredients';
+import { getIngredient } from '../../data/ingredients';
 import { TEA_LIST } from '../../data/teas';
 import { getTeaMasteryInfo } from '../../systems/brewing';
 import { svgClose, svgCoin, svgHerb, svgTeaCup } from '../icons';
@@ -40,7 +40,7 @@ export class SeedBrewModalView {
 
   render(state: GameState): void {
     const mode = state.activeModal;
-    if (mode !== 'seed_picker' && mode !== 'brew_picker') {
+    if (mode !== 'brew_picker') {
       this.backdrop.classList.add('hidden');
       this.lastKey = '';
       return;
@@ -55,38 +55,7 @@ export class SeedBrewModalView {
     const grid = document.createElement('div');
     grid.className = 'card-grid';
 
-    if (mode === 'seed_picker') {
-      this.titleEl.textContent = 'Herb Seed Almanac';
-      for (const ing of INGREDIENT_LIST) {
-        const locked = state.level < ing.unlockLevel;
-        const card = document.createElement('div');
-        card.className = `item-card${locked ? ' is-locked' : ''}`;
-        card.innerHTML = `
-          <div class="item-head">
-            <div class="item-swatch">${svgHerb(ing.id, 34)}</div>
-            <div>
-              <div class="item-title">${ing.name}</div>
-              <div class="item-meta">${formatDuration(ing.growSeconds)} · In Pantry: ${state.herbs[ing.id] ?? 0}</div>
-            </div>
-          </div>
-          <div class="item-desc">${ing.description}</div>
-        `;
-        const btn = document.createElement('button');
-        btn.className = 'ui-btn ui-btn-primary';
-        if (locked) {
-          btn.textContent = `Unlocks Lv.${ing.unlockLevel}`;
-          btn.disabled = true;
-        } else {
-          btn.innerHTML = `Plant ${svgCoin(15)} ${ing.seedCost}`;
-          btn.disabled = !stationId || state.coins < ing.seedCost;
-          btn.addEventListener('click', () => {
-            if (stationId) this.onAction({ type: 'PLANT_SEED', stationId, ingredientId: ing.id });
-          });
-        }
-        card.appendChild(btn);
-        grid.appendChild(card);
-      }
-    } else {
+    {
       this.titleEl.textContent = 'Tea Recipe Spellbook';
       for (const tea of TEA_LIST) {
         const locked = state.level < tea.unlockLevel;

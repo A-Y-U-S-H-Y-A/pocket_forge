@@ -7,7 +7,7 @@ import { applyTeaToCustomer } from '../../systems/customers';
 import { stockDisplayTable } from '../../systems/displays';
 import { recomputeReputation, sellStation, expandGrid, toggleShopDoor } from '../../systems/economy';
 import { petMascot, sellPet } from '../../systems/pets';
-import { harvestPlanter, plantSeed, speedUpPlanter, waterPlanter } from '../../systems/planters';
+import { harvestPlanter, speedUpPlanter, waterPlanter } from '../../systems/planters';
 import { claimQuestReward } from '../../systems/quests';
 import { buySurfaceUnit } from '../../systems/surfaces';
 import { cleanTrash } from '../../systems/trash';
@@ -44,9 +44,6 @@ export function dispatchUIAction(
       bus.emit({ type: 'toast', text: ok ? 'Shop saved!' : 'Save failed', tone: ok ? 'good' : 'warn' });
       break;
     }
-    case 'PLANT_SEED':
-      if (plantSeed(state, action.stationId, action.ingredientId, bus)) state.activeModal = 'none';
-      break;
     case 'WATER_PLANTER':
       waterPlanter(state, action.stationId, bus);
       break;

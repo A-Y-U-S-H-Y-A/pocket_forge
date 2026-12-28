@@ -1,6 +1,27 @@
+import { MAX_DISPLAY_QUANTITY } from '../../contracts/constants';
 import type { GameState, StationEntity, TeaCupItem } from '../../contracts/types';
 import type { EventBus } from '../../core/event-bus';
 import { getTea } from '../../data/teas';
+
+export function getDisplayQuantity(station: StationEntity): number {
+  if (!station.display) return 0;
+  return station.display.slots.reduce((sum, s) => sum + (s.quantity ?? 1), 0);
+}
+
+export function getDisplayMaxQuantity(_station: StationEntity): number {
+  return MAX_DISPLAY_QUANTITY;
+}
+
+export function getDisplayTeaId(station: StationEntity): string | null {
+  return station.display?.slots[0]?.teaId ?? null;
+}
+
+export function canTableAcceptTea(station: StationEntity, teaId: string): boolean {
+  if (station.type !== 'display_table' || !station.display) return false;
+  const curTea = getDisplayTeaId(station);
+  if (curTea !== null && curTea !== teaId) return false;
+  return getDisplayQuantity(station) < getDisplayMaxQuantity(station);
+}
 
 export function stockDisplayTable(
   state: GameState,
@@ -9,29 +30,62 @@ export function stockDisplayTable(
   cupUid?: string,
 ): boolean {
   const st = state.stations.find((s) => s.id === stationId && s.type === 'display_table' && s.display);
-  if (!st || !st.display || st.display.slots.length >= st.display.maxSlots) {
+  if (!st || !st.display) return false;
+
+  const maxQty = getDisplayMaxQuantity(st);
+  const curQty = getDisplayQuantity(st);
+  const spaceLeft = maxQty - curQty;
+  if (spaceLeft <= 0) {
     bus.emit({ type: 'sfx', sfx: 'error' });
-    bus.emit({ type: 'toast', text: 'Display table is full!', tone: 'warn' });
+    bus.emit({ type: 'toast', text: `Display table is full (max ${maxQty})!`, tone: 'warn' });
     return false;
   }
-  const idx = cupUid ? state.teaInventory.findIndex((c) => c.uid === cupUid) : 0;
+
+  const curTea = getDisplayTeaId(st);
+  const idx = cupUid
+    ? state.teaInventory.findIndex((c) => c.uid === cupUid)
+    : curTea
+      ? state.teaInventory.findIndex((c) => c.teaId === curTea)
+      : 0;
   if (idx < 0 || idx >= state.teaInventory.length) {
     bus.emit({ type: 'sfx', sfx: 'error' });
-    bus.emit({ type: 'toast', text: 'Brew a tea first!', tone: 'warn' });
+    bus.emit({
+      type: 'toast',
+      text: curTea ? `Need ${getTea(curTea as Parameters<typeof getTea>[0]).name} for this table!` : 'Brew a tea first!',
+      tone: 'warn',
+    });
     return false;
   }
-  const [cup] = state.teaInventory.splice(idx, 1);
-  const sameSlot = st.display.slots.find(
-    (s) => s.teaId === cup.teaId && s.quality === cup.quality && Math.abs(s.sellMultiplier - cup.sellMultiplier) < 0.001,
-  );
-  if (sameSlot) {
-    sameSlot.quantity = (sameSlot.quantity ?? 1) + (cup.quantity ?? 1);
-  } else {
-    st.display.slots.push(cup);
+
+  const stack = state.teaInventory[idx];
+  if (curTea !== null && curTea !== stack.teaId) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({
+      type: 'toast',
+      text: `This table only holds ${getTea(curTea as Parameters<typeof getTea>[0]).name}!`,
+      tone: 'warn',
+    });
+    return false;
   }
+
+  const available = stack.quantity ?? 1;
+  const moveQty = Math.min(available, spaceLeft);
+  if (available <= moveQty) {
+    state.teaInventory.splice(idx, 1);
+  } else {
+    stack.quantity = available - moveQty;
+  }
+
+  if (st.display.slots.length > 0) {
+    st.display.slots[0].quantity = (st.display.slots[0].quantity ?? 1) + moveQty;
+    st.display.slots[0].sellMultiplier = Math.max(st.display.slots[0].sellMultiplier, stack.sellMultiplier);
+  } else {
+    st.display.slots.push({ ...stack, quantity: moveQty });
+  }
+
   bus.emit({ type: 'sfx', sfx: 'pop' });
-  bus.emit({ type: 'burst', gx: st.gx, gy: st.gy, kind: 'sparkle', color: getTea(cup.teaId).sparkleColor, count: 6 });
-  bus.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: 'Displayed!', color: '#fff2cc' });
+  bus.emit({ type: 'burst', gx: st.gx, gy: st.gy, kind: 'sparkle', color: getTea(stack.teaId).sparkleColor, count: 6 });
+  bus.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: `Displayed ×${moveQty}!`, color: '#fff2cc' });
   bus.emit({ type: 'state_changed' });
   return true;
 }

@@ -25,7 +25,9 @@ export function getSurfaceTexture(url: string, rasterSize = 512): CachedTexture 
 
   const img = new Image();
   img.decoding = 'async';
-  img.crossOrigin = 'anonymous';
+  if (/^https?:\/\//i.test(url)) {
+    img.crossOrigin = 'anonymous';
+  }
   img.onload = () => {
     const isSvg = /\.svg(\?|$)/i.test(url);
     const natW = img.naturalWidth || rasterSize;
