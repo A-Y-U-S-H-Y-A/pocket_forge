@@ -1,9 +1,11 @@
 import { TeaAudioSynth } from '../../audio/synth';
-import { AUTO_SAVE_INTERVAL_SEC } from '../../contracts/constants';
-import type { CameraState, GameState, GridPos, UIAction } from '../../contracts/types';
+import { AUTO_SAVE_INTERVAL_SEC, MIX_GAME_ENABLED } from '../../contracts/constants';
+import type { CameraState, GameState, GridPos, SurfaceTarget, UIAction } from '../../contracts/types';
 import { EventBus } from '../../core/event-bus';
 import { clampZoom, isInBounds, screenToGrid } from '../../core/iso-math';
+import { enterFullscreenLandscape, isCoarsePointer, toggleFullscreenLandscape } from '../../core/display';
 import { loadGameState, saveGameState } from '../../core/storage';
+import { hitTestSurfaceTarget } from '../../render/room/hit';
 import { createInitialState } from '../../state/factory';
 import { collectBrew, tapMix, updateBrewing } from '../../systems/brewing';
 import { updateCustomers } from '../../systems/customers';
@@ -12,7 +14,8 @@ import { applyOfflineProgress } from '../../systems/offline';
 import { updatePets } from '../../systems/pets';
 import { updatePlanters } from '../../systems/planters';
 import { recordQuestEvent } from '../../systems/quests';
-import { maybeSpawnTrash } from '../../systems/trash';
+import { maybeSpawnTrash, spawnTrashRandomly } from '../../systems/trash';
+import { TRASH_SPAWN_INTERVAL_SEC } from '../../contracts/constants';
 import { BottomBarView } from '../../ui/bottom-bar';
 import { HudBarView } from '../../ui/hud-bar';
 import { InventoryQuestsModalView } from '../../ui/modal-inventory-quests';
@@ -31,6 +34,7 @@ export class GameApp {
   private renderer: GameRenderer;
   private camera: CameraState = { offsetX: 0, offsetY: 0, zoom: 1 };
   private hoverTile: GridPos | null = null;
+  private hoverSurface: SurfaceTarget | null = null;
   private views: Array<{ render: (s: GameState) => void; destroy: () => void }> = [];
   private toasts: ToastsTooltipView;
   private rafId = 0;
@@ -46,6 +50,18 @@ export class GameApp {
   private dragStartY = 0;
   private dragCamX = 0;
   private dragCamY = 0;
+  private activePointers = new Map<number, { x: number; y: number }>();
+  private pinching = false;
+  private pinchStartDist = 0;
+  private pinchStartMidX = 0;
+  private pinchStartMidY = 0;
+  private pinchStartZoom = 1;
+  private pinchStartCamX = 0;
+  private pinchStartCamY = 0;
+  private lastSize = { width: 0, height: 0 };
+  private resizeRaf = 0;
+  private autoFullscreenTried = false;
+  private rotateBtn: HTMLButtonElement | null = null;
 
   constructor(canvas: HTMLCanvasElement, uiRoot: HTMLElement) {
     this.canvas = canvas;
@@ -62,6 +78,7 @@ export class GameApp {
 
     this.renderer = new GameRenderer(canvas);
     this.fitCameraToViewport();
+    this.lastSize = this.renderer.getSize();
     const onAction = (action: UIAction) => dispatchUIAction(this.state, action, this.bus, this.audio);
 
     this.toasts = new ToastsTooltipView(uiRoot, onAction);
@@ -135,6 +152,12 @@ export class GameApp {
       saveGameState(this.state);
     }
 
+    this.state.nextTrashTimer += dtSec;
+    if (this.state.nextTrashTimer >= TRASH_SPAWN_INTERVAL_SEC) {
+      this.state.nextTrashTimer = 0;
+      spawnTrashRandomly(this.state, this.bus);
+    }
+
     this.uiTimer += dtSec;
     if (this.uiDirty || this.uiTimer >= 0.12) {
       this.renderUI();
@@ -143,7 +166,15 @@ export class GameApp {
     const placementValid = this.hoverTile
       ? checkPlacementValid(this.state, this.hoverTile.gx, this.hoverTile.gy)
       : null;
-    this.renderer.render(this.state, this.camera, this.elapsedSec, dtSec, this.hoverTile, placementValid);
+    this.renderer.render(
+      this.state,
+      this.camera,
+      this.elapsedSec,
+      dtSec,
+      this.hoverTile,
+      placementValid,
+      this.hoverSurface,
+    );
   }
 
   private renderUI(): void {
@@ -161,14 +192,80 @@ export class GameApp {
   }
 
   private onResize = (): void => {
-    this.renderer.resize();
-    this.fitCameraToViewport();
+    // Coalesce bursts (rotation / fullscreen / URL-bar animations fire many).
+    if (this.resizeRaf) return;
+    this.resizeRaf = requestAnimationFrame(() => {
+      this.resizeRaf = 0;
+      const prev = this.lastSize;
+      const { width, height } = this.renderer.resize();
+      // A height-only change with unchanged width is the mobile URL bar
+      // showing/hiding: keep the player's zoom/pan. Real rotation or
+      // fullscreen changes refit only the zoom, clamped to pan limits.
+      const heightOnly = prev.width !== 0 && Math.abs(width - prev.width) <= 2
+        && Math.abs(height - prev.height) < 180;
+      if (!heightOnly) {
+        this.fitCameraToViewport();
+        this.camera.offsetX = Math.max(-260, Math.min(260, this.camera.offsetX));
+        this.camera.offsetY = Math.max(-200, Math.min(200, this.camera.offsetY));
+      }
+      this.lastSize = { width, height };
+    });
   };
   private onBeforeUnload = (): void => { saveGameState(this.state); };
+  private onVisibilityChange = (): void => {
+    if (document.visibilityState === 'hidden') saveGameState(this.state);
+  };
+  private onContextMenu = (e: Event): void => { e.preventDefault(); };
+  private onGestureStart = (e: Event): void => { e.preventDefault(); };
+  private onAnyPointerDown = (): void => { this.audio.unlock(); };
+  private onRotateBtnClick = (): void => { void toggleFullscreenLandscape(); };
+
+  /** First touch on a coarse-pointer device: go fullscreen + landscape (once). */
+  private maybeEnterFullscreenOnce(pointerType: string): void {
+    if (this.autoFullscreenTried || pointerType === 'mouse') return;
+    this.autoFullscreenTried = true;
+    if (isCoarsePointer()) void enterFullscreenLandscape();
+  }
+
+  private clampPan(offX: number, offY: number): void {
+    this.camera.offsetX = Math.max(-260, Math.min(260, offX));
+    this.camera.offsetY = Math.max(-200, Math.min(200, offY));
+  }
+
+  private pinchMetrics(): { dist: number; midX: number; midY: number } | null {
+    const pts = [...this.activePointers.values()];
+    if (pts.length < 2) return null;
+    const [a, b] = pts;
+    return {
+      dist: Math.hypot(b.x - a.x, b.y - a.y),
+      midX: (a.x + b.x) / 2,
+      midY: (a.y + b.y) / 2,
+    };
+  }
 
   private onPointerDown = (e: PointerEvent): void => {
     this.audio.unlock();
     this.audio.startAmbient();
+    this.maybeEnterFullscreenOnce(e.pointerType);
+    this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { this.canvas.setPointerCapture(e.pointerId); } catch { /* implicit capture fallback */ }
+
+    if (this.activePointers.size >= 2) {
+      const m = this.pinchMetrics();
+      if (m && m.dist > 0) {
+        this.pinching = true;
+        this.dragging = false;
+        this.dragMoved = true; // a pinch must never end as a tap
+        this.pinchStartDist = m.dist;
+        this.pinchStartMidX = m.midX;
+        this.pinchStartMidY = m.midY;
+        this.pinchStartZoom = this.camera.zoom;
+        this.pinchStartCamX = this.camera.offsetX;
+        this.pinchStartCamY = this.camera.offsetY;
+      }
+      return;
+    }
+
     this.dragging = true;
     this.dragMoved = false;
     this.dragStartX = e.clientX;
@@ -178,24 +275,77 @@ export class GameApp {
   };
 
   private onPointerMove = (e: PointerEvent): void => {
+    if (this.activePointers.has(e.pointerId)) {
+      this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+
+    // Two-finger pinch: zoom around the gesture + pan with its midpoint.
+    if (this.pinching && this.activePointers.size >= 2) {
+      const m = this.pinchMetrics();
+      if (m && this.pinchStartDist > 0) {
+        this.camera.zoom = clampZoom(this.pinchStartZoom * (m.dist / this.pinchStartDist));
+        this.clampPan(
+          this.pinchStartCamX + (m.midX - this.pinchStartMidX),
+          this.pinchStartCamY + (m.midY - this.pinchStartMidY),
+        );
+      }
+      this.hoverTile = null;
+      this.hoverSurface = null;
+      return;
+    }
+
+    // Hover highlight is a mouse/pen affordance; touch drags have no hover.
+    if (e.pointerType === 'touch') {
+      this.hoverTile = null;
+      this.hoverSurface = null;
+    } else {
     const rect = this.canvas.getBoundingClientRect();
     const sx = e.clientX - rect.left;
     const sy = e.clientY - rect.top;
     const size = this.renderer.getSize();
     const g = screenToGrid(sx, sy, size.width, size.height, this.camera);
     this.hoverTile = isInBounds(g.gx, g.gy) ? g : null;
+    if (this.state.pendingPlacement?.kind === 'paint_surface' && this.state.pendingPlacement.surfaceSlot) {
+      this.hoverSurface = hitTestSurfaceTarget(
+        this.state.pendingPlacement.surfaceSlot,
+        sx,
+        sy,
+        size.width,
+        size.height,
+        this.camera,
+        this.state.gridW,
+        this.state.gridH,
+      );
+      if (this.state.pendingPlacement.surfaceSlot !== 'floor') {
+        this.hoverTile = null;
+      }
+    } else {
+      this.hoverSurface = null;
+    }
+    }
 
-    if (!this.dragging) return;
+    if (!this.dragging || this.activePointers.size !== 1) return;
     const dx = e.clientX - this.dragStartX;
     const dy = e.clientY - this.dragStartY;
-    if (Math.hypot(dx, dy) > 6) {
+    // Fingers drift more than a mouse, so taps need a larger stillness slop.
+    const threshold = e.pointerType === 'touch' ? 12 : 6;
+    if (Math.hypot(dx, dy) > threshold) {
       this.dragMoved = true;
-      this.camera.offsetX = Math.max(-260, Math.min(260, this.dragCamX + dx));
-      this.camera.offsetY = Math.max(-200, Math.min(200, this.dragCamY + dy));
+      this.clampPan(this.dragCamX + dx, this.dragCamY + dy);
     }
   };
 
   private onPointerUp = (e: PointerEvent): void => {
+    const wasPinching = this.pinching;
+    this.activePointers.delete(e.pointerId);
+    if (this.activePointers.size < 2) this.pinching = false;
+    if (wasPinching) {
+      // Gesture ended in a pinch: never fire the tap underneath it, and
+      // cancel the remaining finger's drag so its lift doesn't tap either.
+      this.dragging = false;
+      this.dragMoved = true;
+      return;
+    }
     if (!this.dragging) return;
     this.dragging = false;
     if (this.dragMoved) return;
@@ -205,8 +355,8 @@ export class GameApp {
 
   private onWheel = (e: WheelEvent): void => {
     e.preventDefault();
-    const delta = e.deltaY > 0 ? -0.08 : 0.08;
-    this.camera.zoom = clampZoom(this.camera.zoom + delta);
+    const factor = Math.exp(-e.deltaY * 0.0012);
+    this.camera.zoom = clampZoom(this.camera.zoom * factor);
   };
 
   private onKeyDown = (e: KeyboardEvent): void => {
@@ -225,9 +375,11 @@ export class GameApp {
         this.uiDirty = true;
       }
     } else if (e.code === 'Space' && this.state.activeModal === 'none') {
-      const k = this.state.stations.find(
-        (s) => s.type === 'kettle' && s.kettle && s.kettle.teaId && !s.kettle.ready && !s.kettle.mixAttempted,
-      );
+      const k = MIX_GAME_ENABLED
+        ? this.state.stations.find(
+            (s) => s.type === 'kettle' && s.kettle && s.kettle.teaId && !s.kettle.ready && !s.kettle.mixAttempted,
+          )
+        : undefined;
       if (k) {
         e.preventDefault();
         this.audio.unlock();
@@ -242,35 +394,65 @@ export class GameApp {
     }
   };
 
-  private onPointerCancel = (): void => {
+  private onBlur = (): void => { this.onPointerCancel(); };
+
+  private onPointerCancel = (e?: PointerEvent): void => {
+    if (e) this.activePointers.delete(e.pointerId);
+    if (this.activePointers.size < 2) this.pinching = false;
     this.dragging = false;
   };
 
   private bindEvents(): void {
     window.addEventListener('resize', this.onResize);
+    window.addEventListener('orientationchange', this.onResize);
+    window.addEventListener('fullscreenchange', this.onResize);
+    window.visualViewport?.addEventListener('resize', this.onResize);
+    try { screen.orientation?.addEventListener('change', this.onResize); } catch { /* unsupported */ }
     window.addEventListener('beforeunload', this.onBeforeUnload);
+    window.addEventListener('pagehide', this.onBeforeUnload);
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
     window.addEventListener('keydown', this.onKeyDown);
-    window.addEventListener('blur', this.onPointerCancel);
+    window.addEventListener('blur', this.onBlur);
+    window.addEventListener('pointerdown', this.onAnyPointerDown);
     this.canvas.addEventListener('pointerdown', this.onPointerDown);
     this.canvas.addEventListener('pointercancel', this.onPointerCancel);
+    this.canvas.addEventListener('contextmenu', this.onContextMenu);
     window.addEventListener('pointermove', this.onPointerMove);
     window.addEventListener('pointerup', this.onPointerUp);
+    window.addEventListener('pointercancel', this.onPointerCancel);
     this.canvas.addEventListener('wheel', this.onWheel, { passive: false });
+    // iOS Safari page-zoom gestures (mouse/trackpad pinch goes through wheel).
+    document.addEventListener('gesturestart', this.onGestureStart, { passive: false });
+    this.rotateBtn = document.getElementById('rotate-fullscreen-btn') as HTMLButtonElement | null;
+    this.rotateBtn?.addEventListener('click', this.onRotateBtnClick);
   }
 
   destroy(): void {
     cancelAnimationFrame(this.rafId);
+    if (this.resizeRaf) cancelAnimationFrame(this.resizeRaf);
     this.audio.stopAmbient();
     saveGameState(this.state);
     window.removeEventListener('resize', this.onResize);
+    window.removeEventListener('orientationchange', this.onResize);
+    window.removeEventListener('fullscreenchange', this.onResize);
+    window.visualViewport?.removeEventListener('resize', this.onResize);
+    try { screen.orientation?.removeEventListener('change', this.onResize); } catch { /* unsupported */ }
     window.removeEventListener('beforeunload', this.onBeforeUnload);
+    window.removeEventListener('pagehide', this.onBeforeUnload);
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
     window.removeEventListener('keydown', this.onKeyDown);
-    window.removeEventListener('blur', this.onPointerCancel);
+    window.removeEventListener('blur', this.onBlur);
+    window.removeEventListener('pointerdown', this.onAnyPointerDown);
     this.canvas.removeEventListener('pointerdown', this.onPointerDown);
     this.canvas.removeEventListener('pointercancel', this.onPointerCancel);
+    this.canvas.removeEventListener('contextmenu', this.onContextMenu);
     window.removeEventListener('pointermove', this.onPointerMove);
     window.removeEventListener('pointerup', this.onPointerUp);
+    window.removeEventListener('pointercancel', this.onPointerCancel);
     this.canvas.removeEventListener('wheel', this.onWheel);
+    document.removeEventListener('gesturestart', this.onGestureStart);
+    this.rotateBtn?.removeEventListener('click', this.onRotateBtnClick);
+    this.activePointers.clear();
     for (const v of this.views) v.destroy();
     this.bus.clear();
   }

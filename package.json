@@ -1,5 +1,7 @@
 {
-  "name": "pocket-tea-shop",
+  "name": "pocketforge",
+  "description": "PocketForge — a cozy, data-driven web game framework for artists and animators. Includes Willow & Whisk, the sample tea shop game.",
+  "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "version": "1.0.0",
   "type": "module",

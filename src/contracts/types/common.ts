@@ -1,4 +1,4 @@
-import type { DecorId, StationBuyId } from '../ids';
+import type { DecorId, RoomSurfaceSlot, StationBuyId } from '../ids';
 
 export interface GridPos {
   gx: number;
@@ -29,10 +29,21 @@ export interface SelectionState {
 }
 
 export interface PendingPlacement {
-  kind: 'buy_station' | 'buy_decor' | 'move_station';
+  kind: 'buy_station' | 'buy_decor' | 'move_station' | 'paint_surface';
   stationType?: StationBuyId;
   decorId?: DecorId;
   movingStationId?: string;
+  surfaceSlot?: RoomSurfaceSlot;
+  surfaceStyleId?: string;
+}
+
+export interface SurfaceTarget {
+  slot: RoomSurfaceSlot;
+  key: string;
+  gx: number;
+  gy: number;
+  side?: 'left' | 'right';
+  index?: number;
 }
 
 export interface HitResult {

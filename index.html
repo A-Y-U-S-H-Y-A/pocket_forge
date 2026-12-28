@@ -2,8 +2,23 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>Pocket Tea Shop</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#331c10" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Willow & Whisk" />
+    <meta
+      name="description"
+      content="Willow & Whisk — a cozy pocket tea shop game, built with the PocketForge framework for artists and animators."
+    />
+    <title>Willow &amp; Whisk — A Pocket Tea Shop</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="icon.svg" />
+    <link rel="apple-touch-icon" href="icon.svg" />
     <link rel="stylesheet" href="/src/styles/tokens.css" />
     <link rel="stylesheet" href="/src/styles/hud.css" />
     <link rel="stylesheet" href="/src/styles/modals.css" />
@@ -12,6 +27,20 @@
     <div id="game-shell">
       <canvas id="game-canvas"></canvas>
       <div id="ui-root"></div>
+      <!-- Shown only on coarse-pointer devices in portrait (see tokens.css);
+           browsers that cannot lock orientation rely on the player rotating. -->
+      <div id="rotate-overlay" role="dialog" aria-label="Rotate your device">
+        <div class="rotate-card">
+          <svg class="rotate-phone" viewBox="0 0 48 72" aria-hidden="true">
+            <rect x="4" y="6" width="40" height="60" rx="6" fill="#fff8ec" stroke="#5e3a1f" stroke-width="3"/>
+            <line x1="20" y1="60" x2="28" y2="60" stroke="#5e3a1f" stroke-width="3" stroke-linecap="round"/>
+            <path d="M14 24h20M22 18l-4 6 4 6M26 30l4-6-4-6" fill="none" stroke="#c93b56" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(0,4)"/>
+          </svg>
+          <h2>Rotate your device</h2>
+          <p>Willow &amp; Whisk is played in landscape, full screen.</p>
+          <button type="button" id="rotate-fullscreen-btn">Full screen &amp; landscape</button>
+        </div>
+      </div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

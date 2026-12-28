@@ -5,10 +5,11 @@ import { saveGameState } from '../../core/storage';
 import { collectBrew, speedUpBrew, startBrew, tapMix } from '../../systems/brewing';
 import { applyTeaToCustomer } from '../../systems/customers';
 import { stockDisplayTable } from '../../systems/displays';
-import { recomputeReputation, sellStation } from '../../systems/economy';
+import { recomputeReputation, sellStation, expandGrid } from '../../systems/economy';
 import { buyPet, petMascot } from '../../systems/pets';
 import { harvestPlanter, plantSeed, speedUpPlanter, waterPlanter } from '../../systems/planters';
 import { claimQuestReward } from '../../systems/quests';
+import { buySurfaceUnit } from '../../systems/surfaces';
 import { cleanTrash } from '../../systems/trash';
 
 export function dispatchUIAction(
@@ -95,11 +96,26 @@ export function dispatchUIAction(
         state.activeModal = 'none';
       }
       break;
+    case 'BUY_SURFACE_UNIT':
+      buySurfaceUnit(state, action.slot, action.styleId, action.count, bus);
+      break;
+    case 'START_PAINT_SURFACE':
+      state.activeModal = 'none';
+      state.decorateMode = true;
+      state.pendingPlacement = {
+        kind: 'paint_surface',
+        surfaceSlot: action.slot,
+        surfaceStyleId: action.styleId,
+      };
+      break;
     case 'START_MOVE_STATION':
       state.pendingPlacement = { kind: 'move_station', movingStationId: action.stationId };
       break;
     case 'SELL_STATION':
       sellStation(state, action.stationId, bus);
+      break;
+    case 'EXPAND_GRID':
+      expandGrid(state, bus);
       break;
     case 'CLAIM_QUEST':
       claimQuestReward(state, bus);

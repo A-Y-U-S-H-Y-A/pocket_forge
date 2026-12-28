@@ -1,4 +1,4 @@
-import { DOOR_GRID_X, DOOR_GRID_Y, GRID_H, GRID_W } from '../../contracts/constants';
+import { DOOR_GRID_X, DOOR_GRID_Y } from '../../contracts/constants';
 import type { PetId } from '../../contracts/ids';
 import type { GameState } from '../../contracts/types';
 import type { EventBus } from '../../core/event-bus';
@@ -9,8 +9,8 @@ import { addXp } from '../economy/currency';
 
 function pickPetSpot(state: GameState): { gx: number; gy: number } {
   for (let tries = 0; tries < 14; tries += 1) {
-    const gx = randomRange(1, GRID_W - 2);
-    const gy = randomRange(2, GRID_H - 2);
+    const gx = randomRange(1, state.gridW - 2);
+    const gy = randomRange(2, state.gridH - 2);
     const rx = Math.round(gx);
     const ry = Math.round(gy);
     const blocked = state.stations.some((s) => {

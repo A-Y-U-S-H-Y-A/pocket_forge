@@ -35,6 +35,7 @@
     "customerSpawnMinSec": 5,
     "customerSpawnMaxSec": 10,
     "trashSpawnChance": 0.28,
+    "trashSpawnIntervalSec": 8,
     "trashCleanCoins": 4,
     "trashCleanXp": 5
   },
@@ -50,6 +51,16 @@
   },
   "customers": {
     "demandsEnabled": false
+  },
+  "expansion": {
+    "baseCostCoins": 200,
+    "baseCostJade": 5,
+    "costMultiplier": 1.5,
+    "widthIncrement": 2,
+    "heightIncrement": 2,
+    "maxWidth": 14,
+    "maxHeight": 14,
+    "unlockLevel": 3
   },
   "stationPrices": {
     "planter": {

@@ -1,0 +1,19 @@
+{
+  "name": "Willow & Whisk",
+  "short_name": "Willow & Whisk",
+  "description": "A cozy magical pocket tea shop game, built with the PocketForge framework.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "theme_color": "#331c10",
+  "background_color": "#331c10",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

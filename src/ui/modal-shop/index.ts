@@ -1,11 +1,19 @@
-import { STATION_PRICES } from '../../contracts/constants';
-import type { StationBuyId } from '../../contracts/ids';
+import {
+  EXPANSION_HEIGHT_INCREMENT,
+  EXPANSION_UNLOCK_LEVEL,
+  EXPANSION_WIDTH_INCREMENT,
+  STATION_PRICES,
+} from '../../contracts/constants';
+import type { RoomSurfaceSlot, StationBuyId } from '../../contracts/ids';
 import type { GameState, UIAction } from '../../contracts/types';
 import { DECOR_LIST } from '../../data/decor';
 import { PET_LIST } from '../../data/pets';
+import { getSurfaceList, getSurfacePreviewUrl } from '../../data/surfaces';
+import { getSurfaceInventoryCount } from '../../systems/surfaces';
+import { canExpandGrid, expansionCost } from '../../systems/economy';
 import { svgClose, svgCoin, svgDecor, svgJade, svgPet, svgStar, svgStation } from '../icons';
 
-type ShopTab = 'stations' | 'decor' | 'pets';
+type ShopTab = 'stations' | 'decor' | 'pets' | 'surfaces' | 'expansion';
 
 export class ShopModalView {
   private backdrop: HTMLDivElement;
@@ -38,10 +46,18 @@ export class ShopModalView {
 
     const tabBar = document.createElement('div');
     tabBar.className = 'modal-tabs';
-    (['stations', 'decor', 'pets'] as ShopTab[]).forEach((tab) => {
+    (['stations', 'decor', 'pets', 'surfaces', 'expansion'] as ShopTab[]).forEach((tab) => {
       const btn = document.createElement('button');
       btn.className = 'modal-tab';
-      btn.textContent = tab === 'stations' ? 'Stations' : tab === 'decor' ? 'Decor' : 'Mascots';
+      btn.textContent = tab === 'stations'
+        ? 'Stations'
+        : tab === 'decor'
+          ? 'Decor'
+          : tab === 'pets'
+            ? 'Mascots'
+            : tab === 'surfaces'
+              ? 'Surfaces'
+              : 'Expansion';
       btn.addEventListener('click', () => {
         this.activeTab = tab;
         this.lastKey = '';
@@ -70,7 +86,7 @@ export class ShopModalView {
       btn.classList.toggle('is-active', tab === this.activeTab);
     }
 
-    const key = `${this.activeTab}|${state.level}|${state.coins}|${state.jade}`;
+    const key = `${this.activeTab}|${state.level}|${state.coins}|${state.jade}|${JSON.stringify(state.floorInventory)}|${JSON.stringify(state.wallInventory)}|${JSON.stringify(state.edgeInventory)}`;
     if (key === this.lastKey) return;
     this.lastKey = key;
 
@@ -131,7 +147,7 @@ export class ShopModalView {
         card.appendChild(btn);
         grid.appendChild(card);
       }
-    } else {
+    } else if (this.activeTab === 'pets') {
       for (const p of PET_LIST) {
         const locked = state.level < p.unlockLevel;
         const canAfford = p.currency === 'coins' ? state.coins >= p.cost : state.jade >= p.cost;
@@ -163,6 +179,119 @@ export class ShopModalView {
         card.appendChild(btn);
         grid.appendChild(card);
       }
+    } else if (this.activeTab === 'surfaces') {
+      const sections: Array<{ slot: RoomSurfaceSlot; label: string; unitLabel: string }> = [
+        { slot: 'floor', label: 'Floor Tiles (per tile)', unitLabel: 'tile' },
+        { slot: 'wall', label: 'Wall Lines (per segment)', unitLabel: 'line' },
+        { slot: 'edge', label: 'Floor Edges (per strip)', unitLabel: 'edge' },
+      ];
+      for (const sec of sections) {
+        const heading = document.createElement('div');
+        heading.className = 'section-label';
+        heading.textContent = sec.label;
+        this.bodyEl.appendChild(heading);
+
+        const secGrid = document.createElement('div');
+        secGrid.className = 'card-grid';
+        for (const s of getSurfaceList(sec.slot)) {
+          const stock = getSurfaceInventoryCount(state, sec.slot, s.id);
+          const locked = state.level < s.unlockLevel && stock === 0;
+          const canAfford = s.currency === 'coins' ? state.coins >= s.cost : state.jade >= s.cost;
+          const previewUrl = getSurfacePreviewUrl(s);
+
+          const card = document.createElement('div');
+          card.className = `item-card${locked ? ' is-locked' : ''}`;
+          card.innerHTML = `
+            <div class="item-head">
+              <div class="item-swatch surface-swatch" style="background-image:url('${previewUrl}')"></div>
+              <div>
+                <div class="item-title">${s.name}</div>
+                <div class="item-meta">${svgStar(13)} +${s.reputationBonus} Rep${stock > 0 ? ` · Stock: ×${stock}` : ''}</div>
+              </div>
+            </div>
+            <div class="item-desc">${s.description}</div>
+          `;
+          if (locked) {
+            const btn = document.createElement('button');
+            btn.className = 'ui-btn';
+            btn.textContent = `Unlocks Lv.${s.unlockLevel}`;
+            btn.disabled = true;
+            card.appendChild(btn);
+          } else {
+            const paintBtn = document.createElement('button');
+            paintBtn.className = 'ui-btn ui-btn-primary';
+            paintBtn.textContent = stock > 0 ? `Paint (×${stock} in bag)` : `Paint ${sec.unitLabel} (${s.cost} ${s.currency})`;
+            paintBtn.disabled = stock === 0 && !canAfford;
+            paintBtn.addEventListener('click', () => this.onAction({ type: 'START_PAINT_SURFACE', slot: sec.slot, styleId: s.id }));
+            card.appendChild(paintBtn);
+
+            const buyBtn = document.createElement('button');
+            buyBtn.className = `ui-btn ${s.currency === 'jade' ? 'ui-btn-jade' : 'ui-btn-honey'}`;
+            buyBtn.innerHTML = s.currency === 'jade'
+              ? `Buy 1 ${svgJade(14)} ${s.cost}`
+              : `Buy 1 ${svgCoin(14)} ${s.cost}`;
+            buyBtn.disabled = !canAfford;
+            buyBtn.addEventListener('click', () => this.onAction({ type: 'BUY_SURFACE_UNIT', slot: sec.slot, styleId: s.id, count: 1 }));
+            card.appendChild(buyBtn);
+          }
+          secGrid.appendChild(card);
+        }
+        this.bodyEl.appendChild(secGrid);
+      }
+      return;
+    } else if (this.activeTab === 'expansion') {
+      const cost = expansionCost(this.lastState);
+      const canExpand = canExpandGrid(this.lastState);
+      const heading = document.createElement('div');
+      heading.className = 'section-label';
+      heading.textContent = 'Shop Expansion';
+      this.bodyEl.appendChild(heading);
+
+      const info = document.createElement('div');
+      info.className = 'item-card';
+      info.innerHTML = `
+        <div class="item-head">
+          <div>
+            <div class="item-title">Enlarge Shop</div>
+            <div class="item-meta">Adds ${EXPANSION_WIDTH_INCREMENT}x${EXPANSION_HEIGHT_INCREMENT} tiles</div>
+          </div>
+        </div>
+        <div class="item-desc">Expand your shop floor, walls, and edges. More room for stations, decor, and guests.</div>
+      `;
+      this.bodyEl.appendChild(info);
+
+      const costRow = document.createElement('div');
+      costRow.className = 'item-card';
+      costRow.innerHTML = `
+        <div class="item-head">
+          <div>
+            <div class="item-title">Cost</div>
+            <div class="item-meta">${svgCoin(14)} ${cost.coins}  ${svgJade(14)} ${cost.jade}</div>
+          </div>
+        </div>
+      `;
+      this.bodyEl.appendChild(costRow);
+
+      const btn = document.createElement('button');
+      btn.className = `ui-btn ui-btn-primary`;
+      btn.textContent = canExpand ? `Expand Shop (Lv.${EXPANSION_UNLOCK_LEVEL}+)` : 'Maxed out or locked';
+      btn.disabled = !canExpand;
+      btn.addEventListener('click', () => this.onAction({ type: 'EXPAND_GRID' }));
+      this.bodyEl.appendChild(btn);
+
+      if (!canExpand) {
+        const hint = document.createElement('div');
+        hint.className = 'item-card';
+        if (this.lastState.level < EXPANSION_UNLOCK_LEVEL) {
+          hint.textContent = `Unlocks at Level ${EXPANSION_UNLOCK_LEVEL}`;
+        } else {
+          hint.textContent = 'Shop is at maximum size.';
+        }
+        hint.style.opacity = '0.7';
+        hint.style.fontStyle = 'italic';
+        this.bodyEl.appendChild(hint);
+      }
+      return;
     }
 
     this.bodyEl.appendChild(grid);

@@ -1,11 +1,13 @@
-import { SPEEDUP_JADE_COST, WATER_SPEED_MULTIPLIER } from '../../contracts/constants';
+import { MIX_GAME_ENABLED, SPEEDUP_JADE_COST, WATER_SPEED_MULTIPLIER } from '../../contracts/constants';
 import type { GameState, UIAction } from '../../contracts/types';
 import { formatDuration } from '../../core/id-gen';
 import { getCustomerDef } from '../../data/customers';
 import { getDecor } from '../../data/decor';
 import { getIngredient } from '../../data/ingredients';
 import { getPet } from '../../data/pets';
+import { getSurfaceDef } from '../../data/surfaces';
 import { getTea } from '../../data/teas';
+import { getSurfaceInventoryCount } from '../../systems/surfaces';
 import { svgJade, svgTeaCup } from '../icons';
 
 export class ToastsTooltipView {
@@ -65,10 +67,29 @@ export class ToastsTooltipView {
   }
 
   render(state: GameState): void {
-    const hintKey = state.pendingPlacement ? 'placement' : state.decorateMode ? 'decorate' : 'none';
+    const pp = state.pendingPlacement;
+    const hintKey = pp?.kind === 'paint_surface' && pp.surfaceSlot && pp.surfaceStyleId
+      ? `paint|${pp.surfaceSlot}|${pp.surfaceStyleId}|${getSurfaceInventoryCount(state, pp.surfaceSlot, pp.surfaceStyleId)}|${state.coins}|${state.jade}`
+      : pp
+        ? 'placement'
+        : state.decorateMode
+          ? 'decorate'
+          : 'none';
     if (hintKey !== this.lastHintKey) {
       this.lastHintKey = hintKey;
-      if (hintKey === 'placement') {
+      if (pp?.kind === 'paint_surface' && pp.surfaceSlot && pp.surfaceStyleId) {
+        const def = getSurfaceDef(pp.surfaceSlot, pp.surfaceStyleId);
+        const count = getSurfaceInventoryCount(state, pp.surfaceSlot, pp.surfaceStyleId);
+        const targetText = pp.surfaceSlot === 'floor' ? 'floor tile' : pp.surfaceSlot === 'wall' ? 'wall line' : 'edge strip';
+        const costText = count > 0 ? `×${count} in bag` : `${def?.cost ?? 0} ${def?.currency ?? 'coins'} each`;
+        this.hintBanner.classList.remove('hidden');
+        this.hintBanner.innerHTML = `<span>Tap any <strong>${targetText}</strong> to apply <strong>${def?.name ?? pp.surfaceStyleId}</strong> (${costText})</span>`;
+        const done = document.createElement('button');
+        done.className = 'ctx-btn good';
+        done.textContent = 'Done';
+        done.addEventListener('click', () => this.onAction({ type: 'CANCEL_PLACEMENT' }));
+        this.hintBanner.appendChild(done);
+      } else if (hintKey === 'placement') {
         this.hintBanner.classList.remove('hidden');
         this.hintBanner.innerHTML = '<span>Tap any highlighted green tile to place</span>';
         const cancel = document.createElement('button');
@@ -100,7 +121,7 @@ export class ToastsTooltipView {
         `;
         const ok = document.createElement('button');
         ok.className = 'ui-btn ui-btn-primary';
-        ok.textContent = 'Open Tea Shop';
+        ok.textContent = 'Open the Shop';
         ok.addEventListener('click', () => this.onAction({ type: 'DISMISS_OFFLINE' }));
         this.offlineBody.appendChild(ok);
       }
@@ -205,7 +226,7 @@ export class ToastsTooltipView {
             this.addBtn('Collect Cup', 'primary', () => this.onAction({ type: 'COLLECT_BREW', stationId: st.id }));
           } else {
             lbl.textContent = `${tea.name} · ${formatDuration(k.brewDurationSec - k.progressSec)}`;
-            if (!k.mixAttempted) this.addBtn('Stir!', 'honey', () => this.onAction({ type: 'TAP_MIX', stationId: st.id }));
+            if (MIX_GAME_ENABLED && !k.mixAttempted) this.addBtn('Stir!', 'honey', () => this.onAction({ type: 'TAP_MIX', stationId: st.id }));
             this.addBtn(`Finish ${SPEEDUP_JADE_COST} ${svgJade(13)}`, 'jade', () => this.onAction({ type: 'SPEEDUP_BREW', stationId: st.id }), state.jade < SPEEDUP_JADE_COST);
           }
         }

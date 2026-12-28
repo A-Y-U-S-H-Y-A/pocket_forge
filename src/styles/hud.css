@@ -1,8 +1,8 @@
 /* ---------- Corner-Anchored Storybook HUD (Pocket Potions style) ---------- */
 .hud-corner-left {
   position: fixed;
-  top: 10px;
-  left: 12px;
+  top: calc(10px + var(--sat, 0px));
+  left: calc(12px + var(--sal, 0px));
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -97,8 +97,8 @@
 /* Top-right wood/brass currency counters + utility buttons */
 .hud-corner-right {
   position: fixed;
-  top: 10px;
-  right: 12px;
+  top: calc(10px + var(--sat, 0px));
+  right: calc(12px + var(--sar, 0px));
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -136,8 +136,10 @@
 }
 
 .hud-wood-btn {
-  width: 36px;
-  height: 36px;
+  min-width: 44px;
+  min-height: 44px;
+  width: 44px;
+  height: 44px;
   border-radius: 10px;
   border: 2px solid var(--brass-mid);
   background: linear-gradient(180deg, #a66230 0%, #6b3714 55%, #4d250b 100%);
@@ -157,8 +159,8 @@
 /* Left-side Fairy Godmother Quest Medallion */
 .quest-medallion {
   position: fixed;
-  top: 106px;
-  left: 14px;
+  top: calc(106px + var(--sat, 0px));
+  left: calc(14px + var(--sal, 0px));
   width: 58px;
   height: 58px;
   border-radius: 50%;
@@ -201,7 +203,8 @@
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  padding: 8px 14px 10px;
+  max-width: calc(100vw - var(--sal, 0px) - var(--sar, 0px));
+  padding: 8px calc(14px + var(--sar, 0px)) calc(10px + var(--sab, 0px)) calc(14px + var(--sal, 0px));
   background: linear-gradient(180deg, #8b4e23 0%, #5c2e11 45%, #3d1d09 100%);
   border: 3px solid var(--brass-mid);
   border-bottom: none;
@@ -278,8 +281,9 @@
 /* ---------- Contextual Action Plaque ---------- */
 .context-bar {
   position: fixed;
-  bottom: 86px;
+  bottom: calc(86px + var(--sab, 0px));
   left: 50%;
+  max-width: calc(100vw - 16px - var(--sal, 0px) - var(--sar, 0px));
   transform: translateX(-50%);
   display: flex;
   flex-wrap: wrap;
@@ -302,6 +306,7 @@
 }
 .ctx-btn {
   position: relative;
+  min-height: 44px;
   border: 2px solid #3c1c08;
   border-radius: 9px;
   background: linear-gradient(180deg, #f7e4bc 0%, #d9b478 100%);
@@ -334,8 +339,9 @@
 
 .hint-banner {
   position: fixed;
-  top: 16px;
+  top: calc(16px + var(--sat, 0px));
   left: 50%;
+  max-width: calc(100vw - 16px - var(--sal, 0px) - var(--sar, 0px));
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -355,8 +361,9 @@
 
 .toast-stack {
   position: fixed;
-  top: 108px;
-  right: 14px;
+  top: calc(108px + var(--sat, 0px));
+  right: calc(14px + var(--sar, 0px));
+  max-width: min(320px, 72vw);
   display: flex;
   flex-direction: column;
   gap: 7px;
@@ -384,7 +391,23 @@
 @media (max-width: 640px) {
   .hud-xp-ribbon { width: 104px; }
   .hud-counter { min-width: 68px; font-size: 13px; padding: 3px 9px 3px 5px; }
-  .quest-medallion { top: 96px; width: 48px; height: 48px; }
+  .quest-medallion { top: calc(96px + var(--sat, 0px)); width: 48px; height: 48px; }
   .dock-btn { min-width: 52px; height: 52px; font-size: 10px; padding: 3px 4px; }
-  .bottom-bar { gap: 4px; padding: 6px 8px 8px; }
+  .bottom-bar { gap: 4px; padding: 6px calc(8px + var(--sar, 0px)) calc(8px + var(--sab, 0px)) calc(8px + var(--sal, 0px)); }
+}
+
+/* Short landscape phones (~360-430px tall): keep HUD + dock clear of the play area */
+@media (orientation: landscape) and (max-height: 500px) {
+  .hud-corner-left, .hud-corner-right { top: calc(6px + var(--sat, 0px)); gap: 4px; }
+  .level-star-wrap { width: 44px; height: 44px; }
+  .level-star-num { font-size: 17px; }
+  .hud-xp-ribbon { width: 118px; height: 22px; }
+  .hud-rep-plate { font-size: 12px; padding: 2px 9px 2px 6px; }
+  .hud-counter { min-width: 74px; font-size: 13px; padding: 3px 10px 3px 5px; }
+  .quest-medallion { top: calc(88px + var(--sat, 0px)); width: 48px; height: 48px; }
+  .bottom-bar { gap: 5px; padding: 5px calc(10px + var(--sar, 0px)) calc(5px + var(--sab, 0px)) calc(10px + var(--sal, 0px)); }
+  .dock-btn { min-width: 58px; height: 48px; font-size: 11px; }
+  .context-bar { bottom: calc(66px + var(--sab, 0px)); padding: 6px 10px; }
+  .toast-stack { top: calc(96px + var(--sat, 0px)); }
+  .hint-banner { top: calc(8px + var(--sat, 0px)); font-size: 12px; padding: 4px 10px; }
 }

@@ -1,0 +1,216 @@
+{
+  "floors": [
+    {
+      "id": "honey_oak",
+      "slot": "floor",
+      "name": "Honey Oak Parquet",
+      "cost": 3,
+      "currency": "coins",
+      "unlockLevel": 1,
+      "reputationBonus": 0,
+      "description": "Warm honey-oak wood tile with subtle grain.",
+      "fallbackLight": "#d8a56c",
+      "fallbackDark": "#be854d",
+      "textures": {
+        "tileA": "./textures/floors/honey_oak_a.svg",
+        "tileB": "./textures/floors/honey_oak_b.svg"
+      }
+    },
+    {
+      "id": "sage_check",
+      "slot": "floor",
+      "name": "Sage Conservatory",
+      "cost": 6,
+      "currency": "coins",
+      "unlockLevel": 1,
+      "reputationBonus": 3,
+      "description": "Cool botanical sage & cream glazed ceramic tile.",
+      "fallbackLight": "#e9e3cf",
+      "fallbackDark": "#94b094",
+      "textures": {
+        "tileA": "./textures/floors/sage_check_a.svg",
+        "tileB": "./textures/floors/sage_check_b.svg"
+      }
+    },
+    {
+      "id": "terracotta_tile",
+      "slot": "floor",
+      "name": "Sunbaked Terracotta",
+      "cost": 9,
+      "currency": "coins",
+      "unlockLevel": 2,
+      "reputationBonus": 5,
+      "description": "Hand-fired Mediterranean clay tile with warm speckles.",
+      "fallbackLight": "#e3a681",
+      "fallbackDark": "#c57a55",
+      "textures": {
+        "tileA": "./textures/floors/terracotta_a.svg",
+        "tileB": "./textures/floors/terracotta_b.svg"
+      }
+    },
+    {
+      "id": "slate_stone",
+      "slot": "floor",
+      "name": "Moonlit Slate",
+      "cost": 1,
+      "currency": "jade",
+      "unlockLevel": 3,
+      "reputationBonus": 8,
+      "description": "Carved slate flagstone with tiny golden moss veins.",
+      "fallbackLight": "#7a8594",
+      "fallbackDark": "#5c6675",
+      "textures": {
+        "tileA": "./textures/floors/slate_stone_a.svg",
+        "tileB": "./textures/floors/slate_stone_b.svg"
+      }
+    }
+  ],
+  "walls": [
+    {
+      "id": "rose_stripe",
+      "slot": "wall",
+      "name": "Rose Cottage Stripe",
+      "cost": 4,
+      "currency": "coins",
+      "unlockLevel": 1,
+      "reputationBonus": 0,
+      "description": "Cream & rose striped wallpaper line with mahogany trim.",
+      "fallbackLeft": "#f4dec3",
+      "fallbackRight": "#e3be9b",
+      "wainscotLeft": "#7c4520",
+      "wainscotRight": "#633417",
+      "railColor": "#b9783e",
+      "beamColor": "#4e2710",
+      "textures": {
+        "wallpaper": "./textures/walls/rose_stripe_paper.svg",
+        "wainscot": "./textures/walls/rose_stripe_wainscot.svg"
+      }
+    },
+    {
+      "id": "sage_floral",
+      "slot": "wall",
+      "name": "Sage Botanical",
+      "cost": 8,
+      "currency": "coins",
+      "unlockLevel": 1,
+      "reputationBonus": 4,
+      "description": "Soft misty sage wallpaper strip with tea leaves.",
+      "fallbackLeft": "#d9e3d2",
+      "fallbackRight": "#c4d1bb",
+      "wainscotLeft": "#946c44",
+      "wainscotRight": "#7c5734",
+      "railColor": "#c9a473",
+      "beamColor": "#593b21",
+      "textures": {
+        "wallpaper": "./textures/walls/sage_floral_paper.svg",
+        "wainscot": "./textures/walls/sage_floral_wainscot.svg"
+      }
+    },
+    {
+      "id": "cream_plaster",
+      "slot": "wall",
+      "name": "Sunlit Plaster",
+      "cost": 10,
+      "currency": "coins",
+      "unlockLevel": 2,
+      "reputationBonus": 5,
+      "description": "Warm lime plaster wall strip with honeyed walnut trim.",
+      "fallbackLeft": "#f7ead5",
+      "fallbackRight": "#e8d5b8",
+      "wainscotLeft": "#6e4e35",
+      "wainscotRight": "#583d28",
+      "railColor": "#c49d72",
+      "beamColor": "#452d1a",
+      "textures": {
+        "wallpaper": "./textures/walls/cream_plaster_paper.svg",
+        "wainscot": "./textures/walls/cream_plaster_wainscot.svg"
+      }
+    },
+    {
+      "id": "midnight_star",
+      "slot": "wall",
+      "name": "Starlit Indigo",
+      "cost": 1,
+      "currency": "jade",
+      "unlockLevel": 3,
+      "reputationBonus": 9,
+      "description": "Velvety twilight indigo wall strip with golden stars.",
+      "fallbackLeft": "#3d4666",
+      "fallbackRight": "#2f3652",
+      "wainscotLeft": "#3d2c28",
+      "wainscotRight": "#2d201d",
+      "railColor": "#c9a34e",
+      "beamColor": "#261b18",
+      "textures": {
+        "wallpaper": "./textures/walls/midnight_star_paper.svg",
+        "wainscot": "./textures/walls/midnight_star_wainscot.svg"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "mahogany_trim",
+      "slot": "edge",
+      "name": "Mahogany Slab",
+      "cost": 3,
+      "currency": "coins",
+      "unlockLevel": 1,
+      "reputationBonus": 0,
+      "description": "Carved dark mahogany edge molding strip.",
+      "fallbackLeft": "#7b431e",
+      "fallbackRight": "#5c2f13",
+      "strokeColor": "#3d1e0b",
+      "textures": {
+        "trim": "./textures/edges/mahogany_trim.svg"
+      }
+    },
+    {
+      "id": "pale_oak",
+      "slot": "edge",
+      "name": "Pale Oak Trim",
+      "cost": 5,
+      "currency": "coins",
+      "unlockLevel": 1,
+      "reputationBonus": 2,
+      "description": "Bright sanded oak edge plank segment.",
+      "fallbackLeft": "#c2925e",
+      "fallbackRight": "#9e7244",
+      "strokeColor": "#634222",
+      "textures": {
+        "trim": "./textures/edges/pale_oak.svg"
+      }
+    },
+    {
+      "id": "stone_plinth",
+      "slot": "edge",
+      "name": "Cut Limestone",
+      "cost": 7,
+      "currency": "coins",
+      "unlockLevel": 2,
+      "reputationBonus": 4,
+      "description": "Sturdy chiseled limestone edge block.",
+      "fallbackLeft": "#a8a399",
+      "fallbackRight": "#8a857b",
+      "strokeColor": "#4f4b44",
+      "textures": {
+        "trim": "./textures/edges/stone_plinth.svg"
+      }
+    },
+    {
+      "id": "jade_inlay",
+      "slot": "edge",
+      "name": "Jade Brass Inlay",
+      "cost": 1,
+      "currency": "jade",
+      "unlockLevel": 3,
+      "reputationBonus": 6,
+      "description": "Polished dark teak inlaid with jade & brass.",
+      "fallbackLeft": "#2c5e54",
+      "fallbackRight": "#1f453d",
+      "strokeColor": "#172f2a",
+      "textures": {
+        "trim": "./textures/edges/jade_inlay.svg"
+      }
+    }
+  ]
+}

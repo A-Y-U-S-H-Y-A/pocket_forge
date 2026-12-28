@@ -2,6 +2,7 @@ import type { CameraState, GameState } from '../../contracts/types';
 import type { EventBus } from '../../core/event-bus';
 import { getDecor } from '../../data/decor';
 import { hitTestScene } from '../../render/hit-test';
+import { hitTestSurfaceTarget } from '../../render/room/hit';
 import { isInBounds, screenToGrid } from '../../core/iso-math';
 import { collectBrew, tapMix } from '../../systems/brewing';
 import { stockDisplayTable } from '../../systems/displays';
@@ -14,12 +15,16 @@ import {
 } from '../../systems/economy';
 import { petMascot } from '../../systems/pets';
 import { harvestPlanter } from '../../systems/planters';
+import { paintSurfaceAt } from '../../systems/surfaces';
 import { cleanTrash } from '../../systems/trash';
 import type { GameRenderer } from '../renderer-orchestrator';
 
 export function checkPlacementValid(state: GameState, gx: number, gy: number): boolean | null {
   const p = state.pendingPlacement;
   if (!p) return null;
+  if (p.kind === 'paint_surface') {
+    return p.surfaceSlot === 'floor' ? true : null;
+  }
   if (p.kind === 'buy_station') return canPlaceAt(state, gx, gy);
   if (p.kind === 'buy_decor' && p.decorId) {
     return canPlaceAt(state, gx, gy, undefined, getDecor(p.decorId).walkable);
@@ -49,11 +54,32 @@ export function handleSceneClick(
 
   const size = renderer.getSize();
 
-  // 2. Placement / Move mode — ALWAYS use exact floor tile under pointer so it matches the green/red highlight!
+  // 2. Placement / Move / Surface Paint mode
   if (state.pendingPlacement) {
-    const g = screenToGrid(sx, sy, size.width, size.height, camera);
-    if (!isInBounds(g.gx, g.gy)) return;
     const p = state.pendingPlacement;
+    if (p.kind === 'paint_surface' && p.surfaceSlot && p.surfaceStyleId) {
+      const target = hitTestSurfaceTarget(
+        p.surfaceSlot,
+        sx,
+        sy,
+        size.width,
+        size.height,
+        camera,
+        state.gridW,
+        state.gridH,
+      );
+      if (target) {
+        if (paintSurfaceAt(state, p.surfaceSlot, target.key, p.surfaceStyleId, bus)) {
+          recomputeReputation(state);
+          bus.emit({ type: 'state_changed' });
+          bus.emit({ type: 'toast', text: 'Surface painted!', tone: 'good' });
+        }
+      }
+      return;
+    }
+
+    const g = screenToGrid(sx, sy, size.width, size.height, camera);
+    if (!isInBounds(g.gx, g.gy, state.gridW, state.gridH)) return;
     let ok = false;
     if (p.kind === 'buy_station' && p.stationType) {
       ok = placeBoughtStation(state, p.stationType, g.gx, g.gy, bus);

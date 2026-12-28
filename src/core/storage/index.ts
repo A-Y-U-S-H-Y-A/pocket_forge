@@ -1,5 +1,6 @@
-import { SAVE_SCHEMA_VERSION, SAVE_STORAGE_KEY } from '../../contracts/constants';
+import { SAVE_SCHEMA_VERSION, SAVE_STORAGE_KEY, GRID_W, GRID_H } from '../../contracts/constants';
 import type { GameState } from '../../contracts/types';
+import { createEmptySurfaceInventories } from '../../systems/surfaces';
 
 export function saveGameState(state: GameState, nowMs = Date.now()): boolean {
   try {
@@ -29,8 +30,19 @@ export function loadGameState(): GameState | null {
     if (!parsed || typeof parsed !== 'object') return null;
     if (parsed.version !== SAVE_SCHEMA_VERSION) return null;
     if (typeof parsed.coins !== 'number' || !Array.isArray(parsed.stations)) return null;
+    const loaded = parsed as GameState;
+    const emptyInv = createEmptySurfaceInventories();
     return {
-      ...(parsed as GameState),
+      ...loaded,
+      floorTiles: loaded.floorTiles && typeof loaded.floorTiles === 'object' ? loaded.floorTiles : {},
+      wallSegments: loaded.wallSegments && typeof loaded.wallSegments === 'object' ? loaded.wallSegments : {},
+      edgeSegments: loaded.edgeSegments && typeof loaded.edgeSegments === 'object' ? loaded.edgeSegments : {},
+      gridW: typeof loaded.gridW === 'number' ? loaded.gridW : GRID_W,
+      gridH: typeof loaded.gridH === 'number' ? loaded.gridH : GRID_H,
+      nextTrashTimer: typeof loaded.nextTrashTimer === 'number' ? loaded.nextTrashTimer : 5,
+      floorInventory: { ...emptyInv.floorInventory, ...(loaded.floorInventory ?? {}) },
+      wallInventory: { ...emptyInv.wallInventory, ...(loaded.wallInventory ?? {}) },
+      edgeInventory: { ...emptyInv.edgeInventory, ...(loaded.edgeInventory ?? {}) },
       selected: { kind: 'none', id: null },
       activeModal: 'none',
       decorateMode: false,

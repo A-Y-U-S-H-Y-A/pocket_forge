@@ -1,7 +1,10 @@
+import type { RoomSurfaceSlot } from '../../contracts/ids';
 import type { GameState, UIAction } from '../../contracts/types';
 import { INGREDIENT_LIST } from '../../data/ingredients';
 import { getQuestByIndex } from '../../data/quests';
+import { getSurfaceList, getSurfacePreviewUrl } from '../../data/surfaces';
 import { getTea } from '../../data/teas';
+import { getSurfaceInventoryCount } from '../../systems/surfaces';
 import { svgClose, svgCoin, svgGrandmaPortrait, svgHerb, svgJade, svgStar, svgTeaCup } from '../icons';
 
 export class InventoryQuestsModalView {
@@ -46,7 +49,7 @@ export class InventoryQuestsModalView {
     }
     this.backdrop.classList.remove('hidden');
 
-    const key = `${mode}|${state.level}|${state.teaInventory.length}|${state.customers.length}|${state.selected.id}|${state.quest.currentIndex}|${state.quest.progress}|${JSON.stringify(state.herbs)}`;
+    const key = `${mode}|${state.level}|${state.teaInventory.length}|${state.customers.length}|${state.selected.id}|${state.quest.currentIndex}|${state.quest.progress}|${JSON.stringify(state.floorInventory)}|${JSON.stringify(state.wallInventory)}|${JSON.stringify(state.edgeInventory)}|${JSON.stringify(state.herbs)}`;
     if (key === this.lastKey) return;
     this.lastKey = key;
 
@@ -119,6 +122,53 @@ export class InventoryQuestsModalView {
         herbGrid.appendChild(c);
       }
       this.bodyEl.appendChild(herbGrid);
+
+      const surfaceLabel = document.createElement('div');
+      surfaceLabel.className = 'section-label';
+      surfaceLabel.textContent = 'Room Surfaces (In Inventory)';
+      this.bodyEl.appendChild(surfaceLabel);
+
+      const slots: Array<{ slot: RoomSurfaceSlot; label: string }> = [
+        { slot: 'floor', label: 'Floor Tile' },
+        { slot: 'wall', label: 'Wall Line' },
+        { slot: 'edge', label: 'Floor Edge' },
+      ];
+      const surfaceGrid = document.createElement('div');
+      surfaceGrid.className = 'card-grid';
+      let anySurface = false;
+      for (const sInfo of slots) {
+        for (const def of getSurfaceList(sInfo.slot)) {
+          const count = getSurfaceInventoryCount(state, sInfo.slot, def.id);
+          if (count <= 0) continue;
+          anySurface = true;
+          const previewUrl = getSurfacePreviewUrl(def);
+          const card = document.createElement('div');
+          card.className = 'item-card';
+          card.innerHTML = `
+            <div class="item-head">
+              <div class="item-swatch surface-swatch" style="background-image:url('${previewUrl}')"></div>
+              <div>
+                <div class="item-title">${def.name}</div>
+                <div class="item-meta">${sInfo.label} · Stock: ×${count}</div>
+              </div>
+            </div>
+          `;
+          const btn = document.createElement('button');
+          btn.className = 'ui-btn ui-btn-primary';
+          btn.textContent = 'Paint';
+          btn.addEventListener('click', () => this.onAction({ type: 'START_PAINT_SURFACE', slot: sInfo.slot, styleId: def.id }));
+          card.appendChild(btn);
+          surfaceGrid.appendChild(card);
+        }
+      }
+      if (!anySurface) {
+        const empty = document.createElement('div');
+        empty.className = 'item-desc';
+        empty.textContent = 'No spare tiles or wall lines yet — replaced pieces automatically return here!';
+        this.bodyEl.appendChild(empty);
+      } else {
+        this.bodyEl.appendChild(surfaceGrid);
+      }
     } else {
       this.titleEl.textContent = 'Grandma Willow';
       const q = state.quest.completedAll ? null : getQuestByIndex(state.quest.currentIndex);

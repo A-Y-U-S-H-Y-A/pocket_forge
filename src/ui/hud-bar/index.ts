@@ -1,10 +1,12 @@
 import type { GameState, UIAction } from '../../contracts/types';
+import { isFullscreen, toggleFullscreenLandscape } from '../../core/display';
 import { formatCoins } from '../../core/id-gen';
 import { getXpProgress } from '../../data/levels';
 import { getQuestByIndex } from '../../data/quests';
 import {
   svgCoin,
   svgDockIcon,
+  svgFullscreen,
   svgGrandmaPortrait,
   svgJade,
   svgLevelEmblem,
@@ -26,6 +28,8 @@ export class HudBarView {
   private jadeVal: HTMLSpanElement;
   private muteBtn: HTMLButtonElement;
   private decorateBtn: HTMLButtonElement;
+  private fullscreenBtn: HTMLButtonElement;
+  private onFullscreenChange = (): void => this.syncFullscreenBtn();
   private lastLevel = -1;
   private lastMuted: boolean | null = null;
 
@@ -108,7 +112,17 @@ export class HudBarView {
     this.decorateBtn.title = 'Decorate Mode';
     this.decorateBtn.addEventListener('click', () => onAction({ type: 'TOGGLE_DECORATE' }));
 
-    utilsRow.append(this.muteBtn, saveBtn, this.decorateBtn);
+    this.fullscreenBtn = document.createElement('button');
+    this.fullscreenBtn.className = 'hud-wood-btn';
+    this.fullscreenBtn.title = 'Fullscreen & Landscape';
+    this.fullscreenBtn.setAttribute('aria-label', 'Toggle fullscreen landscape');
+    this.fullscreenBtn.addEventListener('click', () => {
+      void toggleFullscreenLandscape().then(() => this.syncFullscreenBtn());
+    });
+    this.syncFullscreenBtn();
+    document.addEventListener('fullscreenchange', this.onFullscreenChange);
+
+    utilsRow.append(this.muteBtn, saveBtn, this.decorateBtn, this.fullscreenBtn);
     this.rightEl.append(currencyRow, utilsRow);
 
     root.append(this.leftEl, this.medallionBtn, this.rightEl);
@@ -137,7 +151,15 @@ export class HudBarView {
     this.medallionBtn.classList.toggle('hidden', state.quest.completedAll);
   }
 
+  private syncFullscreenBtn(): void {
+    const fs = isFullscreen();
+    this.fullscreenBtn.innerHTML = svgFullscreen(fs, 21);
+    this.fullscreenBtn.classList.toggle('is-active', fs);
+    this.fullscreenBtn.title = fs ? 'Exit Fullscreen' : 'Fullscreen & Landscape';
+  }
+
   destroy(): void {
+    document.removeEventListener('fullscreenchange', this.onFullscreenChange);
     this.leftEl.remove();
     this.medallionBtn.remove();
     this.rightEl.remove();

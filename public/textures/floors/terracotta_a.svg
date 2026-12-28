@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect width="256" height="256" fill="#e3a681"/>
+  <linearGradient id="tg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#ffe9d6" stop-opacity="0.25"/>
+    <stop offset="100%" stop-color="#4d1f0d" stop-opacity="0.16"/>
+  </linearGradient>
+  <rect width="256" height="256" fill="url(#tg)"/>
+  <g opacity="0.32">
+    <circle cx="48" cy="64" r="6" fill="#c57a55"/>
+    <circle cx="192" cy="52" r="5" fill="#f6d6be"/>
+    <circle cx="140" cy="118" r="7" fill="#c57a55"/>
+    <circle cx="72" cy="186" r="5" fill="#f6d6be"/>
+    <circle cx="206" cy="204" r="6" fill="#c57a55"/>
+    <circle cx="122" cy="212" r="4" fill="#f6d6be"/>
+    <circle cx="164" cy="166" r="4" fill="#c57a55"/>
+    <circle cx="44" cy="138" r="4" fill="#f6d6be"/>
+  </g>
+  <rect x="18" y="18" width="220" height="220" rx="10" fill="none" stroke="#ffe9d6" stroke-width="2" opacity="0.25"/>
+  <rect width="256" height="256" fill="none" stroke="#8d583a" stroke-width="10" opacity="0.72"/>
+</svg>

@@ -4,7 +4,7 @@ const canvas = document.getElementById('game-canvas') as HTMLCanvasElement | nul
 const uiRoot = document.getElementById('ui-root') as HTMLElement | null;
 
 if (!canvas || !uiRoot) {
-  throw new Error('Pocket Tea Shop: missing #game-canvas or #ui-root element.');
+  throw new Error('Willow & Whisk (PocketForge): missing #game-canvas or #ui-root element.');
 }
 
 const app = new GameApp(canvas, uiRoot);

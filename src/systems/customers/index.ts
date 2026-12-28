@@ -4,7 +4,6 @@ import {
   CUSTOMER_SPAWN_MIN_SEC,
   DOOR_GRID_X,
   DOOR_GRID_Y,
-  GRID_H,
   MAX_CUSTOMERS_BASE,
   MAX_CUSTOMERS_CAP,
 } from '../../contracts/constants';
@@ -188,7 +187,7 @@ export function updateCustomers(
         if (table) {
           c.reservedStationId = table.id;
           c.targetGx = table.gx;
-          c.targetGy = Math.min(GRID_H - 1, table.gy + 0.9);
+          c.targetGy = Math.min(state.gridH - 1, table.gy + 0.9);
           c.phase = 'waiting_order';
         } else {
           const spot = pickWalkableTarget(state, 1.5, 5.8, 3.0, 6.2);

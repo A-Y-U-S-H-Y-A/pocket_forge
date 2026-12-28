@@ -4,8 +4,11 @@ import {
   SAVE_SCHEMA_VERSION,
   STARTING_COINS,
   STARTING_JADE,
+  GRID_W,
+  GRID_H,
 } from '../../contracts/constants';
 import type { GameState, StationEntity, TeaCupItem } from '../../contracts/types';
+import { createEmptySurfaceInventories } from '../../systems/surfaces';
 
 export function createInitialState(nowMs = Date.now()): GameState {
   // Deep clone JSON snapshot so callers never share mutable references
@@ -46,11 +49,18 @@ export function createInitialState(nowMs = Date.now()): GameState {
       },
     },
     nextCustomerTimer: starter.nextCustomerTimer,
+    nextTrashTimer: 5,
     nextIdCounter: starter.nextIdCounter,
     selected: { kind: 'none', id: null },
     activeModal: 'none',
     decorateMode: false,
     pendingPlacement: null,
+    gridW: GRID_W,
+    gridH: GRID_H,
     offlineSummary: null,
+    floorTiles: {},
+    wallSegments: {},
+    edgeSegments: {},
+    ...createEmptySurfaceInventories(),
   };
 }

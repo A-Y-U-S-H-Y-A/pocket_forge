@@ -3,6 +3,7 @@ import type {
   IngredientId,
   PetId,
   QuestGoalType,
+  RoomSurfaceSlot,
   SfxId,
   StationBuyId,
   TeaId,
@@ -72,8 +73,11 @@ export type UIAction =
   | { type: 'BUY_STATION'; stationType: StationBuyId }
   | { type: 'BUY_DECOR'; decorId: DecorId }
   | { type: 'BUY_PET'; petId: PetId }
+  | { type: 'BUY_SURFACE_UNIT'; slot: RoomSurfaceSlot; styleId: string; count: number }
+  | { type: 'START_PAINT_SURFACE'; slot: RoomSurfaceSlot; styleId: string }
   | { type: 'START_MOVE_STATION'; stationId: string }
   | { type: 'SELL_STATION'; stationId: string }
+  | { type: 'EXPAND_GRID' }
   | { type: 'CLAIM_QUEST' }
   | { type: 'DISMISS_OFFLINE' }
   | { type: 'QUICK_SELECT_ENTITY'; kind: 'planter' | 'kettle' | 'display_table' };

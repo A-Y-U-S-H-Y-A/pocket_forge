@@ -2,11 +2,15 @@ import type {
   CurrencyType,
   CustomerTypeId,
   DecorId,
+  EdgeStyleId,
+  FloorStyleId,
   IngredientId,
   PetId,
   QuestGoalType,
+  RoomSurfaceSlot,
   TeaEffectId,
   TeaId,
+  WallStyleId,
 } from '../ids';
 
 export interface IngredientDef {
@@ -108,3 +112,61 @@ export interface LevelDef {
   rewardJade: number;
   unlockSummary: string;
 }
+
+export interface FloorStyleDef {
+  id: FloorStyleId;
+  slot: 'floor';
+  name: string;
+  cost: number;
+  currency: CurrencyType;
+  unlockLevel: number;
+  reputationBonus: number;
+  description: string;
+  fallbackLight: string;
+  fallbackDark: string;
+  textures: {
+    tileA: string;
+    tileB: string;
+  };
+}
+
+export interface WallStyleDef {
+  id: WallStyleId;
+  slot: 'wall';
+  name: string;
+  cost: number;
+  currency: CurrencyType;
+  unlockLevel: number;
+  reputationBonus: number;
+  description: string;
+  fallbackLeft: string;
+  fallbackRight: string;
+  wainscotLeft: string;
+  wainscotRight: string;
+  railColor: string;
+  beamColor: string;
+  textures: {
+    wallpaper: string;
+    wainscot: string;
+  };
+}
+
+export interface EdgeStyleDef {
+  id: EdgeStyleId;
+  slot: 'edge';
+  name: string;
+  cost: number;
+  currency: CurrencyType;
+  unlockLevel: number;
+  reputationBonus: number;
+  description: string;
+  fallbackLeft: string;
+  fallbackRight: string;
+  strokeColor: string;
+  textures: {
+    trim: string;
+  };
+}
+
+export type SurfaceStyleDef = FloorStyleDef | WallStyleDef | EdgeStyleDef;
+export type SurfaceSlotMap = Record<RoomSurfaceSlot, SurfaceStyleDef[]>;

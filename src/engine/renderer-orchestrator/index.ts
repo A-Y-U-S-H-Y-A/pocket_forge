@@ -1,4 +1,4 @@
-import type { CameraState, GameState, GridPos, ParticleKind } from '../../contracts/types';
+import type { CameraState, GameState, GridPos, ParticleKind, SurfaceTarget } from '../../contracts/types';
 import { MIX_GAME_ENABLED } from '../../contracts/constants';
 import { depthKey, gridToScreen } from '../../core/iso-math';
 import { getDecor } from '../../data/decor';
@@ -26,8 +26,9 @@ export class GameRenderer {
 
   resize(): { width: number; height: number } {
     const rect = this.canvas.getBoundingClientRect();
-    const w = Math.max(320, rect.width || window.innerWidth);
-    const h = Math.max(240, rect.height || window.innerHeight);
+    const parent = this.canvas.parentElement?.getBoundingClientRect();
+    const w = Math.max(320, rect.width || parent?.width || window.innerWidth);
+    const h = Math.max(240, rect.height || parent?.height || window.innerHeight);
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.canvas.width = Math.round(w * this.dpr);
     this.canvas.height = Math.round(h * this.dpr);
@@ -70,6 +71,7 @@ export class GameRenderer {
     dtSec: number,
     hoverTile: GridPos | null,
     placementValid: boolean | null,
+    hoverSurface: SurfaceTarget | null = null,
   ): void {
     const ctx = this.ctx;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -84,6 +86,14 @@ export class GameRenderer {
       hoverTile,
       placementValid,
       state.decorateMode || state.pendingPlacement !== null,
+      {
+        floorTiles: state.floorTiles,
+        wallSegments: state.wallSegments,
+        edgeSegments: state.edgeSegments,
+      },
+      state.gridW,
+      state.gridH,
+      hoverSurface,
     );
 
     const drawables: Array<{ key: number; draw: () => void }> = [];

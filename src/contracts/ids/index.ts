@@ -122,5 +122,31 @@ export type UIModalId =
   | 'quests'
   | 'offline';
 
-export type ShopItemKind = 'station' | 'decor' | 'pet';
+export type ShopItemKind = 'station' | 'decor' | 'pet' | 'surface';
 export type StationBuyId = 'planter' | 'kettle' | 'display_table';
+
+export const FLOOR_STYLE_IDS = [
+  'honey_oak',
+  'sage_check',
+  'slate_stone',
+  'terracotta_tile',
+] as const;
+export type FloorStyleId = (typeof FLOOR_STYLE_IDS)[number];
+
+export const WALL_STYLE_IDS = [
+  'rose_stripe',
+  'sage_floral',
+  'cream_plaster',
+  'midnight_star',
+] as const;
+export type WallStyleId = (typeof WALL_STYLE_IDS)[number];
+
+export const EDGE_STYLE_IDS = [
+  'mahogany_trim',
+  'stone_plinth',
+  'pale_oak',
+  'jade_inlay',
+] as const;
+export type EdgeStyleId = (typeof EDGE_STYLE_IDS)[number];
+
+export type RoomSurfaceSlot = 'floor' | 'wall' | 'edge';

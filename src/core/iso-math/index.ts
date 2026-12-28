@@ -45,8 +45,8 @@ export function screenToGrid(
   };
 }
 
-export function isInBounds(gx: number, gy: number): boolean {
-  return Number.isInteger(gx) && Number.isInteger(gy) && gx >= 0 && gx < GRID_W && gy >= 0 && gy < GRID_H;
+export function isInBounds(gx: number, gy: number, w = GRID_W, h = GRID_H): boolean {
+  return Number.isInteger(gx) && Number.isInteger(gy) && gx >= 0 && gx < w && gy >= 0 && gy < h;
 }
 
 export function getTileDiamond(cx: number, cy: number, zoom = 1): [ScreenPos, ScreenPos, ScreenPos, ScreenPos] {

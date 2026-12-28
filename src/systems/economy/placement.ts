@@ -1,6 +1,16 @@
 import {
   DOOR_GRID_X,
   DOOR_GRID_Y,
+  EXPANSION_BASE_COST_COINS,
+  EXPANSION_BASE_COST_JADE,
+  EXPANSION_COST_MULTIPLIER,
+  EXPANSION_HEIGHT_INCREMENT,
+  EXPANSION_MAX_HEIGHT,
+  EXPANSION_MAX_WIDTH,
+  EXPANSION_UNLOCK_LEVEL,
+  EXPANSION_WIDTH_INCREMENT,
+  GRID_H,
+  GRID_W,
   MAX_DISPLAY_SLOTS,
   SELL_REFUND_RATIO,
   STATION_PRICES,
@@ -30,7 +40,7 @@ export function canPlaceAt(
   ignoreStationId?: string,
   allowWalkableDecor = false,
 ): boolean {
-  if (!isInBounds(gx, gy)) return false;
+  if (!isInBounds(gx, gy, state.gridW, state.gridH)) return false;
   if (!allowWalkableDecor && gx === DOOR_GRID_X && (gy === DOOR_GRID_Y || gy === DOOR_GRID_Y - 1)) {
     return false;
   }
@@ -170,6 +180,39 @@ export function sellStation(state: GameState, stationId: string, bus: EventBus):
   }
   recomputeReputation(state);
   bus.emit({ type: 'sfx', sfx: 'coin' });
+  bus.emit({ type: 'state_changed' });
+  return true;
+}
+
+export function expansionCost(state: GameState): { coins: number; jade: number } {
+  const expansions = Math.floor((state.gridW - GRID_W) / EXPANSION_WIDTH_INCREMENT);
+  const coins = Math.floor(EXPANSION_BASE_COST_COINS * Math.pow(EXPANSION_COST_MULTIPLIER, expansions));
+  const jade = Math.floor(EXPANSION_BASE_COST_JADE * Math.pow(EXPANSION_COST_MULTIPLIER, expansions));
+  return { coins, jade };
+}
+
+export function canExpandGrid(state: GameState): boolean {
+  if (state.level < EXPANSION_UNLOCK_LEVEL) return false;
+  if (state.gridW >= EXPANSION_MAX_WIDTH || state.gridH >= EXPANSION_MAX_HEIGHT) return false;
+  const cost = expansionCost(state);
+  return state.coins >= cost.coins && state.jade >= cost.jade;
+}
+
+export function expandGrid(state: GameState, bus: EventBus): boolean {
+  if (!canExpandGrid(state)) return false;
+  const cost = expansionCost(state);
+  if (!spendCoins(state, cost.coins)) return false;
+  if (!spendJade(state, cost.jade)) {
+    // Refund coins if jade fails
+    state.coins += cost.coins;
+    return false;
+  }
+  state.gridW = Math.min(EXPANSION_MAX_WIDTH, state.gridW + EXPANSION_WIDTH_INCREMENT);
+  state.gridH = Math.min(EXPANSION_MAX_HEIGHT, state.gridH + EXPANSION_HEIGHT_INCREMENT);
+  recomputeReputation(state);
+  bus.emit({ type: 'sfx', sfx: 'buy' });
+  bus.emit({ type: 'toast', text: `Shop expanded to ${state.gridW}x${state.gridH}!`, tone: 'good' });
+  bus.emit({ type: 'burst', gx: DOOR_GRID_X, gy: DOOR_GRID_Y, kind: 'sparkle', color: '#ffe68a', count: 12 });
   bus.emit({ type: 'state_changed' });
   return true;
 }

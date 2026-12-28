@@ -44,12 +44,23 @@ export const MIX_PERFECT_MULTIPLIER = gameConfig.mixing.perfectMultiplier;
 export const CUSTOMER_DEMANDS_ENABLED = gameConfig.customers.demandsEnabled;
 export const MIX_GAME_ENABLED = gameConfig.mixing.enabled;
 
+// Expansion tuning
+export const EXPANSION_BASE_COST_COINS = gameConfig.expansion.baseCostCoins;
+export const EXPANSION_BASE_COST_JADE = gameConfig.expansion.baseCostJade;
+export const EXPANSION_COST_MULTIPLIER = gameConfig.expansion.costMultiplier;
+export const EXPANSION_WIDTH_INCREMENT = gameConfig.expansion.widthIncrement;
+export const EXPANSION_HEIGHT_INCREMENT = gameConfig.expansion.heightIncrement;
+export const EXPANSION_MAX_WIDTH = gameConfig.expansion.maxWidth;
+export const EXPANSION_MAX_HEIGHT = gameConfig.expansion.maxHeight;
+export const EXPANSION_UNLOCK_LEVEL = gameConfig.expansion.unlockLevel;
+
 // Economy tuning
 export const BASE_REPUTATION = gameConfig.economy.baseReputation;
 export const REPUTATION_PER_LEVEL = gameConfig.economy.reputationPerLevel;
 export const CUSTOMER_SPAWN_MIN_SEC = gameConfig.economy.customerSpawnMinSec;
 export const CUSTOMER_SPAWN_MAX_SEC = gameConfig.economy.customerSpawnMaxSec;
 export const TRASH_SPAWN_CHANCE = gameConfig.economy.trashSpawnChance;
+export const TRASH_SPAWN_INTERVAL_SEC = gameConfig.economy.trashSpawnIntervalSec;
 export const TRASH_CLEAN_COINS = gameConfig.economy.trashCleanCoins;
 export const TRASH_CLEAN_XP = gameConfig.economy.trashCleanXp;
 

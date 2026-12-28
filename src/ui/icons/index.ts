@@ -88,6 +88,16 @@ export function svgSave(size = 18): string {
   </svg>`;
 }
 
+export function svgFullscreen(minimise = false, size = 19): string {
+  const c = minimise
+    ? '<path d="M9 3v5H4M15 3v5h5M9 21v-5H4M15 21v-5h5" fill="none" stroke="#fff4d6" stroke-width="2.2" stroke-linecap="round"/>'
+    : '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="#fff4d6" stroke-width="2.2" stroke-linecap="round"/>';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="2.5" y="2.5" width="19" height="19" rx="4" fill="none" stroke="#47240a" stroke-width="1.6" opacity="0.65"/>
+    ${c}
+  </svg>`;
+}
+
 export function svgClose(size = 16): string {
   return `<svg width="${size}" height="${size}" viewBox="0 0 20 20" aria-hidden="true">
     <path d="M5 5l10 10M15 5L5 15" stroke="#fff7e6" stroke-width="3" stroke-linecap="round"/>

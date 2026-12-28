@@ -10,6 +10,14 @@ import type { EventBus } from '../../core/event-bus';
 import { getDecor } from '../../data/decor';
 import { getLevelDef, getLevelForXp } from '../../data/levels';
 import { getPet } from '../../data/pets';
+import {
+  DEFAULT_EDGE_STYLE,
+  DEFAULT_FLOOR_STYLE,
+  DEFAULT_WALL_STYLE,
+  getEdgeStyle,
+  getFloorStyle,
+  getWallStyle,
+} from '../../data/surfaces';
 
 export function addCoins(state: GameState, amount: number): void {
   state.coins += Math.max(0, Math.round(amount));
@@ -43,6 +51,25 @@ export function recomputeReputation(state: GameState): number {
   for (const p of state.pets) {
     rep += getPet(p.petId).reputationBonus;
   }
+  // Each unique surface style placed anywhere in the room grants its flair bonus once
+  const usedFloors = new Set<string>([DEFAULT_FLOOR_STYLE]);
+  for (let gy = 0; gy < state.gridH; gy += 1) {
+    for (let gx = 0; gx < state.gridW; gx += 1) {
+      usedFloors.add(state.floorTiles[`${gx},${gy}`] ?? DEFAULT_FLOOR_STYLE);
+    }
+  }
+  for (const id of usedFloors) rep += getFloorStyle(id as Parameters<typeof getFloorStyle>[0]).reputationBonus;
+
+  const usedWalls = new Set<string>([DEFAULT_WALL_STYLE]);
+  for (let i = 0; i < state.gridH; i += 1) usedWalls.add(state.wallSegments[`L:${i}`] ?? DEFAULT_WALL_STYLE);
+  for (let i = 0; i < state.gridW; i += 1) usedWalls.add(state.wallSegments[`R:${i}`] ?? DEFAULT_WALL_STYLE);
+  for (const id of usedWalls) rep += getWallStyle(id as Parameters<typeof getWallStyle>[0]).reputationBonus;
+
+  const usedEdges = new Set<string>([DEFAULT_EDGE_STYLE]);
+  for (let i = 0; i < state.gridW; i += 1) usedEdges.add(state.edgeSegments[`L:${i}`] ?? DEFAULT_EDGE_STYLE);
+  for (let i = 0; i < state.gridH; i += 1) usedEdges.add(state.edgeSegments[`R:${i}`] ?? DEFAULT_EDGE_STYLE);
+  for (const id of usedEdges) rep += getEdgeStyle(id as Parameters<typeof getEdgeStyle>[0]).reputationBonus;
+
   if (state.trash.length > TRASH_PENALTY_THRESHOLD) {
     rep -= (state.trash.length - TRASH_PENALTY_THRESHOLD) * TRASH_REP_PENALTY_EACH;
   }

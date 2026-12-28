@@ -3,12 +3,15 @@ import type {
   CustomerPhase,
   CustomerTypeId,
   DecorId,
+  EdgeStyleId,
+  FloorStyleId,
   IngredientId,
   PetId,
   StationType,
   TeaEffectId,
   TeaId,
   UIModalId,
+  WallStyleId,
 } from '../ids';
 import type { OfflineSummary, PendingPlacement, SelectionState } from './common';
 
@@ -133,10 +136,19 @@ export interface GameState {
   trash: TrashEntity[];
   quest: QuestProgressState;
   nextCustomerTimer: number;
+  nextTrashTimer: number;
   nextIdCounter: number;
   selected: SelectionState;
   activeModal: UIModalId;
   decorateMode: boolean;
   pendingPlacement: PendingPlacement | null;
+  gridW: number;
+  gridH: number;
   offlineSummary: OfflineSummary | null;
+  floorTiles: Record<string, FloorStyleId>;
+  wallSegments: Record<string, WallStyleId>;
+  edgeSegments: Record<string, EdgeStyleId>;
+  floorInventory: Record<FloorStyleId, number>;
+  wallInventory: Record<WallStyleId, number>;
+  edgeInventory: Record<EdgeStyleId, number>;
 }

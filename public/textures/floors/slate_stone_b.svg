@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect width="256" height="256" fill="#5c6675"/>
+  <polygon points="0,0 160,0 120,120 0,96" fill="#727e91" opacity="0.32"/>
+  <polygon points="160,0 256,0 256,140 120,120" fill="#727e91" opacity="0.16"/>
+  <polygon points="0,96 120,120 144,256 0,256" fill="#727e91" opacity="0.22"/>
+  <g stroke="#c9b36b" stroke-width="2.5" fill="none" opacity="0.36">
+    <path d="M18 42 Q90 66 154 28 T244 82"/>
+    <path d="M12 184 Q88 156 170 202 T248 168"/>
+  </g>
+  <g fill="#648556" opacity="0.35">
+    <circle cx="24" cy="24" r="10"/>
+    <circle cx="38" cy="18" r="6"/>
+    <circle cx="232" cy="228" r="8"/>
+  </g>
+  <rect width="256" height="256" fill="none" stroke="#2c3340" stroke-width="10" opacity="0.65"/>
+  <rect x="6" y="6" width="244" height="244" fill="none" stroke="#b8c7db" stroke-width="2" opacity="0.18"/>
+</svg>

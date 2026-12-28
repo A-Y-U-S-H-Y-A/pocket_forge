@@ -1,6 +1,16 @@
-import { DOOR_GRID_X, DOOR_GRID_Y, GRID_H, GRID_W, TILE_H, TILE_W } from '../../contracts/constants';
-import type { CameraState, GridPos } from '../../contracts/types';
+import { DOOR_GRID_X, DOOR_GRID_Y, TILE_H, TILE_W } from '../../contracts/constants';
+import type { EdgeStyleId, FloorStyleId, WallStyleId } from '../../contracts/ids';
+import type { CameraState, GridPos, SurfaceTarget } from '../../contracts/types';
 import { getTileDiamond, gridToScreen, isInBounds } from '../../core/iso-math';
+import {
+  DEFAULT_EDGE_STYLE,
+  DEFAULT_FLOOR_STYLE,
+  DEFAULT_WALL_STYLE,
+  getEdgeStyle,
+  getFloorStyle,
+  getWallStyle,
+} from '../../data/surfaces';
+import { drawTexturedParallelogram, getSurfaceTexture } from './textures';
 
 export function drawRoomBackdrop(
   ctx: CanvasRenderingContext2D,
@@ -72,6 +82,12 @@ export function drawRoomBackdrop(
   }
 }
 
+export interface RoomSurfaceMaps {
+  floorTiles: Record<string, FloorStyleId>;
+  wallSegments: Record<string, WallStyleId>;
+  edgeSegments: Record<string, EdgeStyleId>;
+}
+
 export function drawRoomFloorAndWalls(
   ctx: CanvasRenderingContext2D,
   viewWidth: number,
@@ -81,19 +97,25 @@ export function drawRoomFloorAndWalls(
   hoverTile: GridPos | null,
   placementValid: boolean | null,
   showGridLines: boolean,
+  surfaces: RoomSurfaceMaps,
+  gridW: number,
+  gridH: number,
+  hoverSurface: SurfaceTarget | null = null,
 ): void {
   const z = camera.zoom;
   const hw = TILE_W * 0.5 * z;
   const hh = TILE_H * 0.5 * z;
   const wallH = 142 * z;
+  const wainH = 44 * z;
+  const thick = 20 * z;
 
   const backCorner = gridToScreen(0, 0, viewWidth, viewHeight, camera);
   const topPt = { x: backCorner.x, y: backCorner.y - hh };
-  const leftEdge = gridToScreen(0, GRID_H - 1, viewWidth, viewHeight, camera);
+  const leftEdge = gridToScreen(0, gridH - 1, viewWidth, viewHeight, camera);
   const leftCorner = { x: leftEdge.x - hw, y: leftEdge.y };
-  const rightEdge = gridToScreen(GRID_W - 1, 0, viewWidth, viewHeight, camera);
+  const rightEdge = gridToScreen(gridW - 1, 0, viewWidth, viewHeight, camera);
   const rightCorner = { x: rightEdge.x + hw, y: rightEdge.y };
-  const frontEdge = gridToScreen(GRID_W - 1, GRID_H - 1, viewWidth, viewHeight, camera);
+  const frontEdge = gridToScreen(gridW - 1, gridH - 1, viewWidth, viewHeight, camera);
   const frontCorner = { x: frontEdge.x, y: frontEdge.y + hh };
 
   // Soft ground shadow beneath the floating cottage diorama
@@ -108,104 +130,142 @@ export function drawRoomFloorAndWalls(
   ctx.fill();
   ctx.restore();
 
-  // ---- Back-left wall: warm rose-cream striped wallpaper ----
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(leftCorner.x, leftCorner.y);
-  ctx.lineTo(topPt.x, topPt.y);
-  ctx.lineTo(topPt.x, topPt.y - wallH);
-  ctx.lineTo(leftCorner.x, leftCorner.y - wallH);
-  ctx.closePath();
-  const wlGrad = ctx.createLinearGradient(leftCorner.x, leftCorner.y - wallH, topPt.x, topPt.y);
-  wlGrad.addColorStop(0, '#f4dec3');
-  wlGrad.addColorStop(1, '#e8c4a0');
-  ctx.fillStyle = wlGrad;
-  ctx.fill();
-  ctx.clip();
+  // Helper to draw one individual wall line segment (wallpaper + wainscoting + rail)
+  const drawWallSegment = (
+    a: { x: number; y: number },
+    b: { x: number; y: number },
+    styleId: WallStyleId,
+    shade: boolean,
+    isHovered: boolean,
+  ) => {
+    const ws = getWallStyle(styleId);
+    const wpTex = getSurfaceTexture(ws.textures.wallpaper, 512);
+    const wnTex = getSurfaceTexture(ws.textures.wainscot, 512);
 
-  // Vertical cottage wallpaper stripes
-  ctx.fillStyle = 'rgba(196, 128, 130, 0.14)';
-  for (let i = 0; i < 16; i += 2) {
-    const t0 = i / 16;
-    const t1 = (i + 1) / 16;
+    // Upper wallpaper band
+    ctx.save();
     ctx.beginPath();
-    ctx.moveTo(leftCorner.x + (topPt.x - leftCorner.x) * t0, leftCorner.y + (topPt.y - leftCorner.y) * t0);
-    ctx.lineTo(leftCorner.x + (topPt.x - leftCorner.x) * t1, leftCorner.y + (topPt.y - leftCorner.y) * t1);
-    ctx.lineTo(leftCorner.x + (topPt.x - leftCorner.x) * t1, leftCorner.y + (topPt.y - leftCorner.y) * t1 - wallH);
-    ctx.lineTo(leftCorner.x + (topPt.x - leftCorner.x) * t0, leftCorner.y + (topPt.y - leftCorner.y) * t0 - wallH);
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.lineTo(b.x, b.y - wallH);
+    ctx.lineTo(a.x, a.y - wallH);
     ctx.closePath();
-    ctx.fill();
-  }
-  ctx.restore();
+    ctx.clip();
 
-  // ---- Back-right wall: slightly cooler shaded wallpaper ----
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(topPt.x, topPt.y);
-  ctx.lineTo(rightCorner.x, rightCorner.y);
-  ctx.lineTo(rightCorner.x, rightCorner.y - wallH);
-  ctx.lineTo(topPt.x, topPt.y - wallH);
-  ctx.closePath();
-  const wrGrad = ctx.createLinearGradient(topPt.x, topPt.y - wallH, rightCorner.x, rightCorner.y);
-  wrGrad.addColorStop(0, '#e3be9b');
-  wrGrad.addColorStop(1, '#cf9f7a');
-  ctx.fillStyle = wrGrad;
-  ctx.fill();
-  ctx.clip();
+    if (wpTex) {
+      drawTexturedParallelogram(
+        ctx,
+        wpTex,
+        { x: a.x, y: a.y - wallH },
+        { x: b.x, y: b.y - wallH },
+        a,
+        0.5,
+        2,
+      );
+    } else {
+      ctx.fillStyle = shade ? ws.fallbackRight : ws.fallbackLeft;
+      ctx.fill();
+    }
+    if (shade) {
+      ctx.fillStyle = 'rgba(32, 18, 8, 0.14)';
+      ctx.fill();
+    }
+    ctx.restore();
 
-  ctx.fillStyle = 'rgba(122, 148, 118, 0.16)';
-  for (let i = 0; i < 16; i += 2) {
-    const t0 = i / 16;
-    const t1 = (i + 1) / 16;
-    ctx.beginPath();
-    ctx.moveTo(topPt.x + (rightCorner.x - topPt.x) * t0, topPt.y + (rightCorner.y - topPt.y) * t0);
-    ctx.lineTo(topPt.x + (rightCorner.x - topPt.x) * t1, topPt.y + (rightCorner.y - topPt.y) * t1);
-    ctx.lineTo(topPt.x + (rightCorner.x - topPt.x) * t1, topPt.y + (rightCorner.y - topPt.y) * t1 - wallH);
-    ctx.lineTo(topPt.x + (rightCorner.x - topPt.x) * t0, topPt.y + (rightCorner.y - topPt.y) * t0 - wallH);
-    ctx.closePath();
-    ctx.fill();
-  }
-  ctx.restore();
-
-  // ---- Carved mahogany wainscoting lower panels ----
-  const wainH = 44 * z;
-  const drawWain = (a: { x: number; y: number }, b: { x: number; y: number }, fill: string) => {
-    ctx.fillStyle = fill;
+    // Lower wainscoting band
+    ctx.save();
     ctx.beginPath();
     ctx.moveTo(a.x, a.y);
     ctx.lineTo(b.x, b.y);
     ctx.lineTo(b.x, b.y - wainH);
     ctx.lineTo(a.x, a.y - wainH);
     ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#3d1f0d';
-    ctx.lineWidth = 2 * z;
-    ctx.stroke();
+    ctx.clip();
+
+    if (wnTex) {
+      drawTexturedParallelogram(
+        ctx,
+        wnTex,
+        { x: a.x, y: a.y - wainH },
+        { x: b.x, y: b.y - wainH },
+        a,
+        0.5,
+        1,
+      );
+      if (shade) {
+        ctx.fillStyle = 'rgba(24, 12, 6, 0.18)';
+        ctx.fill();
+      }
+    } else {
+      ctx.fillStyle = shade ? ws.wainscotRight : ws.wainscotLeft;
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Subtle divider seam when showing grid lines
+    if (showGridLines) {
+      ctx.strokeStyle = 'rgba(255, 240, 195, 0.36)';
+      ctx.lineWidth = 1.2 * z;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(a.x, a.y - wallH);
+      ctx.stroke();
+    }
+
     // Molded chair rail
-    ctx.strokeStyle = '#b9783e';
+    ctx.strokeStyle = ws.railColor;
     ctx.lineWidth = 3 * z;
     ctx.beginPath();
     ctx.moveTo(a.x, a.y - wainH);
     ctx.lineTo(b.x, b.y - wainH);
     ctx.stroke();
-    // Vertical panel grooves
-    ctx.strokeStyle = 'rgba(42, 18, 6, 0.35)';
-    ctx.lineWidth = 1.5 * z;
-    for (let i = 1; i < 8; i += 1) {
-      const t = i / 8;
-      const px = a.x + (b.x - a.x) * t;
-      const py = a.y + (b.y - a.y) * t;
+
+    // Bottom baseboard stroke
+    ctx.strokeStyle = ws.beamColor;
+    ctx.lineWidth = 2 * z;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+
+    // Paint-mode highlight on hovered wall line
+    if (isHovered) {
+      ctx.fillStyle = 'rgba(255, 244, 175, 0.32)';
+      ctx.strokeStyle = '#fff5b8';
+      ctx.lineWidth = 2.6 * z;
       ctx.beginPath();
-      ctx.moveTo(px, py - 3 * z);
-      ctx.lineTo(px, py - wainH + 3 * z);
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.lineTo(b.x, b.y - wallH);
+      ctx.lineTo(a.x, a.y - wallH);
+      ctx.closePath();
+      ctx.fill();
       ctx.stroke();
     }
   };
-  drawWain(leftCorner, topPt, '#7c4520');
-  drawWain(topPt, rightCorner, '#633417');
+
+  // ---- Back-left wall: individually customizable wall line segments ----
+  for (let gy = 0; gy < gridH; gy += 1) {
+    const c = gridToScreen(0, gy, viewWidth, viewHeight, camera);
+    const pts = getTileDiamond(c.x, c.y, z);
+    const key = `L:${gy}`;
+    const styleId = surfaces.wallSegments[key] ?? DEFAULT_WALL_STYLE;
+    const isHov = hoverSurface?.slot === 'wall' && hoverSurface.key === key;
+    drawWallSegment(pts[3], pts[0], styleId, false, isHov);
+  }
+
+  // ---- Back-right wall: individually customizable wall line segments ----
+  for (let gx = 0; gx < gridW; gx += 1) {
+    const c = gridToScreen(gx, 0, viewWidth, viewHeight, camera);
+    const pts = getTileDiamond(c.x, c.y, z);
+    const key = `R:${gx}`;
+    const styleId = surfaces.wallSegments[key] ?? DEFAULT_WALL_STYLE;
+    const isHov = hoverSurface?.slot === 'wall' && hoverSurface.key === key;
+    drawWallSegment(pts[0], pts[1], styleId, true, isHov);
+  }
 
   // ---- Timber wall beams & crown molding ----
-  ctx.strokeStyle = '#4e2710';
+  ctx.strokeStyle = getWallStyle(surfaces.wallSegments['L:0'] ?? DEFAULT_WALL_STYLE).beamColor;
   ctx.lineWidth = 7 * z;
   ctx.lineCap = 'round';
   ctx.beginPath();
@@ -362,71 +422,151 @@ export function drawRoomFloorAndWalls(
     }
   }
 
-  // ---- Textured checkerboard honey-oak & chestnut parquet floor ----
-  for (let gy = 0; gy < GRID_H; gy += 1) {
-    for (let gx = 0; gx < GRID_W; gx += 1) {
+  // ---- Per-tile affine-wrapped seamless floor ----
+  for (let gy = 0; gy < gridH; gy += 1) {
+    for (let gx = 0; gx < gridW; gx += 1) {
       const c = gridToScreen(gx, gy, viewWidth, viewHeight, camera);
       const pts = getTileDiamond(c.x, c.y, z);
       const even = (gx + gy) % 2 === 0;
-      ctx.fillStyle = even ? '#d8a56c' : '#be854d';
-      ctx.beginPath();
-      ctx.moveTo(pts[0].x, pts[0].y);
-      ctx.lineTo(pts[1].x, pts[1].y);
-      ctx.lineTo(pts[2].x, pts[2].y);
-      ctx.lineTo(pts[3].x, pts[3].y);
-      ctx.closePath();
-      ctx.fill();
+      const floorStyle = getFloorStyle(surfaces.floorTiles[`${gx},${gy}`] ?? DEFAULT_FLOOR_STYLE);
+      const tileTex = getSurfaceTexture(even ? floorStyle.textures.tileA : floorStyle.textures.tileB, 512);
 
-      // Subtle woodgrain plank seam lines
-      ctx.strokeStyle = even ? 'rgba(130, 74, 30, 0.22)' : 'rgba(84, 42, 16, 0.26)';
-      ctx.lineWidth = 1 * z;
-      ctx.beginPath();
-      ctx.moveTo((pts[0].x + pts[3].x) * 0.5, (pts[0].y + pts[3].y) * 0.5);
-      ctx.lineTo((pts[1].x + pts[2].x) * 0.5, (pts[1].y + pts[2].y) * 0.5);
-      ctx.stroke();
-
-      ctx.strokeStyle = showGridLines ? 'rgba(255, 240, 195, 0.48)' : 'rgba(72, 34, 12, 0.24)';
-      ctx.lineWidth = (showGridLines ? 1.6 : 1) * z;
-      ctx.beginPath();
-      ctx.moveTo(pts[0].x, pts[0].y);
-      ctx.lineTo(pts[1].x, pts[1].y);
-      ctx.lineTo(pts[2].x, pts[2].y);
-      ctx.lineTo(pts[3].x, pts[3].y);
-      ctx.closePath();
-      ctx.stroke();
+      if (tileTex) {
+        // Map flat square tile onto the isometric diamond: top -> right, top -> left
+        drawTexturedParallelogram(ctx, tileTex, pts[0], pts[1], pts[3], 1, 1);
+      } else {
+        ctx.fillStyle = even ? floorStyle.fallbackLight : floorStyle.fallbackDark;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        ctx.lineTo(pts[1].x, pts[1].y);
+        ctx.lineTo(pts[2].x, pts[2].y);
+        ctx.lineTo(pts[3].x, pts[3].y);
+        ctx.closePath();
+        ctx.fill();
+      }
 
       // Ambient occlusion shadow along back walls
       if (gx === 0 || gy === 0) {
         ctx.fillStyle = 'rgba(42, 18, 6, 0.14)';
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        ctx.lineTo(pts[1].x, pts[1].y);
+        ctx.lineTo(pts[2].x, pts[2].y);
+        ctx.lineTo(pts[3].x, pts[3].y);
+        ctx.closePath();
         ctx.fill();
       }
 
-      // Carved thick wood floor slab edges
-      const thick = 20 * z;
-      if (gy === GRID_H - 1) {
-        ctx.fillStyle = '#7b431e';
+      // Optional placement grid outline (subtle normally, bright in decorate mode)
+      ctx.strokeStyle = showGridLines ? 'rgba(255, 240, 195, 0.58)' : 'rgba(54, 28, 12, 0.18)';
+      ctx.lineWidth = (showGridLines ? 1.8 : 0.9) * z;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      ctx.lineTo(pts[1].x, pts[1].y);
+      ctx.lineTo(pts[2].x, pts[2].y);
+      ctx.lineTo(pts[3].x, pts[3].y);
+      ctx.closePath();
+      ctx.stroke();
+
+      // Floor tile hover highlight when painting floors
+      const isFloorHov = hoverSurface?.slot === 'floor' && hoverSurface.key === `${gx},${gy}`;
+      if (isFloorHov) {
+        ctx.fillStyle = 'rgba(255, 244, 175, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        ctx.lineTo(pts[1].x, pts[1].y);
+        ctx.lineTo(pts[2].x, pts[2].y);
+        ctx.lineTo(pts[3].x, pts[3].y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#fff5b8';
+        ctx.lineWidth = 2.6 * z;
+        ctx.stroke();
+      }
+
+      // Floor slab edge trim (individually customizable per front segment)
+      if (gy === gridH - 1) {
+        const edgeKey = `L:${gx}`;
+        const edgeStyle = getEdgeStyle(surfaces.edgeSegments[edgeKey] ?? DEFAULT_EDGE_STYLE);
+        const edgeTex = getSurfaceTexture(edgeStyle.textures.trim, 512);
+        const isEdgeHov = hoverSurface?.slot === 'edge' && hoverSurface.key === edgeKey;
+        if (edgeTex) {
+          drawTexturedParallelogram(
+            ctx,
+            edgeTex,
+            pts[3],
+            pts[2],
+            { x: pts[3].x, y: pts[3].y + thick },
+            1,
+            1,
+          );
+        } else {
+          ctx.fillStyle = edgeStyle.fallbackLeft;
+          ctx.beginPath();
+          ctx.moveTo(pts[3].x, pts[3].y);
+          ctx.lineTo(pts[2].x, pts[2].y);
+          ctx.lineTo(pts[2].x, pts[2].y + thick);
+          ctx.lineTo(pts[3].x, pts[3].y + thick);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.strokeStyle = isEdgeHov ? '#fff5b8' : edgeStyle.strokeColor;
+        ctx.lineWidth = (isEdgeHov ? 2.6 : 1.2) * z;
         ctx.beginPath();
         ctx.moveTo(pts[3].x, pts[3].y);
         ctx.lineTo(pts[2].x, pts[2].y);
         ctx.lineTo(pts[2].x, pts[2].y + thick);
         ctx.lineTo(pts[3].x, pts[3].y + thick);
         ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = '#3d1e0b';
-        ctx.lineWidth = 1.4 * z;
+        if (isEdgeHov) {
+          ctx.fillStyle = 'rgba(255, 244, 175, 0.36)';
+          ctx.fill();
+        }
         ctx.stroke();
       }
-      if (gx === GRID_W - 1) {
-        ctx.fillStyle = '#5c2f13';
+      if (gx === gridW - 1) {
+        const edgeKey = `R:${gy}`;
+        const edgeStyle = getEdgeStyle(surfaces.edgeSegments[edgeKey] ?? DEFAULT_EDGE_STYLE);
+        const edgeTex = getSurfaceTexture(edgeStyle.textures.trim, 512);
+        const isEdgeHov = hoverSurface?.slot === 'edge' && hoverSurface.key === edgeKey;
+        ctx.save();
         ctx.beginPath();
         ctx.moveTo(pts[2].x, pts[2].y);
         ctx.lineTo(pts[1].x, pts[1].y);
         ctx.lineTo(pts[1].x, pts[1].y + thick);
         ctx.lineTo(pts[2].x, pts[2].y + thick);
         ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = '#331708';
-        ctx.lineWidth = 1.4 * z;
+        ctx.clip();
+        if (edgeTex) {
+          drawTexturedParallelogram(
+            ctx,
+            edgeTex,
+            pts[2],
+            pts[1],
+            { x: pts[2].x, y: pts[2].y + thick },
+            1,
+            1,
+          );
+          // Shade right edge for 3D depth
+          ctx.fillStyle = 'rgba(20, 10, 4, 0.24)';
+          ctx.fill();
+        } else {
+          ctx.fillStyle = edgeStyle.fallbackRight;
+          ctx.fill();
+        }
+        if (isEdgeHov) {
+          ctx.fillStyle = 'rgba(255, 244, 175, 0.36)';
+          ctx.fill();
+        }
+        ctx.restore();
+        ctx.strokeStyle = isEdgeHov ? '#fff5b8' : edgeStyle.strokeColor;
+        ctx.lineWidth = (isEdgeHov ? 2.6 : 1.2) * z;
+        ctx.beginPath();
+        ctx.moveTo(pts[2].x, pts[2].y);
+        ctx.lineTo(pts[1].x, pts[1].y);
+        ctx.lineTo(pts[1].x, pts[1].y + thick);
+        ctx.lineTo(pts[2].x, pts[2].y + thick);
+        ctx.closePath();
         ctx.stroke();
       }
     }
