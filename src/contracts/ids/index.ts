@@ -47,6 +47,11 @@ export const DECOR_IDS = [
   'lantern_sconce',
   'cottage_door',
   'fairy_door',
+  'jade_rug',
+  'rose_lantern',
+  'cherry_bonsai',
+  'emerald_cushion',
+  'moon_lamp',
 ] as const;
 export type DecorId = (typeof DECOR_IDS)[number];
 
@@ -55,6 +60,8 @@ export const PET_IDS = [
   'matcha_shiba',
   'steam_sprite',
   'jade_dragonet',
+  'sakura_calico',
+  'honey_shiba',
 ] as const;
 export type PetId = (typeof PET_IDS)[number];
 
@@ -65,6 +72,8 @@ export const CUSTOMER_TYPE_IDS = [
   'forest_elf',
   'cloud_nomad',
   'royal_duchess',
+  'star_witch',
+  'tea_bard',
 ] as const;
 export type CustomerTypeId = (typeof CUSTOMER_TYPE_IDS)[number];
 

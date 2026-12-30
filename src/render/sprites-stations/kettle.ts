@@ -1,5 +1,7 @@
 import type { KettleData } from '../../contracts/types';
+import { getStationVariant } from '../../data/stations';
 import { getTea } from '../../data/teas';
+import { drawCenteredSprite, getSurfaceTexture } from '../room/textures';
 
 export function drawKettleSprite(
   ctx: CanvasRenderingContext2D,
@@ -8,12 +10,18 @@ export function drawKettleSprite(
   cy: number,
   z: number,
   timeSec: number,
+  variant?: string,
 ): void {
   const brewing = !!(kettle && kettle.teaId && !kettle.ready);
   const ready = !!(kettle && kettle.teaId && kettle.ready);
   const tea = kettle?.teaId ? getTea(kettle.teaId) : null;
   const wobble = brewing ? Math.sin(timeSec * 12) * 1.8 * z : 0;
 
+  const varDef = getStationVariant('kettle', variant);
+  const tex = getSurfaceTexture(varDef.textureUrl, 256);
+  if (tex) {
+    drawCenteredSprite(ctx, tex, cx + wobble, cy + 12 * z, 72 * z, 72 * z, 0.88);
+  } else {
   // Ground AO shadow
   ctx.fillStyle = 'rgba(38, 16, 6, 0.36)';
   ctx.beginPath();
@@ -98,6 +106,7 @@ export function drawKettleSprite(
   ctx.arc(cx + wobble, cy - 43 * z, 4.2 * z, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
+  }
 
   if (brewing) {
     // Swirling steam puffs from spout

@@ -2,6 +2,7 @@ import { PALETTE } from '../../contracts/constants';
 import type { CustomerEntity } from '../../contracts/types';
 import { getCustomerDef } from '../../data/customers';
 import { getTea } from '../../data/teas';
+import { drawCenteredSprite, getSurfaceTexture } from '../room/textures';
 import { drawCustomerEffect } from './effects';
 
 export function drawCustomer(
@@ -34,6 +35,10 @@ export function drawCustomer(
     ctx.stroke();
   }
 
+  const custTex = def.textureUrl ? getSurfaceTexture(def.textureUrl, 256) : null;
+  if (custTex) {
+    drawCenteredSprite(ctx, custTex, cx, bodyY + 9 * z, 58 * z, 72 * z, 0.9, customer.facing < 0);
+  } else {
   // Fairy translucent wings
   if (def.style === 'fairy') {
     const flap = Math.sin(timeSec * 14 + customer.bobSeed) * 3 * z;
@@ -135,6 +140,7 @@ export function drawCustomer(
     ctx.ellipse(cx, bodyY - 39 * z, 13 * z, 5.5 * z, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+  }
   }
 
   // Active whimsical effect

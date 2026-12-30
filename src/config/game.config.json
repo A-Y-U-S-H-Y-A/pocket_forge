@@ -16,7 +16,7 @@
   "limits": {
     "maxCustomersBase": 2,
     "maxCustomersCap": 6,
-    "maxTrashCount": 8,
+    "maxTrashCount": 3,
     "trashPenaltyThreshold": 4,
     "trashRepPenaltyEach": 3,
     "maxLevel": 12,

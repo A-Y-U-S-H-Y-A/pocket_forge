@@ -1,45 +1,72 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="192" height="568" viewBox="0 0 96 284">
-  <!-- Upper shelf brackets & shadow -->
-  <rect x="12" y="114" width="72" height="8" rx="2" fill="rgba(42,18,6,0.2)"/>
-  <polygon points="18,113 24,113 24,129 18,119" fill="#4f2912" stroke="#301608" stroke-width="1.4"/>
-  <polygon points="78,113 72,113 72,129 78,119" fill="#4f2912" stroke="#301608" stroke-width="1.4"/>
-  <!-- Upper shelf jars -->
-  <!-- Rose tea jar -->
-  <rect x="16" y="83" width="14" height="24" rx="4" fill="#e86480" stroke="#47240f" stroke-width="1.8"/>
-  <rect x="18" y="79" width="10" height="5" rx="1.5" fill="#d9a54c" stroke="#47240f" stroke-width="1.3"/>
-  <rect x="18" y="92" width="10" height="7" rx="1" fill="#fff6de" opacity="0.88"/>
-  <!-- Mint jar -->
-  <rect x="34" y="78" width="13" height="29" rx="3.5" fill="#7cc48b" stroke="#2d4f33" stroke-width="1.8"/>
-  <rect x="36" y="74" width="9" height="5" rx="1.2" fill="#e0b55c" stroke="#47240f" stroke-width="1.3"/>
-  <rect x="36" y="89" width="9" height="7" rx="1" fill="#fff6de" opacity="0.88"/>
-  <!-- Lavender jar -->
-  <rect x="51" y="86" width="13" height="21" rx="4" fill="#9e88d4" stroke="#3b285c" stroke-width="1.8"/>
-  <rect x="53" y="82" width="9" height="5" rx="1.5" fill="#ffe59c" stroke="#47240f" stroke-width="1.3"/>
-  <!-- Honey jar -->
-  <rect x="68" y="81" width="14" height="26" rx="5" fill="#f2be4c" stroke="#5c380c" stroke-width="1.8"/>
-  <rect x="70" y="77" width="10" height="5" rx="1.5" fill="#fff2c9" stroke="#47240f" stroke-width="1.3"/>
-  <rect x="70" y="91" width="10" height="6" rx="1" fill="#fff8e0" opacity="0.85"/>
-  <!-- Upper shelf plank -->
-  <rect x="9" y="106" width="78" height="9" rx="2.5" fill="#7c4520" stroke="#3b1c09" stroke-width="2.2"/>
-  <rect x="11" y="108" width="74" height="2.6" fill="#b9783e" opacity="0.65"/>
-
-  <!-- Lower shelf brackets & shadow -->
-  <rect x="12" y="168" width="72" height="8" rx="2" fill="rgba(42,18,6,0.2)"/>
-  <polygon points="18,167 24,167 24,182 18,173" fill="#4f2912" stroke="#301608" stroke-width="1.4"/>
-  <polygon points="78,167 72,167 72,182 78,173" fill="#4f2912" stroke="#301608" stroke-width="1.4"/>
-  <!-- Lower shelf tiny porcelain teapot -->
-  <ellipse cx="29" cy="151" rx="10" ry="8.5" fill="#fff5e0" stroke="#47240f" stroke-width="1.8"/>
-  <path d="M39 149 c5 -3 5 7 0 5" fill="none" stroke="#fff5e0" stroke-width="2.6"/>
-  <path d="M39 149 c5 -3 5 7 0 5" fill="none" stroke="#47240f" stroke-width="1.3"/>
-  <path d="M20 150 l-6 -4" stroke="#47240f" stroke-width="2.4" stroke-linecap="round"/>
-  <circle cx="29" cy="141.5" r="2.6" fill="#d9a54c" stroke="#47240f" stroke-width="1.3"/>
-  <!-- Blue tea canister -->
-  <rect x="49" y="139" width="15" height="21" rx="3" fill="#6ab5c9" stroke="#254c57" stroke-width="1.8"/>
-  <rect x="48" y="136" width="17" height="4.5" rx="1.5" fill="#d9a54c" stroke="#47240f" stroke-width="1.3"/>
-  <!-- Stacked teacups -->
-  <path d="M68 152 h13 v4 a5 5 0 0 1 -13 0 z" fill="#f5b8c9" stroke="#592838" stroke-width="1.4"/>
-  <path d="M69 144 h11 v4 a4.5 4.5 0 0 1 -11 0 z" fill="#fff4d6" stroke="#5c3d1e" stroke-width="1.4"/>
-  <!-- Lower shelf plank -->
-  <rect x="9" y="159" width="78" height="9" rx="2.5" fill="#7c4520" stroke="#3b1c09" stroke-width="2.2"/>
-  <rect x="11" y="161" width="74" height="2.6" fill="#b9783e" opacity="0.65"/>
+  <defs>
+    <linearGradient id="cabAO" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="rgba(22,10,3,0.52)"/>
+      <stop offset="100%" stop-color="rgba(22,10,3,0)"/>
+    </linearGradient>
+    <linearGradient id="wallCast" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="rgba(26,11,4,0.42)"/>
+      <stop offset="100%" stop-color="rgba(26,11,4,0)"/>
+    </linearGradient>
+  </defs>
+  <!-- Wall cast shadow beneath cabinet -->
+  <rect x="8" y="182" width="84" height="22" rx="3" fill="url(#wallCast)"/>
+  <!-- Mounting brackets anchored beneath cabinet -->
+  <polygon points="18,180 26,180 26,198 18,188" fill="#47240f" stroke="#2c1406" stroke-width="1.6"/>
+  <polygon points="78,180 70,180 70,198 78,188" fill="#47240f" stroke="#2c1406" stroke-width="1.6"/>
+  <!-- Deep recessed beadboard back panel -->
+  <rect x="10" y="64" width="76" height="114" fill="#42210e" stroke="#2c1406" stroke-width="2.4"/>
+  <g stroke="rgba(18,7,2,0.45)" stroke-width="1.4">
+    <line x1="25" y1="64" x2="25" y2="178"/>
+    <line x1="40" y1="64" x2="40" y2="178"/>
+    <line x1="55" y1="64" x2="55" y2="178"/>
+    <line x1="70" y1="64" x2="70" y2="178"/>
+  </g>
+  <!-- Inner cubby top AO shadows -->
+  <rect x="12" y="68" width="72" height="16" fill="url(#cabAO)"/>
+  <rect x="12" y="128" width="72" height="16" fill="url(#cabAO)"/>
+  <!-- Upper shelf plank with visible bright top face -->
+  <polygon points="9,120 14,114 82,114 87,120" fill="#cf8e52" stroke="#381b09" stroke-width="1.8" stroke-linejoin="round"/>
+  <rect x="9" y="120" width="78" height="9" rx="1.5" fill="#824721" stroke="#381b09" stroke-width="2"/>
+  <!-- Lower shelf plank with visible bright top face -->
+  <polygon points="9,174 14,168 82,168 87,174" fill="#cf8e52" stroke="#381b09" stroke-width="1.8" stroke-linejoin="round"/>
+  <rect x="9" y="174" width="78" height="9" rx="1.5" fill="#824721" stroke="#381b09" stroke-width="2"/>
+  <!-- Upper shelf 3D jars with contact shadows -->
+  <g fill="rgba(22,10,3,0.38)">
+    <ellipse cx="23" cy="117" rx="8" ry="2.4"/>
+    <ellipse cx="40.5" cy="117" rx="7.5" ry="2.4"/>
+    <ellipse cx="57.5" cy="117" rx="7.5" ry="2.4"/>
+    <ellipse cx="75" cy="117" rx="8" ry="2.4"/>
+  </g>
+  <rect x="16" y="92" width="14" height="25" rx="4" fill="#ea6c88" stroke="#47240f" stroke-width="1.8"/>
+  <rect x="18" y="88" width="10" height="5" rx="1.5" fill="#d9a54c" stroke="#47240f" stroke-width="1.3"/>
+  <rect x="18" y="100" width="10" height="7" rx="1" fill="#fff6de" opacity="0.9"/>
+  <rect x="34" y="87" width="13" height="30" rx="3.5" fill="#7ac489" stroke="#2d4f33" stroke-width="1.8"/>
+  <rect x="36" y="83" width="9" height="5" rx="1.2" fill="#e0b55c" stroke="#47240f" stroke-width="1.3"/>
+  <rect x="36" y="98" width="9" height="7" rx="1" fill="#fff6de" opacity="0.9"/>
+  <rect x="51" y="95" width="13" height="22" rx="4" fill="#a28bd9" stroke="#3b285c" stroke-width="1.8"/>
+  <rect x="53" y="91" width="9" height="5" rx="1.5" fill="#ffe59c" stroke="#47240f" stroke-width="1.3"/>
+  <rect x="68" y="90" width="14" height="27" rx="5" fill="#f2bf4c" stroke="#5c380c" stroke-width="1.8"/>
+  <rect x="70" y="86" width="10" height="5" rx="1.5" fill="#fff2c9" stroke="#47240f" stroke-width="1.3"/>
+  <rect x="70" y="99" width="10" height="6" rx="1" fill="#fff8e0" opacity="0.88"/>
+  <!-- Lower shelf 3D props with contact shadows -->
+  <g fill="rgba(22,10,3,0.38)">
+    <ellipse cx="29" cy="171" rx="9" ry="2.6"/>
+    <ellipse cx="56" cy="171" rx="8" ry="2.4"/>
+    <ellipse cx="74" cy="171" rx="7" ry="2.2"/>
+  </g>
+  <ellipse cx="29" cy="162" rx="10" ry="8.5" fill="#fff5e0" stroke="#47240f" stroke-width="1.8"/>
+  <path d="M39 160 c5 -3 5 7 0 5" fill="none" stroke="#fff5e0" stroke-width="2.6"/>
+  <path d="M39 160 c5 -3 5 7 0 5" fill="none" stroke="#47240f" stroke-width="1.3"/>
+  <path d="M20 161 l-6 -4" stroke="#47240f" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="29" cy="152.5" r="2.6" fill="#d9a54c" stroke="#47240f" stroke-width="1.3"/>
+  <rect x="49" y="150" width="15" height="21" rx="3" fill="#6cb8cc" stroke="#254c57" stroke-width="1.8"/>
+  <rect x="48" y="147" width="17" height="4.5" rx="1.5" fill="#d9a54c" stroke="#47240f" stroke-width="1.3"/>
+  <path d="M68 163 h13 v4 a5 5 0 0 1 -13 0 z" fill="#f5b2c6" stroke="#592838" stroke-width="1.4"/>
+  <path d="M69 155 h11 v4 a4.5 4.5 0 0 1 -11 0 z" fill="#fff3d4" stroke="#5c3d1e" stroke-width="1.4"/>
+  <!-- Outer side stiles & protruding top cornice crown molding -->
+  <rect x="8" y="64" width="5" height="119" fill="#7a421d" stroke="#381b09" stroke-width="1.8"/>
+  <rect x="83" y="64" width="5" height="119" fill="#4f270f" stroke="#381b09" stroke-width="1.8"/>
+  <polygon points="5,58 10,52 86,52 91,58" fill="#dca064" stroke="#381b09" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="5" y="58" width="86" height="8" rx="1.5" fill="#8f5126" stroke="#381b09" stroke-width="2"/>
 </svg>

@@ -12,6 +12,13 @@ import {
   getWallStyle,
 } from '../../data/surfaces';
 import { drawTexturedParallelogram, getSurfaceTexture } from './textures';
+import {
+  createWallFrame,
+  drawExtrudedApothecaryCabinet,
+  drawExtrudedDoor,
+  drawExtrudedMenuBoard,
+  drawExtrudedWindow,
+} from './wall-furniture';
 
 export function drawRoomBackdrop(
   ctx: CanvasRenderingContext2D,
@@ -327,13 +334,28 @@ export function drawRoomFloorAndWalls(
       ctx.fill();
     }
 
-    const texUrl = def.isDoor && st.doorOpen !== false && def.textureUrlOpen
-      ? def.textureUrlOpen
-      : def.textureUrl;
-    if (texUrl) {
-      const tex = getSurfaceTexture(texUrl, 512);
-      if (tex) {
-        drawTexturedParallelogram(ctx, tex, p0, p1, p3, 1, 1);
+    // Render 3D extruded geometry for furniture that projects outward from the wall
+    if (st.decorId === 'menu_board') {
+      drawExtrudedMenuBoard(ctx, createWallFrame(a, b, wallH, st.wallSide, z));
+    } else if (st.decorId === 'apothecary_shelf') {
+      drawExtrudedApothecaryCabinet(ctx, createWallFrame(a, b, wallH, st.wallSide, z));
+    } else if (st.decorId === 'arched_window') {
+      drawExtrudedWindow(ctx, createWallFrame(a, b, wallH, st.wallSide, z), 'arched');
+    } else if (st.decorId === 'stained_window') {
+      drawExtrudedWindow(ctx, createWallFrame(a, b, wallH, st.wallSide, z), 'stained');
+    } else if (st.decorId === 'cottage_door') {
+      drawExtrudedDoor(ctx, createWallFrame(a, b, wallH, st.wallSide, z), 'cottage', st.doorOpen !== false);
+    } else if (st.decorId === 'fairy_door') {
+      drawExtrudedDoor(ctx, createWallFrame(a, b, wallH, st.wallSide, z), 'fairy', st.doorOpen !== false);
+    } else {
+      const texUrl = def.isDoor && st.doorOpen !== false && def.textureUrlOpen
+        ? def.textureUrlOpen
+        : def.textureUrl;
+      if (texUrl) {
+        const tex = getSurfaceTexture(texUrl, 512);
+        if (tex) {
+          drawTexturedParallelogram(ctx, tex, p0, p1, p3, 1, 1);
+        }
       }
     }
 

@@ -8,9 +8,24 @@
     "reputationBonus": 4,
     "unlockLevel": 1,
     "walkable": true,
+    "textureUrl": "./textures/decor/pastel_rug.svg",
     "color": "#f0b9c8",
     "accentColor": "#fff2d6",
     "description": "Soft woven rug customers love walking across."
+  },
+  {
+    "id": "jade_rug",
+    "name": "Jade Rug",
+    "emoji": "🧶",
+    "cost": 80,
+    "currency": "coins",
+    "reputationBonus": 6,
+    "unlockLevel": 1,
+    "walkable": true,
+    "textureUrl": "./textures/decor/jade_rug.svg",
+    "color": "#3a8c78",
+    "accentColor": "#ffeab5",
+    "description": "Emerald woven rug trimmed with warm golden thread."
   },
   {
     "id": "paper_lantern",
@@ -21,9 +36,26 @@
     "reputationBonus": 6,
     "unlockLevel": 1,
     "walkable": false,
+    "textureUrl": "./textures/decor/paper_lantern.svg",
+    "lightEffect": "glow",
     "color": "#f7d08a",
     "accentColor": "#fff4d1",
     "description": "Warm glowing lantern casting cozy golden light."
+  },
+  {
+    "id": "rose_lantern",
+    "name": "Sakura Lantern",
+    "emoji": "🏮",
+    "cost": 105,
+    "currency": "coins",
+    "reputationBonus": 8,
+    "unlockLevel": 2,
+    "walkable": false,
+    "textureUrl": "./textures/decor/rose_lantern.svg",
+    "lightEffect": "glow",
+    "color": "#f598b5",
+    "accentColor": "#fff5f8",
+    "description": "Blush paper lantern draped with a golden tassel."
   },
   {
     "id": "tea_bookshelf",
@@ -34,6 +66,7 @@
     "reputationBonus": 9,
     "unlockLevel": 2,
     "walkable": false,
+    "textureUrl": "./textures/decor/tea_bookshelf.svg",
     "color": "#9d704f",
     "accentColor": "#d6a37c",
     "description": "Tiny recipe tomes and vintage porcelain jars."
@@ -47,6 +80,7 @@
     "reputationBonus": 5,
     "unlockLevel": 1,
     "walkable": false,
+    "textureUrl": "./textures/decor/herb_barrel.svg",
     "color": "#b38259",
     "accentColor": "#74b078",
     "description": "Aromatic oak barrel overflowing with fresh leaves."
@@ -60,6 +94,7 @@
     "reputationBonus": 12,
     "unlockLevel": 3,
     "walkable": false,
+    "textureUrl": "./textures/decor/flower_arch.svg",
     "color": "#f5a6bf",
     "accentColor": "#7cb37d",
     "description": "Fairytale blossom archway near the window."
@@ -73,9 +108,24 @@
     "reputationBonus": 7,
     "unlockLevel": 2,
     "walkable": true,
+    "textureUrl": "./textures/decor/velvet_cushion.svg",
     "color": "#b39bd9",
     "accentColor": "#f7e6ff",
     "description": "Plush floor pillow for relaxing tea lovers."
+  },
+  {
+    "id": "emerald_cushion",
+    "name": "Sage Cushion",
+    "emoji": "🛋️",
+    "cost": 130,
+    "currency": "coins",
+    "reputationBonus": 8,
+    "unlockLevel": 2,
+    "walkable": true,
+    "textureUrl": "./textures/decor/emerald_cushion.svg",
+    "color": "#367a63",
+    "accentColor": "#f2c85b",
+    "description": "Emerald velvet pillow stitched with gold piping."
   },
   {
     "id": "wind_chime",
@@ -86,6 +136,7 @@
     "reputationBonus": 15,
     "unlockLevel": 2,
     "walkable": false,
+    "textureUrl": "./textures/decor/wind_chime.svg",
     "color": "#84d4eb",
     "accentColor": "#e0f8ff",
     "description": "Sparkling glass chime that sings in the breeze."
@@ -99,9 +150,26 @@
     "reputationBonus": 22,
     "unlockLevel": 4,
     "walkable": false,
+    "textureUrl": "./textures/decor/crystal_lamp.svg",
+    "lightEffect": "glow",
     "color": "#c89df2",
     "accentColor": "#ffebf8",
     "description": "Floating amethyst lamp humming with gentle magic."
+  },
+  {
+    "id": "moon_lamp",
+    "name": "Moon Lamp",
+    "emoji": "🌙",
+    "cost": 16,
+    "currency": "jade",
+    "reputationBonus": 24,
+    "unlockLevel": 4,
+    "walkable": false,
+    "textureUrl": "./textures/decor/moon_lamp.svg",
+    "lightEffect": "glow",
+    "color": "#ffe485",
+    "accentColor": "#fffce0",
+    "description": "Crescent moon lantern hovering over a dark pedestal."
   },
   {
     "id": "mini_bonsai",
@@ -112,9 +180,24 @@
     "reputationBonus": 14,
     "unlockLevel": 5,
     "walkable": false,
+    "textureUrl": "./textures/decor/mini_bonsai.svg",
     "color": "#5d9e60",
     "accentColor": "#9c6c4a",
     "description": "Perfectly pruned tiny tree bringing serene luck."
+  },
+  {
+    "id": "cherry_bonsai",
+    "name": "Sakura Bonsai",
+    "emoji": "🌸",
+    "cost": 280,
+    "currency": "coins",
+    "reputationBonus": 17,
+    "unlockLevel": 5,
+    "walkable": false,
+    "textureUrl": "./textures/decor/cherry_bonsai.svg",
+    "color": "#f7a8c0",
+    "accentColor": "#ffd9e5",
+    "description": "Delicate flowering cherry bonsai in stoneware."
   },
   {
     "id": "tea_banner",
@@ -125,6 +208,7 @@
     "reputationBonus": 10,
     "unlockLevel": 4,
     "walkable": false,
+    "textureUrl": "./textures/decor/tea_banner.svg",
     "color": "#7ac4b2",
     "accentColor": "#fdf4d9",
     "description": "Embroidered shop pennant waving welcome greetings."

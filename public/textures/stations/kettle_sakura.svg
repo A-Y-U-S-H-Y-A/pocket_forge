@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 80 80">
+  <defs>
+    <radialGradient id="ks" cx="35%" cy="32%" r="70%">
+      <stop offset="0%" stop-color="#fff8fa"/>
+      <stop offset="46%" stop-color="#f5bfd0"/>
+      <stop offset="100%" stop-color="#9e4d69"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="40" cy="68" rx="28" ry="11" fill="rgba(38,16,6,0.34)"/>
+  <path d="M16 51 L16 63 A24 10 0 0 0 64 63 L64 51 Z" fill="#6e4b52" stroke="#361f24" stroke-width="2.2" stroke-linejoin="round"/>
+  <ellipse cx="40" cy="61" rx="9" ry="4" fill="#ffb0c8" opacity="0.72"/>
+  <ellipse cx="40" cy="51" rx="24" ry="10" fill="#d9a857" stroke="#361f24" stroke-width="2"/>
+  <path d="M21 36 A19 19 0 0 1 59 36" fill="none" stroke="#472312" stroke-width="5.2" stroke-linecap="round"/>
+  <path d="M21 36 A19 19 0 0 1 59 36" fill="none" stroke="#e8bd68" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M53 41 Q65 40 66 28" fill="none" stroke="#5c2838" stroke-width="8.5" stroke-linecap="round"/>
+  <path d="M53 41 Q65 40 66 28" fill="none" stroke="#f7c8d6" stroke-width="4.8" stroke-linecap="round"/>
+  <ellipse cx="40" cy="40" rx="20" ry="16" fill="url(#ks)" stroke="#4f2232" stroke-width="2.2"/>
+  <!-- Cute sakura blossom painted on belly -->
+  <circle cx="43" cy="42" r="3" fill="#fff0f5"/>
+  <circle cx="47" cy="40" r="2.2" fill="#fff0f5"/>
+  <circle cx="45" cy="45" r="2.2" fill="#fff0f5"/>
+  <circle cx="45" cy="42" r="1.4" fill="#f5c95c"/>
+  <ellipse cx="32" cy="34" rx="6.5" ry="3.4" transform="rotate(-26 32 34)" fill="#fff" opacity="0.65"/>
+  <ellipse cx="40" cy="27" rx="10" ry="4.4" fill="#e8b85c" stroke="#4f2232" stroke-width="2"/>
+  <circle cx="40" cy="22" r="4" fill="#ffdae6" stroke="#4f2232" stroke-width="2"/>
+</svg>

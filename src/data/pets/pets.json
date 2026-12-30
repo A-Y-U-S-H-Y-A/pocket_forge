@@ -11,9 +11,27 @@
     "coinDrop": 18,
     "jadeDrop": 0,
     "xpDrop": 8,
+    "textureUrl": "./textures/pets/teacup_calico.svg",
     "color": "#f7efe4",
     "accentColor": "#e09052",
     "description": "Purrs beside the kettles and loves mint leaves."
+  },
+  {
+    "id": "sakura_calico",
+    "name": "Sakura Calico",
+    "emoji": "🐱",
+    "cost": 210,
+    "currency": "coins",
+    "reputationBonus": 15,
+    "unlockLevel": 2,
+    "petCooldownSec": 38,
+    "coinDrop": 22,
+    "jadeDrop": 0,
+    "xpDrop": 10,
+    "textureUrl": "./textures/pets/sakura_calico.svg",
+    "color": "#fff5f8",
+    "accentColor": "#f5a3be",
+    "description": "Soft blossom kitten who naps in warm sunbeams."
   },
   {
     "id": "matcha_shiba",
@@ -27,9 +45,27 @@
     "coinDrop": 28,
     "jadeDrop": 0,
     "xpDrop": 12,
+    "textureUrl": "./textures/pets/matcha_shiba.svg",
     "color": "#e3ba7d",
     "accentColor": "#72b073",
     "description": "Bouncy scarf-wearing pup greeting every guest."
+  },
+  {
+    "id": "honey_shiba",
+    "name": "Honey Shiba",
+    "emoji": "🐶",
+    "cost": 340,
+    "currency": "coins",
+    "reputationBonus": 22,
+    "unlockLevel": 4,
+    "petCooldownSec": 42,
+    "coinDrop": 34,
+    "jadeDrop": 0,
+    "xpDrop": 15,
+    "textureUrl": "./textures/pets/honey_shiba.svg",
+    "color": "#f7d57e",
+    "accentColor": "#d44d68",
+    "description": "Golden pup wearing a berry-red winter scarf."
   },
   {
     "id": "steam_sprite",
@@ -43,6 +79,7 @@
     "coinDrop": 22,
     "jadeDrop": 1,
     "xpDrop": 18,
+    "textureUrl": "./textures/pets/steam_sprite.svg",
     "color": "#e8f7fa",
     "accentColor": "#b896e8",
     "description": "Shy teapot spirit that giggles out tiny jade drops."
@@ -59,6 +96,7 @@
     "coinDrop": 45,
     "jadeDrop": 2,
     "xpDrop": 28,
+    "textureUrl": "./textures/pets/jade_dragonet.svg",
     "color": "#5cc4a7",
     "accentColor": "#f5d178",
     "description": "Miniature dragon who gently warms the kettles."

@@ -64,6 +64,32 @@ export function getSurfaceTexture(url: string, rasterSize = 512): CachedTexture 
   return null;
 }
 
+export type { CachedTexture };
+
+/**
+ * Draws a cached SVG/PNG sprite centered horizontally at (cx, cy) with
+ * vertical anchor `anchorY` (1 = bottom-aligned to cy, 0.5 = centered).
+ */
+export function drawCenteredSprite(
+  ctx: CanvasRenderingContext2D,
+  tex: CachedTexture,
+  cx: number,
+  cy: number,
+  drawW: number,
+  drawH: number,
+  anchorY = 0.85,
+  flipX = false,
+): void {
+  if (!tex.source || tex.width <= 0 || tex.height <= 0) return;
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.translate(cx, cy);
+  if (flipX) ctx.scale(-1, 1);
+  ctx.drawImage(tex.source, -drawW * 0.5, -drawH * anchorY, drawW, drawH);
+  ctx.restore();
+}
+
 /**
  * Affine-wraps a flat 2D seamless texture onto an arbitrary parallelogram defined by:
  *   p0 = texture (0, 0) corner

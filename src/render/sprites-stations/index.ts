@@ -1,5 +1,7 @@
 import { PALETTE } from '../../contracts/constants';
 import type { StationEntity } from '../../contracts/types';
+import { getDecor } from '../../data/decor';
+import { drawCenteredSprite, getSurfaceTexture } from '../room/textures';
 import { drawBasicDecor } from './decor-basic';
 import { drawMagicDecor } from './decor-magic';
 import { drawKettleSprite } from './kettle';
@@ -28,15 +30,55 @@ export function drawStation(
       drawPlanterSprite(ctx, station.planter, cx, cy, zoom, timeSec);
       break;
     case 'kettle':
-      drawKettleSprite(ctx, station.kettle, cx, cy, zoom, timeSec);
+      drawKettleSprite(ctx, station.kettle, cx, cy, zoom, timeSec, station.variant);
       break;
     case 'display_table':
-      drawDisplayTableSprite(ctx, station.display, cx, cy, zoom, timeSec);
+      drawDisplayTableSprite(ctx, station.display, cx, cy, zoom, timeSec, station.variant);
       break;
-    case 'decor':
-      if (station.decorId && !drawBasicDecor(ctx, station.decorId, cx, cy, zoom, timeSec)) {
+    case 'decor': {
+      if (!station.decorId) break;
+      const def = getDecor(station.decorId);
+
+      // Subtle animated ambient halo for glowing lamps & lanterns
+      if (def.lightEffect === 'glow') {
+        const pulse = 0.24 + Math.sin(timeSec * 2.8 + cx * 0.03) * 0.07;
+        const g = ctx.createRadialGradient(cx, cy - 32 * zoom, 2 * zoom, cx, cy - 32 * zoom, 30 * zoom);
+        g.addColorStop(0, `rgba(255, 228, 145, ${pulse})`);
+        g.addColorStop(1, 'rgba(255, 195, 95, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(cx, cy - 32 * zoom, 30 * zoom, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (def.textureUrl) {
+        const tex = getSurfaceTexture(def.textureUrl, 256);
+        if (tex) {
+          const isRug = station.decorId === 'pastel_rug' || station.decorId === 'jade_rug';
+          const isCushion = station.decorId === 'velvet_cushion' || station.decorId === 'emerald_cushion';
+          const isArch = station.decorId === 'flower_arch';
+          const isShelf = station.decorId === 'tea_bookshelf';
+          const isFloating = station.decorId === 'crystal_lamp' || station.decorId === 'moon_lamp';
+          const floatOff = isFloating ? Math.sin(timeSec * 2.8 + cx * 0.02) * 3.5 * zoom : 0;
+
+          if (isRug) {
+            drawCenteredSprite(ctx, tex, cx, cy, 86 * zoom, 48 * zoom, 0.5);
+          } else if (isCushion) {
+            drawCenteredSprite(ctx, tex, cx, cy + 4 * zoom, 52 * zoom, 35 * zoom, 0.65);
+          } else if (isArch) {
+            drawCenteredSprite(ctx, tex, cx, cy + 6 * zoom, 72 * zoom, 54 * zoom, 0.88);
+          } else if (isShelf) {
+            drawCenteredSprite(ctx, tex, cx, cy + 12 * zoom, 68 * zoom, 75 * zoom, 0.88);
+          } else {
+            drawCenteredSprite(ctx, tex, cx, cy + 8 * zoom + floatOff, 58 * zoom, 66 * zoom, 0.88);
+          }
+          break;
+        }
+      }
+      if (!drawBasicDecor(ctx, station.decorId, cx, cy, zoom, timeSec)) {
         drawMagicDecor(ctx, station.decorId, cx, cy, zoom, timeSec);
       }
       break;
+    }
   }
 }

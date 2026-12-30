@@ -9,6 +9,7 @@
     "harvestYield": 2,
     "xpReward": 5,
     "unlockLevel": 1,
+    "textureUrl": "./textures/plants/mint.svg",
     "color": "#6ec48b",
     "accentColor": "#b6f0c6",
     "description": "Crisp garden mint with sparkling morning dew."
@@ -23,6 +24,7 @@
     "harvestYield": 2,
     "xpReward": 7,
     "unlockLevel": 1,
+    "textureUrl": "./textures/plants/chamomile.svg",
     "color": "#f4d36a",
     "accentColor": "#fff4b8",
     "description": "Golden daisy petals that soothe sleepy wizards."
@@ -37,6 +39,7 @@
     "harvestYield": 2,
     "xpReward": 10,
     "unlockLevel": 2,
+    "textureUrl": "./textures/plants/hibiscus.svg",
     "color": "#e35d78",
     "accentColor": "#ffb3c1",
     "description": "Tart crimson blossoms that glow in hot water."
@@ -51,6 +54,7 @@
     "harvestYield": 2,
     "xpReward": 14,
     "unlockLevel": 3,
+    "textureUrl": "./textures/plants/sakura.svg",
     "color": "#f5a3be",
     "accentColor": "#ffe1eb",
     "description": "Drifting spring petals from an enchanted tree."
@@ -65,6 +69,7 @@
     "harvestYield": 2,
     "xpReward": 18,
     "unlockLevel": 4,
+    "textureUrl": "./textures/plants/matcha.svg",
     "color": "#5aa15c",
     "accentColor": "#c8f09c",
     "description": "Shade-grown emerald leaf dusted with energy."
@@ -79,6 +84,7 @@
     "harvestYield": 2,
     "xpReward": 22,
     "unlockLevel": 5,
+    "textureUrl": "./textures/plants/jasmine.svg",
     "color": "#e8e3f7",
     "accentColor": "#b8a4e8",
     "description": "Night-blooming buds fragrant under starlight."
@@ -93,6 +99,7 @@
     "harvestYield": 2,
     "xpReward": 28,
     "unlockLevel": 6,
+    "textureUrl": "./textures/plants/ginger.svg",
     "color": "#e07f47",
     "accentColor": "#ffd185",
     "description": "Warm ember root that makes kettles whistle."
@@ -107,6 +114,7 @@
     "harvestYield": 2,
     "xpReward": 36,
     "unlockLevel": 8,
+    "textureUrl": "./textures/plants/lotus.svg",
     "color": "#8ec8f2",
     "accentColor": "#e3f5ff",
     "description": "Rare sky-floating bloom harvested at dawn."

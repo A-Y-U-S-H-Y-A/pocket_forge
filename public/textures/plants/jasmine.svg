@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 60 60">
+  <path d="M30 56 V24" fill="none" stroke="#3c5e42" stroke-width="3.2" stroke-linecap="round"/>
+  <ellipse cx="19" cy="43" rx="8.5" ry="4.5" transform="rotate(-26 19 43)" fill="#629e6c" stroke="#244726" stroke-width="1.6"/>
+  <ellipse cx="41" cy="43" rx="8.5" ry="4.5" transform="rotate(26 41 43)" fill="#629e6c" stroke="#244726" stroke-width="1.6"/>
+  <!-- Crescent moonlit jasmine bloom -->
+  <path d="M34 8 A16 16 0 1 0 43 34 A13 13 0 0 1 34 8 Z" fill="#e8e3f7" stroke="#4a3869" stroke-width="2"/>
+  <circle cx="24" cy="20" r="3" fill="#b8a4e8"/>
+  <circle cx="42" cy="18" r="2.6" fill="#fff9d6"/>
+</svg>

@@ -69,7 +69,7 @@ export type UIAction =
   | { type: 'APPLY_TEA_TO_CUSTOMER'; customerId: string; cupUid: string }
   | { type: 'PET_MASCOT'; petId: string }
   | { type: 'CLEAN_TRASH'; trashId: string }
-  | { type: 'BUY_STATION'; stationType: StationBuyId }
+  | { type: 'BUY_STATION'; stationType: StationBuyId; variant?: string }
   | { type: 'BUY_DECOR'; decorId: DecorId }
   | { type: 'BUY_PLANT'; ingredientId: IngredientId }
   | { type: 'BUY_PET'; petId: PetId }

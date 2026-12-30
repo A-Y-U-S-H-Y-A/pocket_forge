@@ -80,7 +80,11 @@ export function dispatchUIAction(
     case 'BUY_STATION':
       state.activeModal = 'none';
       state.decorateMode = true;
-      state.pendingPlacement = { kind: 'buy_station', stationType: action.stationType };
+      state.pendingPlacement = {
+        kind: 'buy_station',
+        stationType: action.stationType,
+        stationVariant: action.variant,
+      };
       break;
     case 'BUY_DECOR':
       state.activeModal = 'none';

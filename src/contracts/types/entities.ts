@@ -55,6 +55,7 @@ export interface StationEntity {
   gx: number;
   gy: number;
   decorId?: DecorId;
+  variant?: string;
   wallSide?: 'left' | 'right';
   wallIndex?: number;
   doorOpen?: boolean;

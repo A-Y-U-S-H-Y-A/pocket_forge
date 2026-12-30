@@ -3,16 +3,16 @@ import {
   TRASH_CLEAN_COINS,
   TRASH_CLEAN_XP,
   TRASH_SPAWN_CHANCE,
-  TRASH_SPAWN_INTERVAL_SEC,
 } from '../../contracts/constants';
 import type { GameState } from '../../contracts/types';
 import type { EventBus } from '../../core/event-bus';
-import { clamp, nextId, pickRandom, randomRange } from '../../core/id-gen';
+import { clamp, nextId, pickRandom } from '../../core/id-gen';
 import { addXp } from '../economy/currency';
 
 const TRASH_KINDS = ['spill', 'cup', 'crumbs'] as const;
 
 export function maybeSpawnTrash(state: GameState, gx: number, gy: number, nowMs = Date.now()): boolean {
+  if (state.customers.length === 0) return false;
   if (state.trash.length >= MAX_TRASH_COUNT) return false;
   if (Math.random() >= TRASH_SPAWN_CHANCE) return false;
   const tx = clamp(Math.round(gx), 1, state.gridW - 2);
@@ -29,10 +29,11 @@ export function maybeSpawnTrash(state: GameState, gx: number, gy: number, nowMs 
 }
 
 /**
- * Picks a random empty floor tile (not occupied by a station or existing trash)
- * and spawns trash there. Returns true if trash was spawned.
+ * Picks a random empty floor tile (not occupied by a station, pet, or existing trash)
+ * and spawns trash there only while customers are present in the shop.
  */
 export function spawnTrashRandomly(state: GameState, bus: EventBus): boolean {
+  if (state.customers.length === 0) return false;
   if (state.trash.length >= MAX_TRASH_COUNT) return false;
   if (Math.random() >= TRASH_SPAWN_CHANCE) return false;
 
@@ -41,8 +42,9 @@ export function spawnTrashRandomly(state: GameState, bus: EventBus): boolean {
   for (let gy = 2; gy < state.gridH - 1; gy += 1) {
     for (let gx = 1; gx < state.gridW - 1; gx += 1) {
       const occupied = state.stations.some((s) => s.gx === gx && s.gy === gy);
+      const hasPet = state.pets.some((p) => Math.round(p.gx) === gx && Math.round(p.gy) === gy);
       const alreadyTrash = state.trash.some((t) => t.gx === gx && t.gy === gy);
-      if (!occupied && !alreadyTrash) {
+      if (!occupied && !hasPet && !alreadyTrash) {
         emptyTiles.push({ gx, gy });
       }
     }

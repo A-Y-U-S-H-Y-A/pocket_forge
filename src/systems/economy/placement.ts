@@ -22,6 +22,7 @@ import { nextId } from '../../core/id-gen';
 import { isInBounds } from '../../core/iso-math';
 import { getDecor } from '../../data/decor';
 import { getIngredient } from '../../data/ingredients';
+import { getStationVariant } from '../../data/stations';
 import { recomputeReputation, spendCoins, spendJade } from './currency';
 
 export function isWallDecorId(decorId: DecorId): boolean {
@@ -202,16 +203,30 @@ export function placeBoughtStation(
   gx: number,
   gy: number,
   bus: EventBus,
+  variant?: string,
 ): boolean {
   if (!canPlaceAt(state, gx, gy)) {
     bus.emit({ type: 'sfx', sfx: 'error' });
     bus.emit({ type: 'toast', text: 'Cannot place there!', tone: 'warn' });
     return false;
   }
-  const price = STATION_PRICES[stationType];
-  if (state.level < price.unlockLevel || !spendCoins(state, price.coins)) {
+  const varDef =
+    stationType === 'kettle' || stationType === 'display_table'
+      ? getStationVariant(stationType, variant)
+      : null;
+  const unlockLevel = varDef ? varDef.unlockLevel : STATION_PRICES[stationType].unlockLevel;
+  const cost = varDef ? varDef.cost : STATION_PRICES[stationType].coins;
+  const currency = varDef ? varDef.currency : 'coins';
+
+  if (state.level < unlockLevel) {
     bus.emit({ type: 'sfx', sfx: 'error' });
-    bus.emit({ type: 'toast', text: 'Not enough coins!', tone: 'warn' });
+    bus.emit({ type: 'toast', text: `Unlocks at Level ${unlockLevel}`, tone: 'warn' });
+    return false;
+  }
+  const paid = currency === 'coins' ? spendCoins(state, cost) : spendJade(state, cost);
+  if (!paid) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: `Not enough ${currency}!`, tone: 'warn' });
     return false;
   }
   let entity: StationEntity;
@@ -222,7 +237,7 @@ export function placeBoughtStation(
     };
   } else if (stationType === 'kettle') {
     entity = {
-      id: nextId(state, 'kt'), type: 'kettle', gx, gy,
+      id: nextId(state, 'kt'), type: 'kettle', gx, gy, variant: varDef?.id,
       kettle: {
         teaId: null, progressSec: 0, brewDurationSec: 0, ready: false,
         mixAttempted: false, mixQuality: 'normal', mixMultiplier: 1,
@@ -231,7 +246,7 @@ export function placeBoughtStation(
     };
   } else {
     entity = {
-      id: nextId(state, 'tb'), type: 'display_table', gx, gy,
+      id: nextId(state, 'tb'), type: 'display_table', gx, gy, variant: varDef?.id,
       display: { maxSlots: MAX_DISPLAY_SLOTS, slots: [] },
     };
   }
@@ -359,12 +374,24 @@ export function sellStation(state: GameState, stationId: string, bus: EventBus):
       bus.emit({ type: 'toast', text: 'Keep at least one of each station!', tone: 'warn' });
       return false;
     }
-    const baseCost = st.type === 'planter' && st.planter?.ingredientId
-      ? getIngredient(st.planter.ingredientId).plantCost
-      : STATION_PRICES[st.type].coins;
-    const refund = Math.max(1, Math.floor(baseCost * SELL_REFUND_RATIO));
-    state.coins += refund;
-    bus.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: `+${refund}c`, color: '#ffd966' });
+    if (st.type === 'kettle' || st.type === 'display_table') {
+      const varDef = getStationVariant(st.type, st.variant);
+      const refund = Math.max(1, Math.floor(varDef.cost * SELL_REFUND_RATIO));
+      if (varDef.currency === 'coins') {
+        state.coins += refund;
+        bus.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: `+${refund}c`, color: '#ffd966' });
+      } else {
+        state.jade += refund;
+        bus.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: `+${refund} Jade`, color: '#69f0d2' });
+      }
+    } else {
+      const baseCost = st.type === 'planter' && st.planter?.ingredientId
+        ? getIngredient(st.planter.ingredientId).plantCost
+        : STATION_PRICES[st.type].coins;
+      const refund = Math.max(1, Math.floor(baseCost * SELL_REFUND_RATIO));
+      state.coins += refund;
+      bus.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: `+${refund}c`, color: '#ffd966' });
+    }
   } else if (st.decorId) {
     const def = getDecor(st.decorId);
     const refund = Math.max(1, Math.floor(def.cost * SELL_REFUND_RATIO));

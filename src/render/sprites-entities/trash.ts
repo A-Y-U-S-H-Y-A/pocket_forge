@@ -1,4 +1,11 @@
 import type { TrashEntity } from '../../contracts/types';
+import { drawCenteredSprite, getSurfaceTexture } from '../room/textures';
+
+const TRASH_TEX: Record<TrashEntity['kind'], string> = {
+  spill: './textures/trash/spill.svg',
+  cup: './textures/trash/cup.svg',
+  crumbs: './textures/trash/crumbs.svg',
+};
 
 export function drawTrash(
   ctx: CanvasRenderingContext2D,
@@ -8,7 +15,12 @@ export function drawTrash(
   z: number,
   timeSec: number,
 ): void {
-  if (trash.kind === 'spill') {
+  const tex = getSurfaceTexture(TRASH_TEX[trash.kind], 160);
+  if (tex) {
+    const w = trash.kind === 'spill' ? 40 * z : 34 * z;
+    const h = trash.kind === 'cup' ? 28 * z : 24 * z;
+    drawCenteredSprite(ctx, tex, cx, cy + 4 * z, w, h, 0.55);
+  } else if (trash.kind === 'spill') {
     ctx.fillStyle = 'rgba(72, 138, 102, 0.78)';
     ctx.strokeStyle = '#2c5942';
     ctx.lineWidth = 1.6 * z;

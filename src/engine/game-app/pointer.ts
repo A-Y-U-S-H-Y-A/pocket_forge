@@ -152,7 +152,7 @@ export function handleSceneClick(
     if (!isInBounds(g.gx, g.gy, state.gridW, state.gridH)) return;
     let ok = false;
     if (p.kind === 'buy_station' && p.stationType) {
-      ok = placeBoughtStation(state, p.stationType, g.gx, g.gy, bus);
+      ok = placeBoughtStation(state, p.stationType, g.gx, g.gy, bus, p.stationVariant);
     } else if (p.kind === 'buy_plant' && p.ingredientId) {
       ok = placeBoughtPlant(state, p.ingredientId, g.gx, g.gy, bus);
     } else if (p.kind === 'buy_pet' && p.petId) {

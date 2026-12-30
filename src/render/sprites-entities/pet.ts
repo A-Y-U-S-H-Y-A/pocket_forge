@@ -1,6 +1,7 @@
 import { PALETTE } from '../../contracts/constants';
 import type { PetEntity } from '../../contracts/types';
 import { getPet } from '../../data/pets';
+import { drawCenteredSprite, getSurfaceTexture } from '../room/textures';
 
 function drawHeart(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
   ctx.fillStyle = '#f2577a';
@@ -43,6 +44,10 @@ export function drawPet(
     ctx.stroke();
   }
 
+  const petTex = def.textureUrl ? getSurfaceTexture(def.textureUrl, 256) : null;
+  if (petTex) {
+    drawCenteredSprite(ctx, petTex, cx, py + 11 * z, 52 * z, 52 * z, 0.85, pet.facing < 0);
+  } else {
   // Creature body with crisp storybook outline
   ctx.fillStyle = def.color;
   ctx.strokeStyle = '#3d200d';
@@ -108,6 +113,7 @@ export function drawPet(
   ctx.arc(cx - 4.8 * z, py - 12.6 * z, 0.7 * z, 0, Math.PI * 2);
   ctx.arc(cx + 3.6 * z, py - 12.6 * z, 0.7 * z, 0, Math.PI * 2);
   ctx.fill();
+  }
 
   if (pet.petCooldownLeft <= 0) {
     drawHeart(ctx, cx, py - 35 * z + Math.sin(timeSec * 5) * 3 * z, 7.5 * z);

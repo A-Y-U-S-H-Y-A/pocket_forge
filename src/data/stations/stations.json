@@ -1,0 +1,90 @@
+[
+  {
+    "id": "classic_brass",
+    "stationType": "kettle",
+    "name": "Brass Kettle",
+    "cost": 140,
+    "currency": "coins",
+    "reputationBonus": 4,
+    "unlockLevel": 1,
+    "textureUrl": "./textures/stations/kettle_brass.svg",
+    "description": "Warm hammered brass kettle over a cozy stone hearth."
+  },
+  {
+    "id": "copper_hearth",
+    "stationType": "kettle",
+    "name": "Copper Kettle",
+    "cost": 195,
+    "currency": "coins",
+    "reputationBonus": 6,
+    "unlockLevel": 2,
+    "textureUrl": "./textures/stations/kettle_copper.svg",
+    "description": "Burnished copper kettle that brews with rustic glow."
+  },
+  {
+    "id": "sakura_porcelain",
+    "stationType": "kettle",
+    "name": "Sakura Kettle",
+    "cost": 260,
+    "currency": "coins",
+    "reputationBonus": 9,
+    "unlockLevel": 3,
+    "textureUrl": "./textures/stations/kettle_sakura.svg",
+    "description": "Glazed blush porcelain kettle with gilded blossom trim."
+  },
+  {
+    "id": "jade_dynasty",
+    "stationType": "kettle",
+    "name": "Jade Kettle",
+    "cost": 10,
+    "currency": "jade",
+    "reputationBonus": 14,
+    "unlockLevel": 2,
+    "textureUrl": "./textures/stations/kettle_jade.svg",
+    "description": "Celadon jade heirloom kettle humming with quiet magic."
+  },
+  {
+    "id": "cream_linen",
+    "stationType": "display_table",
+    "name": "Cream Table",
+    "cost": 110,
+    "currency": "coins",
+    "reputationBonus": 3,
+    "unlockLevel": 1,
+    "textureUrl": "./textures/stations/table_cream.svg",
+    "description": "Mahogany table draped in cream linen with a rose runner."
+  },
+  {
+    "id": "rose_velvet",
+    "stationType": "display_table",
+    "name": "Rose Table",
+    "cost": 150,
+    "currency": "coins",
+    "reputationBonus": 5,
+    "unlockLevel": 2,
+    "textureUrl": "./textures/stations/table_rose.svg",
+    "description": "Scalloped blush velvet cloth trimmed in warm gold."
+  },
+  {
+    "id": "sage_marble",
+    "stationType": "display_table",
+    "name": "Sage Table",
+    "cost": 195,
+    "currency": "coins",
+    "reputationBonus": 7,
+    "unlockLevel": 3,
+    "textureUrl": "./textures/stations/table_sage.svg",
+    "description": "Pale botanical sage tablecloth with cream embroidery."
+  },
+  {
+    "id": "starlight_wood",
+    "stationType": "display_table",
+    "name": "Starlight Table",
+    "cost": 8,
+    "currency": "jade",
+    "reputationBonus": 12,
+    "unlockLevel": 3,
+    "textureUrl": "./textures/stations/table_starlight.svg",
+    "description": "Midnight indigo velvet cloth dusted with tiny gold stars."
+  }
+]

@@ -10,6 +10,7 @@ import type { EventBus } from '../../core/event-bus';
 import { getDecor } from '../../data/decor';
 import { getLevelDef, getLevelForXp } from '../../data/levels';
 import { getPet } from '../../data/pets';
+import { getStationVariant } from '../../data/stations';
 import {
   DEFAULT_EDGE_STYLE,
   DEFAULT_FLOOR_STYLE,
@@ -44,6 +45,8 @@ export function recomputeReputation(state: GameState): number {
   for (const st of state.stations) {
     if (st.type === 'decor' && st.decorId) {
       rep += getDecor(st.decorId).reputationBonus;
+    } else if (st.type === 'kettle' || st.type === 'display_table') {
+      rep += getStationVariant(st.type, st.variant).reputationBonus;
     } else if (st.type !== 'decor') {
       rep += STATION_PRICES[st.type].repBonus;
     }

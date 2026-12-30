@@ -1,5 +1,7 @@
 import type { DisplayData } from '../../contracts/types';
+import { getStationVariant } from '../../data/stations';
 import { getTea } from '../../data/teas';
+import { drawCenteredSprite, getSurfaceTexture } from '../room/textures';
 
 export function drawDisplayTableSprite(
   ctx: CanvasRenderingContext2D,
@@ -8,7 +10,13 @@ export function drawDisplayTableSprite(
   cy: number,
   z: number,
   timeSec: number,
+  variant?: string,
 ): void {
+  const varDef = getStationVariant('display_table', variant);
+  const tex = getSurfaceTexture(varDef.textureUrl, 256);
+  if (tex) {
+    drawCenteredSprite(ctx, tex, cx, cy + 16 * z, 78 * z, 68 * z, 0.88);
+  } else {
   // Ground shadow
   ctx.fillStyle = 'rgba(38, 16, 6, 0.34)';
   ctx.beginPath();
@@ -70,6 +78,7 @@ export function drawDisplayTableSprite(
   ctx.lineTo(cx - 23 * z, cy - 18 * z);
   ctx.closePath();
   ctx.fill();
+  }
 
   if (!display) return;
   const offsets =

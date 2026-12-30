@@ -23,6 +23,7 @@ export interface IngredientDef {
   harvestYield: number;
   xpReward: number;
   unlockLevel: number;
+  textureUrl?: string;
   color: string;
   accentColor: string;
   description: string;
@@ -89,6 +90,7 @@ export interface PetDef {
   coinDrop: number;
   jadeDrop: number;
   xpDrop: number;
+  textureUrl?: string;
   color: string;
   accentColor: string;
   description: string;
@@ -102,10 +104,23 @@ export interface CustomerTypeDef {
   patienceSec: number;
   tipMultiplier: number;
   favoriteTeas: TeaId[];
+  textureUrl?: string;
   bodyColor: string;
   hairColor: string;
   hatColor: string;
   style: 'fairy' | 'wizard' | 'merchant' | 'elf' | 'nomad' | 'duchess';
+}
+
+export interface StationVariantDef {
+  id: string;
+  stationType: 'kettle' | 'display_table';
+  name: string;
+  cost: number;
+  currency: CurrencyType;
+  reputationBonus: number;
+  unlockLevel: number;
+  textureUrl: string;
+  description: string;
 }
 
 export interface QuestDef {

@@ -1,6 +1,7 @@
 import { PALETTE } from '../../contracts/constants';
 import type { PlanterData } from '../../contracts/types';
 import { getIngredient } from '../../data/ingredients';
+import { drawCenteredSprite, getSurfaceTexture } from '../room/textures';
 
 function drawFourPointStar(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, fill: string): void {
   ctx.fillStyle = fill;
@@ -25,6 +26,13 @@ export function drawPlanterSprite(
   z: number,
   timeSec: number,
 ): void {
+  const potTex = getSurfaceTexture(
+    planter?.watered ? './textures/plants/pot_wet.svg' : './textures/plants/pot_dry.svg',
+    256,
+  );
+  if (potTex) {
+    drawCenteredSprite(ctx, potTex, cx, cy + 14 * z, 64 * z, 55 * z, 0.86);
+  } else {
   // Ground AO shadow
   ctx.fillStyle = 'rgba(38, 16, 6, 0.34)';
   ctx.beginPath();
@@ -85,12 +93,18 @@ export function drawPlanterSprite(
   ctx.lineTo(cx, cy - 27 * z);
   ctx.lineTo(cx + 22 * z, cy - 17 * z);
   ctx.stroke();
+  }
 
   if (!planter || !planter.ingredientId) return;
   const ing = getIngredient(planter.ingredientId);
   const ratio = Math.max(0, Math.min(1, planter.progressSec / Math.max(0.1, planter.growDurationSec)));
   const sway = Math.sin(timeSec * 3 + cx * 0.05) * (planter.ready ? 3 : 1.2) * z;
 
+  const herbTex = ing.textureUrl ? getSurfaceTexture(ing.textureUrl, 256) : null;
+  if (herbTex) {
+    const scale = 0.42 + ratio * 0.62;
+    drawCenteredSprite(ctx, herbTex, cx + sway * 0.5, cy - 14 * z, 46 * scale * z, 46 * scale * z, 0.9);
+  } else {
   // Shaded stem
   ctx.strokeStyle = '#336136';
   ctx.lineWidth = 3.2 * z;
@@ -132,6 +146,7 @@ export function drawPlanterSprite(
     ctx.beginPath();
     ctx.arc(cx - 2 * z + sway, cy - (38 + ratio * 10) * z, 2.2 * z, 0, Math.PI * 2);
     ctx.fill();
+  }
   }
 
   if (planter.ready) {

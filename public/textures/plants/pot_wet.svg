@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="140" height="120" viewBox="0 0 70 60">
+  <ellipse cx="35" cy="49" rx="28" ry="11" fill="rgba(38,16,6,0.34)"/>
+  <polygon points="11,26 35,38 35,54 15,44" fill="#c76846" stroke="#4a2310" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="35,38 59,26 55,44 35,54" fill="#9c492e" stroke="#4a2310" stroke-width="2" stroke-linejoin="round"/>
+  <polyline points="13,36 35,47 57,36" fill="none" stroke="#e6b145" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Rich watered dark soil -->
+  <polygon points="35,14 59,26 35,38 11,26" fill="#3d2419" stroke="#4a2310" stroke-width="2.2" stroke-linejoin="round"/>
+  <polyline points="14,26 35,16 56,26" fill="none" stroke="#f2a885" stroke-width="1.6"/>
+  <circle cx="29" cy="24" r="2" fill="#82dcff" opacity="0.65"/>
+  <circle cx="42" cy="28" r="1.6" fill="#82dcff" opacity="0.6"/>
+</svg>

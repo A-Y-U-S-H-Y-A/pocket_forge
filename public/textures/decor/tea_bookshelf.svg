@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="176" viewBox="0 0 80 88">
+  <ellipse cx="42" cy="76" rx="30" ry="10" fill="rgba(38,16,6,0.34)"/>
+  <!-- Shaded right cabinet side face -->
+  <polygon points="46,24 62,16 62,72 46,80" fill="#4e2711" stroke="#381b09" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="49,29 59,24 59,66 49,71" fill="#43210e" stroke="#2c1406" stroke-width="1.2"/>
+  <!-- Left main cabinet face -->
+  <polygon points="18,10 46,24 46,80 18,66" fill="#854a22" stroke="#381b09" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Recessed upper cubby -->
+  <polygon points="21,19 43,30 43,47 21,36" fill="#331708" stroke="#381b09" stroke-width="1.5"/>
+  <polygon points="21,36 43,47 40,49 18,38" fill="#b8763e" stroke="#381b09" stroke-width="1"/>
+  <polygon points="23,26 27,28 27,39 23,37" fill="#d95978" stroke="#2b1306" stroke-width="1.1"/>
+  <polygon points="28,30 32,32 32,41.5 28,39.5" fill="#5ba895" stroke="#2b1306" stroke-width="1.1"/>
+  <polygon points="33,30 37,32 37,44 33,42" fill="#e6b84c" stroke="#2b1306" stroke-width="1.1"/>
+  <polygon points="38,34 41.5,36 41.5,46 38,44.2" fill="#8e6fc2" stroke="#2b1306" stroke-width="1.1"/>
+  <!-- Recessed lower cubby -->
+  <polygon points="21,42 43,53 43,70 21,59" fill="#331708" stroke="#381b09" stroke-width="1.5"/>
+  <polygon points="23,49 27,51 27,62 23,60" fill="#5ba895" stroke="#2b1306" stroke-width="1.1"/>
+  <polygon points="28,51 32,53 32,64.5 28,62.5" fill="#e6b84c" stroke="#2b1306" stroke-width="1.1"/>
+  <polygon points="33,55 37,57 37,67 33,65" fill="#8e6fc2" stroke="#2b1306" stroke-width="1.1"/>
+  <polygon points="38,56 41.5,58 41.5,69 38,67.2" fill="#d95978" stroke="#2b1306" stroke-width="1.1"/>
+  <!-- Overhanging top cornice molding -->
+  <polygon points="46,24 65,14.5 65,9 46,18.5" fill="#5c2e13" stroke="#381b09" stroke-width="1.8" stroke-linejoin="round"/>
+  <polygon points="15,9 46,24.5 46,18.5 15,3" fill="#a86431" stroke="#381b09" stroke-width="1.8" stroke-linejoin="round"/>
+  <polygon points="46,18.5 65,9 34,-6 15,3" fill="#d9985a" stroke="#381b09" stroke-width="1.8" stroke-linejoin="round" transform="translate(0,8)"/>
+</svg>

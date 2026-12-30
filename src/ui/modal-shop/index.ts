@@ -2,18 +2,18 @@ import {
   EXPANSION_HEIGHT_INCREMENT,
   EXPANSION_UNLOCK_LEVEL,
   EXPANSION_WIDTH_INCREMENT,
-  STATION_PRICES,
 } from '../../contracts/constants';
-import type { RoomSurfaceSlot, StationBuyId } from '../../contracts/ids';
+import type { RoomSurfaceSlot } from '../../contracts/ids';
 import type { GameState, UIAction } from '../../contracts/types';
 import { DECOR_LIST } from '../../data/decor';
 import { INGREDIENT_LIST } from '../../data/ingredients';
 import { PET_LIST } from '../../data/pets';
+import { getStationVariants } from '../../data/stations';
 import { formatDuration } from '../../core/id-gen';
 import { getSurfaceList, getSurfacePreviewUrl } from '../../data/surfaces';
 import { getSurfaceInventoryCount } from '../../systems/surfaces';
 import { canExpandGrid, expansionCost } from '../../systems/economy';
-import { svgClose, svgCoin, svgDecor, svgHerb, svgJade, svgPet, svgStar, svgStation } from '../icons';
+import { svgClose, svgCoin, svgDecor, svgHerb, svgJade, svgPet, svgStar } from '../icons';
 
 type ShopTab = 'stations' | 'plants' | 'decor' | 'pets' | 'surfaces' | 'expansion';
 
@@ -99,29 +99,49 @@ export class ShopModalView {
     grid.className = 'card-grid';
 
     if (this.activeTab === 'stations') {
-      const ids: StationBuyId[] = ['kettle', 'display_table'];
-      for (const id of ids) {
-        const info = STATION_PRICES[id];
-        const card = document.createElement('div');
-        card.className = 'item-card';
-        card.innerHTML = `
-          <div class="item-head">
-            <div class="item-swatch">${svgStation(id, 34)}</div>
-            <div>
-              <div class="item-title">${info.name}</div>
-              <div class="item-meta">${svgStar(13)} +${info.repBonus} Rep</div>
+      const sections: Array<{ type: 'kettle' | 'display_table'; label: string }> = [
+        { type: 'kettle', label: 'Magic Kettles' },
+        { type: 'display_table', label: 'Display Tables' },
+      ];
+      for (const sec of sections) {
+        const heading = document.createElement('div');
+        heading.className = 'section-label';
+        heading.textContent = sec.label;
+        this.bodyEl.appendChild(heading);
+
+        const secGrid = document.createElement('div');
+        secGrid.className = 'card-grid';
+        for (const v of getStationVariants(sec.type)) {
+          const locked = state.level < v.unlockLevel;
+          const canAfford = v.currency === 'coins' ? state.coins >= v.cost : state.jade >= v.cost;
+          const card = document.createElement('div');
+          card.className = `item-card${locked ? ' is-locked' : ''}`;
+          card.innerHTML = `
+            <div class="item-head">
+              <div class="item-swatch surface-swatch" style="background-image:url('${v.textureUrl}');background-size:contain;"></div>
+              <div>
+                <div class="item-title">${v.name}</div>
+                <div class="item-meta">${svgStar(13)} +${v.reputationBonus} Rep</div>
+              </div>
             </div>
-          </div>
-          <div class="item-desc">Place anywhere on an open floor tile.</div>
-        `;
-        const btn = document.createElement('button');
-        btn.className = 'ui-btn ui-btn-primary';
-        btn.innerHTML = `Buy ${svgCoin(15)} ${info.coins}`;
-        btn.disabled = state.coins < info.coins;
-        btn.addEventListener('click', () => this.onAction({ type: 'BUY_STATION', stationType: id }));
-        card.appendChild(btn);
-        grid.appendChild(card);
+            <div class="item-desc">${v.description}</div>
+          `;
+          const btn = document.createElement('button');
+          btn.className = `ui-btn ${v.currency === 'jade' ? 'ui-btn-jade' : 'ui-btn-primary'}`;
+          if (locked) {
+            btn.textContent = `Unlocks Lv.${v.unlockLevel}`;
+            btn.disabled = true;
+          } else {
+            btn.innerHTML = v.currency === 'jade' ? `Buy ${svgJade(15)} ${v.cost}` : `Buy ${svgCoin(15)} ${v.cost}`;
+            btn.disabled = !canAfford;
+            btn.addEventListener('click', () => this.onAction({ type: 'BUY_STATION', stationType: sec.type, variant: v.id }));
+          }
+          card.appendChild(btn);
+          secGrid.appendChild(card);
+        }
+        this.bodyEl.appendChild(secGrid);
       }
+      return;
     } else if (this.activeTab === 'plants') {
       for (const ing of INGREDIENT_LIST) {
         const locked = state.level < ing.unlockLevel;

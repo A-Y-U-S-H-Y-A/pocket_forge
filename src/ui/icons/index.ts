@@ -394,6 +394,41 @@ export function svgDecor(id: DecorId, size = 32): string {
         <circle cx="18" cy="25" r="3" fill="#ffe899" opacity="0.8"/>
         <circle cx="24" cy="22" r="2" fill="#f7cf68" stroke="#5c380c" stroke-width="1"/>
       </svg>`;
+    case 'jade_rug':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+        <polygon points="18,7 33,18 18,29 3,18" fill="#3a8c78" stroke="#184239" stroke-width="2" stroke-linejoin="round"/>
+        <polygon points="18,11 28,18 18,25 8,18" fill="#6cc2a8" stroke="#ffeab5" stroke-width="1.8"/>
+        <polygon points="18,14 23,18 18,22 13,18" fill="#98e0c9" stroke="#f0c859" stroke-width="1.2"/>
+      </svg>`;
+    case 'rose_lantern':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+        <path d="M18 4v5M18 27v5" stroke="#5e2036" stroke-width="2.4" stroke-linecap="round"/>
+        <rect x="13" y="8" width="10" height="3" rx="1" fill="#5e2036"/>
+        <ellipse cx="18" cy="18" rx="9" ry="9" fill="#f598b5" stroke="#5e2036" stroke-width="2"/>
+        <ellipse cx="15" cy="15" rx="3.5" ry="2.2" fill="#fff5f8" opacity="0.8"/>
+        <rect x="13" y="25" width="10" height="3" rx="1" fill="#5e2036"/>
+        <path d="M18 28v5" stroke="#f0c259" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>`;
+    case 'cherry_bonsai':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+        <rect x="9" y="24" width="18" height="7" rx="2" fill="#6b5248" stroke="#30201a" stroke-width="1.8"/>
+        <path d="M18 24c-2-5 1-8 0-12" fill="none" stroke="#523020" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="12" cy="15" r="5.5" fill="#ed8fab" stroke="#6e2c42" stroke-width="1.5"/>
+        <circle cx="24" cy="14" r="5.5" fill="#f7a8c0" stroke="#6e2c42" stroke-width="1.5"/>
+        <circle cx="18" cy="10" r="6" fill="#ffd9e5" stroke="#6e2c42" stroke-width="1.5"/>
+      </svg>`;
+    case 'emerald_cushion':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+        <ellipse cx="18" cy="20" rx="13" ry="8.5" fill="#367a63" stroke="#1b4536" stroke-width="2"/>
+        <ellipse cx="18" cy="19" rx="12" ry="7.2" fill="none" stroke="#f2c85b" stroke-width="1.2"/>
+        <circle cx="18" cy="18.5" r="2.5" fill="#f2c85b" stroke="#5e3e0c" stroke-width="1"/>
+      </svg>`;
+    case 'moon_lamp':
+      return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
+        <ellipse cx="18" cy="29" rx="8" ry="3.5" fill="#6b4528" stroke="#301c0c" stroke-width="1.8"/>
+        <path d="M21 7 A10 10 0 1 0 26 23 A8 8 0 0 1 21 7 Z" fill="#ffe485" stroke="#7d5212" stroke-width="1.8"/>
+        <circle cx="24" cy="12" r="1.8" fill="#fffce0"/>
+      </svg>`;
   }
 }
 
@@ -420,7 +455,9 @@ export function svgPet(id: PetId, size = 34): string {
   }
   const scarf = id === 'matcha_shiba'
     ? '<rect x="10" y="26" width="16" height="4" rx="2" fill="#56a64c" stroke="#244a20" stroke-width="1.3"/>'
-    : '';
+    : id === 'honey_shiba'
+      ? '<rect x="10" y="26" width="16" height="4" rx="2" fill="#d44d68" stroke="#591826" stroke-width="1.3"/>'
+      : '';
   return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" aria-hidden="true">
     <path d="M9 15l3-9 6 5 6-5 3 9" fill="${p.accentColor}" stroke="#472714" stroke-width="1.7" stroke-linejoin="round"/>
     <circle cx="18" cy="20" r="10.5" fill="${p.color}" stroke="#472714" stroke-width="2"/>

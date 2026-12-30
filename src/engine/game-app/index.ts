@@ -152,10 +152,12 @@ export class GameApp {
       saveGameState(this.state);
     }
 
-    this.state.nextTrashTimer += dtSec;
-    if (this.state.nextTrashTimer >= TRASH_SPAWN_INTERVAL_SEC) {
-      this.state.nextTrashTimer = 0;
-      spawnTrashRandomly(this.state, this.bus);
+    if (this.state.customers.length > 0) {
+      this.state.nextTrashTimer += dtSec;
+      if (this.state.nextTrashTimer >= TRASH_SPAWN_INTERVAL_SEC) {
+        this.state.nextTrashTimer = 0;
+        spawnTrashRandomly(this.state, this.bus);
+      }
     }
 
     this.uiTimer += dtSec;
