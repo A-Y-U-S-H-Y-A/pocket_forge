@@ -7,7 +7,7 @@ import { applyTeaToCustomer } from '../../systems/customers';
 import { stockDisplayTable } from '../../systems/displays';
 import { recomputeReputation, sellStation, expandGrid, toggleShopDoor } from '../../systems/economy';
 import { petMascot, sellPet } from '../../systems/pets';
-import { harvestPlanter, speedUpPlanter, waterPlanter } from '../../systems/planters';
+import { buyIngredient, harvestPlanter, speedUpPlanter, waterPlanter } from '../../systems/planters';
 import { claimQuestReward } from '../../systems/quests';
 import { buySurfaceUnit } from '../../systems/surfaces';
 import { cleanTrash } from '../../systems/trash';
@@ -100,12 +100,17 @@ export function dispatchUIAction(
       state.decorateMode = true;
       state.pendingPlacement = { kind: 'buy_plant', ingredientId: action.ingredientId };
       break;
+    case 'BUY_INGREDIENT':
+      buyIngredient(state, action.ingredientId, bus);
+      break;
     case 'BUY_PET':
       state.activeModal = 'none';
       state.decorateMode = true;
       state.pendingPlacement = { kind: 'buy_pet', petId: action.petId };
       break;
     case 'START_MOVE_PET':
+      state.activeModal = 'none';
+      state.decorateMode = true;
       state.pendingPlacement = { kind: 'move_pet', movingPetId: action.petId };
       break;
     case 'SELL_PET':
@@ -124,6 +129,8 @@ export function dispatchUIAction(
       };
       break;
     case 'START_MOVE_STATION':
+      state.activeModal = 'none';
+      state.decorateMode = true;
       state.pendingPlacement = { kind: 'move_station', movingStationId: action.stationId };
       break;
     case 'SELL_STATION':

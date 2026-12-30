@@ -72,6 +72,7 @@ export type UIAction =
   | { type: 'BUY_STATION'; stationType: StationBuyId; variant?: string }
   | { type: 'BUY_DECOR'; decorId: DecorId }
   | { type: 'BUY_PLANT'; ingredientId: IngredientId }
+  | { type: 'BUY_INGREDIENT'; ingredientId: IngredientId }
   | { type: 'BUY_PET'; petId: PetId }
   | { type: 'START_MOVE_PET'; petId: string }
   | { type: 'SELL_PET'; petId: string }

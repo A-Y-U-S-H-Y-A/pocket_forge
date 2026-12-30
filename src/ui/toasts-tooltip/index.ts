@@ -251,8 +251,13 @@ export class ToastsTooltipView {
         } else {
           const tea = getTea(k.teaId);
           if (k.ready) {
-            lbl.textContent = `${tea.name} Ready`;
-            this.addBtn('Collect Cup', 'primary', () => this.onAction({ type: 'COLLECT_BREW', stationId: st.id }));
+            if (k.pendingCup) {
+              lbl.textContent = `${tea.name} · No empty table!`;
+              this.addBtn('No Empty Table', 'primary', () => this.onAction({ type: 'COLLECT_BREW', stationId: st.id }), true);
+            } else {
+              lbl.textContent = `${tea.name} Ready`;
+              this.addBtn('Collect Cup', 'primary', () => this.onAction({ type: 'COLLECT_BREW', stationId: st.id }));
+            }
           } else {
             lbl.textContent = `${tea.name} · ${formatDuration(k.brewDurationSec - k.progressSec)}`;
             if (MIX_GAME_ENABLED && !k.mixAttempted) this.addBtn('Stir!', 'honey', () => this.onAction({ type: 'TAP_MIX', stationId: st.id }));

@@ -8,7 +8,7 @@ import {
   SPEEDUP_JADE_COST,
 } from '../../contracts/constants';
 import type { BrewQuality, TeaId } from '../../contracts/ids';
-import type { GameState } from '../../contracts/types';
+import type { GameState, TeaCupItem } from '../../contracts/types';
 import type { EventBus } from '../../core/event-bus';
 import { nextId } from '../../core/id-gen';
 import { getTea } from '../../data/teas';
@@ -110,29 +110,26 @@ export function tapMix(state: GameState, stationId: string, bus: EventBus): Brew
   return st.kettle.mixQuality;
 }
 
-export function collectBrew(state: GameState, stationId: string, bus: EventBus): boolean {
-  const st = state.stations.find((s) => s.id === stationId && s.type === 'kettle' && s.kettle);
-  if (!st || !st.kettle || !st.kettle.teaId || !st.kettle.ready) return false;
-  const tea = getTea(st.kettle.teaId);
+function resetKettle(st: GameState['stations'][number]): void {
+  if (!st.kettle) return;
+  st.kettle.teaId = null;
+  st.kettle.progressSec = 0;
+  st.kettle.brewDurationSec = 0;
+  st.kettle.ready = false;
+  st.kettle.mixAttempted = false;
+  st.kettle.mixQuality = 'normal';
+  st.kettle.mixMultiplier = 1;
+  st.kettle.pendingCup = undefined;
+}
 
-  // Increment brew count for mastery and compute current mastery bonuses
-  const prevMastery = getTeaMasteryInfo(state, tea.id);
-  state.teaMastery[tea.id] = prevMastery.brewCount + 1;
-  const mastery = getTeaMasteryInfo(state, tea.id);
-
-  const totalQty = Math.max(1, (tea.brewQuantity ?? 1) + mastery.bonusQuantity);
-  const cup = {
-    uid: nextId(state, 'cup'),
-    teaId: tea.id,
-    quality: st.kettle.mixQuality,
-    sellMultiplier: st.kettle.mixMultiplier * mastery.sellMultiplier,
-    quantity: totalQty,
-  };
-
-  // Auto-stock to tables matching this tea first, then empty tables (max qty per table from JSON)
-  let remaining = totalQty;
+// Place as much of `cup` as fits: tables already holding this tea first, then empty tables.
+// Returns the quantity placed (0..cup.quantity).
+function placeCupOnTables(state: GameState, cup: TeaCupItem, bus: EventBus): number {
+  const tea = getTea(cup.teaId);
+  let remaining = cup.quantity ?? 1;
+  let placed = 0;
   const candidateTables = [
-    ...state.stations.filter((s) => s.type === 'display_table' && s.display && getDisplayTeaId(s) === tea.id),
+    ...state.stations.filter((s) => s.type === 'display_table' && s.display && getDisplayTeaId(s) === cup.teaId),
     ...state.stations.filter((s) => s.type === 'display_table' && s.display && getDisplayTeaId(s) === null),
   ];
   for (const displaySt of candidateTables) {
@@ -141,6 +138,7 @@ export function collectBrew(state: GameState, stationId: string, bus: EventBus):
     if (spaceLeft <= 0) continue;
     const moveQty = Math.min(remaining, spaceLeft);
     remaining -= moveQty;
+    placed += moveQty;
     if (displaySt.display.slots.length > 0) {
       displaySt.display.slots[0].quantity = (displaySt.display.slots[0].quantity ?? 1) + moveQty;
       displaySt.display.slots[0].sellMultiplier = Math.max(displaySt.display.slots[0].sellMultiplier, cup.sellMultiplier);
@@ -151,40 +149,110 @@ export function collectBrew(state: GameState, stationId: string, bus: EventBus):
     bus.emit({ type: 'burst', gx: displaySt.gx, gy: displaySt.gy, kind: 'sparkle', color: tea.sparkleColor, count: 6 });
     bus.emit({ type: 'float_text', gx: displaySt.gx, gy: displaySt.gy, text: `Displayed ×${moveQty}!`, color: '#fff2cc' });
   }
-  if (remaining > 0) {
-    const existing = state.teaInventory.find(
-      (s) => s.teaId === cup.teaId && s.quality === cup.quality && Math.abs(s.sellMultiplier - cup.sellMultiplier) < 0.001,
-    );
-    if (existing) {
-      existing.quantity = (existing.quantity ?? 1) + remaining;
-    } else {
-      state.teaInventory.push({ ...cup, quantity: remaining });
+  return placed;
+}
+
+export function collectBrew(state: GameState, stationId: string, bus: EventBus): boolean {
+  const st = state.stations.find((s) => s.id === stationId && s.type === 'kettle' && s.kettle);
+  if (!st || !st.kettle || !st.kettle.teaId || !st.kettle.ready) return false;
+  const tea = getTea(st.kettle.teaId);
+
+  // A pendingCup means this brew was already counted (mastery/XP/quest) on an earlier
+  // collect attempt and is still waiting for display space — just retry placing it.
+  const alreadyCounted = !!st.kettle.pendingCup;
+  let cup: TeaCupItem;
+  let totalQty: number;
+  if (alreadyCounted) {
+    cup = st.kettle.pendingCup!;
+    totalQty = cup.quantity ?? 1;
+  } else {
+    // Increment brew count for mastery and compute current mastery bonuses
+    const prevMastery = getTeaMasteryInfo(state, tea.id);
+    state.teaMastery[tea.id] = prevMastery.brewCount + 1;
+    const mastery = getTeaMasteryInfo(state, tea.id);
+
+    totalQty = Math.max(1, (tea.brewQuantity ?? 1) + mastery.bonusQuantity);
+    cup = {
+      uid: nextId(state, 'cup'),
+      teaId: tea.id,
+      quality: st.kettle.mixQuality,
+      sellMultiplier: st.kettle.mixMultiplier * mastery.sellMultiplier,
+      quantity: totalQty,
+    };
+
+    addXp(state, tea.xpReward, bus);
+    bus.emit({ type: 'quest_event', goalType: 'brew', targetId: tea.id, amount: 1 });
+    if (mastery.level > prevMastery.level) {
+      const pct = Math.round((mastery.sellMultiplier - 1) * 100);
+      bus.emit({
+        type: 'toast',
+        text: `${tea.name} Mastery Lv.${mastery.level}! +${mastery.bonusQuantity} qty & +${pct}% sell!`,
+        tone: 'level',
+      });
+      bus.emit({ type: 'sfx', sfx: 'levelUp' });
     }
   }
 
-  st.kettle.teaId = null;
-  st.kettle.progressSec = 0;
-  st.kettle.brewDurationSec = 0;
-  st.kettle.ready = false;
-  st.kettle.mixAttempted = false;
-  st.kettle.mixQuality = 'normal';
-  st.kettle.mixMultiplier = 1;
-  addXp(state, tea.xpReward, bus);
+  const placed = placeCupOnTables(state, cup, bus);
+  const remaining = totalQty - placed;
+
+  if (remaining > 0) {
+    // No room on the tables: the kettle stays occupied holding the rest of the brew.
+    st.kettle.pendingCup = { ...cup, quantity: remaining };
+    st.kettle.ready = true;
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: 'No empty table!', tone: 'warn' });
+    bus.emit({ type: 'state_changed' });
+    return placed > 0;
+  }
+
+  resetKettle(st);
   bus.emit({ type: 'sfx', sfx: 'harvest' });
   bus.emit({ type: 'burst', gx: st.gx, gy: st.gy, kind: 'sparkle', color: tea.sparkleColor, count: 12 });
   bus.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: `+${totalQty} ${tea.name.split(' ')[0]}`, color: tea.sparkleColor });
-  if (mastery.level > prevMastery.level) {
-    const pct = Math.round((mastery.sellMultiplier - 1) * 100);
-    bus.emit({
-      type: 'toast',
-      text: `${tea.name} Mastery Lv.${mastery.level}! +${mastery.bonusQuantity} qty & +${pct}% sell!`,
-      tone: 'level',
-    });
-    bus.emit({ type: 'sfx', sfx: 'levelUp' });
-  }
-  bus.emit({ type: 'quest_event', goalType: 'brew', targetId: tea.id, amount: 1 });
   bus.emit({ type: 'state_changed' });
   return true;
+}
+
+// Auto-place brews waiting in blocked kettles (and any cups stranded in teaInventory from
+// older saves) onto tables as soon as space frees up. Called every tick; silent when no room.
+export function drainBlockedKettles(state: GameState, bus: EventBus): boolean {
+  let drained = false;
+
+  for (const st of state.stations) {
+    const k = st.type === 'kettle' ? st.kettle : undefined;
+    if (!k?.pendingCup) continue;
+    const cup = k.pendingCup;
+    const placed = placeCupOnTables(state, cup, bus);
+    if (placed <= 0) continue;
+    drained = true;
+    const remaining = (cup.quantity ?? 1) - placed;
+    if (remaining > 0) {
+      k.pendingCup = { ...cup, quantity: remaining };
+    } else {
+      const tea = getTea(cup.teaId);
+      resetKettle(st);
+      bus.emit({ type: 'sfx', sfx: 'harvest' });
+      bus.emit({ type: 'burst', gx: st.gx, gy: st.gy, kind: 'sparkle', color: tea.sparkleColor, count: 10 });
+      bus.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: `${tea.name.split(' ')[0]} placed on table!`, color: tea.sparkleColor });
+    }
+  }
+
+  for (let i = state.teaInventory.length - 1; i >= 0; i -= 1) {
+    const cup = state.teaInventory[i];
+    const qty = cup.quantity ?? 1;
+    const placed = placeCupOnTables(state, { ...cup, quantity: qty }, bus);
+    if (placed <= 0) continue;
+    drained = true;
+    if (placed >= qty) {
+      state.teaInventory.splice(i, 1);
+    } else {
+      cup.quantity = qty - placed;
+    }
+  }
+
+  if (drained) bus.emit({ type: 'state_changed' });
+  return drained;
 }
 
 export function speedUpBrew(state: GameState, stationId: string, bus: EventBus): boolean {

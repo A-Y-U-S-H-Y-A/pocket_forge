@@ -15,7 +15,7 @@ import { hitTestScene } from '../../render/hit-test';
 import { hitTestSurfaceTarget } from '../../render/room/hit';
 import { preloadSurfaceTextures } from '../../render/room/textures';
 import { createInitialState } from '../../state/factory';
-import { collectBrew, tapMix, updateBrewing } from '../../systems/brewing';
+import { collectBrew, drainBlockedKettles, tapMix, updateBrewing } from '../../systems/brewing';
 import { updateCustomers } from '../../systems/customers';
 import { isWallDecorStation, moveStation, moveWallDecor, recomputeReputation } from '../../systems/economy';
 import { applyOfflineProgress } from '../../systems/offline';
@@ -164,6 +164,8 @@ export class GameApp {
     updateBrewing(this.state, dtSec, this.bus);
     updatePets(this.state, dtSec);
     const cust = updateCustomers(this.state, dtSec, this.bus);
+    // Place brews waiting in blocked kettles onto any table space that just freed up.
+    drainBlockedKettles(this.state, this.bus);
     for (const pos of cust.leftPos) {
       if (maybeSpawnTrash(this.state, pos.gx, pos.gy)) {
         recomputeReputation(this.state);

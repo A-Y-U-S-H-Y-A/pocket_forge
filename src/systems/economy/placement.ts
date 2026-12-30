@@ -364,6 +364,11 @@ export function sellStation(state: GameState, stationId: string, bus: EventBus):
     bus.emit({ type: 'toast', text: 'Your shop must have a door!', tone: 'warn' });
     return false;
   }
+  if (st.type === 'kettle' && st.kettle?.pendingCup) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: 'Kettle is occupied — place its tea on a table first!', tone: 'warn' });
+    return false;
+  }
   if (st.type !== 'decor') {
     const count = state.stations.filter((s) => s.type === st.type).length;
     if (count <= 1 && st.type !== 'planter') {

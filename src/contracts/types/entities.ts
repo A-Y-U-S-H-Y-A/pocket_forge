@@ -36,6 +36,9 @@ export interface KettleData {
   progressSec: number;
   brewDurationSec: number;
   ready: boolean;
+  // Brew finished and was counted, but did not fit on any display table yet.
+  // The kettle stays occupied holding this cup until a table slot frees up.
+  pendingCup?: TeaCupItem;
   mixAttempted: boolean;
   mixQuality: BrewQuality;
   mixMultiplier: number;

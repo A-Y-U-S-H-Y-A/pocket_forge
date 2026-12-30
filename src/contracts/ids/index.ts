@@ -138,7 +138,6 @@ export type UIModalId =
   | 'none'
   | 'brew_picker'
   | 'shop'
-  | 'inventory'
   | 'quests'
   | 'offline';
 

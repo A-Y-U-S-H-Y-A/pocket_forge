@@ -6,7 +6,6 @@ export class BottomBarView {
   private el: HTMLElement;
   private plantBadge: HTMLSpanElement;
   private brewBadge: HTMLSpanElement;
-  private bagBadge: HTMLSpanElement;
   private questBadge: HTMLSpanElement;
   private shopBtn: HTMLButtonElement;
   private editBtn: HTMLButtonElement;
@@ -38,7 +37,6 @@ export class BottomBarView {
     [, this.plantBadge] = makeBtn('garden', 'Garden', { type: 'QUICK_SELECT_ENTITY', kind: 'planter' });
     [, this.brewBadge] = makeBtn('kettle', 'Kettle', { type: 'QUICK_SELECT_ENTITY', kind: 'kettle' });
     [this.shopBtn] = makeBtn('shop', 'Shop', { type: 'OPEN_MODAL', modal: 'shop' });
-    [, this.bagBadge] = makeBtn('pantry', 'Pantry', { type: 'OPEN_MODAL', modal: 'inventory' });
     [, this.questBadge] = makeBtn('quests', 'Quests', { type: 'OPEN_MODAL', modal: 'quests' });
     [this.editBtn] = makeBtn('edit', 'Decorate', { type: 'TOGGLE_DECORATE' });
 
@@ -57,7 +55,6 @@ export class BottomBarView {
 
     this.plantBadge.classList.toggle('hidden', !planterNotice);
     this.brewBadge.classList.toggle('hidden', !kettleNotice);
-    this.bagBadge.classList.toggle('hidden', state.teaInventory.length === 0);
     this.questBadge.classList.toggle('hidden', !questReady);
     this.shopBtn.classList.toggle('is-active', state.activeModal === 'shop');
     this.editBtn.classList.toggle('is-active', state.decorateMode);

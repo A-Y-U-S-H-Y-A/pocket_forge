@@ -1,8 +1,30 @@
 import { SPEEDUP_JADE_COST, WATER_SPEED_MULTIPLIER, WATERING_ENABLED } from '../../contracts/constants';
+import type { IngredientId } from '../../contracts/ids';
 import type { GameState } from '../../contracts/types';
 import type { EventBus } from '../../core/event-bus';
 import { getIngredient } from '../../data/ingredients';
-import { addXp } from '../economy/currency';
+import { addXp, spendCoins } from '../economy/currency';
+
+// Buy 1 unit of an ingredient directly into stock (shop Ingredients tab).
+export function buyIngredient(state: GameState, ingredientId: IngredientId, bus: EventBus): boolean {
+  const ing = getIngredient(ingredientId);
+  if (!ing) return false;
+  if (state.level < ing.unlockLevel) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: `Unlocks at Level ${ing.unlockLevel}`, tone: 'warn' });
+    return false;
+  }
+  if (!spendCoins(state, ing.seedCost)) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: 'Not enough coins!', tone: 'warn' });
+    return false;
+  }
+  state.herbs[ingredientId] = (state.herbs[ingredientId] ?? 0) + 1;
+  bus.emit({ type: 'sfx', sfx: 'buy' });
+  bus.emit({ type: 'toast', text: `Bought 1× ${ing.name}!`, tone: 'good' });
+  bus.emit({ type: 'state_changed' });
+  return true;
+}
 
 export function waterPlanter(state: GameState, stationId: string, bus: EventBus): boolean {
   if (!WATERING_ENABLED) return false;

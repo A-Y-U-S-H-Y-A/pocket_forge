@@ -42,7 +42,7 @@
   {
     "id": "q_apply_effect",
     "title": "Whimsical Tea Charm",
-    "dialogue": "\"Serve a tea from a display table or straight from your Pantry to see its whimsical charm!\"",
+    "dialogue": "\"Serve a tea from a display table to see its whimsical charm!\"",
     "goalType": "apply_effect",
     "required": 1,
     "rewardCoins": 100,
