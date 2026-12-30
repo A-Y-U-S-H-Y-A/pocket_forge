@@ -28,7 +28,6 @@ export class HudBarView {
   private coinsVal: HTMLSpanElement;
   private jadeVal: HTMLSpanElement;
   private muteBtn: HTMLButtonElement;
-  private decorateBtn: HTMLButtonElement;
   private fullscreenBtn: HTMLButtonElement;
   private onFullscreenChange = (): void => this.syncFullscreenBtn();
   private lastLevel = -1;
@@ -145,8 +144,6 @@ export class HudBarView {
       this.lastMuted = state.muted;
       this.muteBtn.innerHTML = svgSound(state.muted, 19);
     }
-    this.decorateBtn.classList.toggle('is-active', state.decorateMode);
-
     const q = getActiveQuest(state);
     const questReady = !!q && isQuestClaimable(state);
     this.medallionBadge.classList.toggle('hidden', !questReady);
