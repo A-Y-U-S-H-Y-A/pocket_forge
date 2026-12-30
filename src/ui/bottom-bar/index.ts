@@ -1,12 +1,8 @@
 import type { GameState, UIAction } from '../../contracts/types';
-import { getActiveQuest, isQuestClaimable } from '../../systems/quests';
 import { svgDockIcon } from '../icons';
 
 export class BottomBarView {
   private el: HTMLElement;
-  private plantBadge: HTMLSpanElement;
-  private brewBadge: HTMLSpanElement;
-  private questBadge: HTMLSpanElement;
   private shopBtn: HTMLButtonElement;
   private editBtn: HTMLButtonElement;
 
@@ -34,28 +30,13 @@ export class BottomBarView {
       return [btn, badge];
     };
 
-    [, this.plantBadge] = makeBtn('garden', 'Garden', { type: 'QUICK_SELECT_ENTITY', kind: 'planter' });
-    [, this.brewBadge] = makeBtn('kettle', 'Kettle', { type: 'QUICK_SELECT_ENTITY', kind: 'kettle' });
     [this.shopBtn] = makeBtn('shop', 'Shop', { type: 'OPEN_MODAL', modal: 'shop' });
-    [, this.questBadge] = makeBtn('quests', 'Quests', { type: 'OPEN_MODAL', modal: 'quests' });
     [this.editBtn] = makeBtn('edit', 'Decorate', { type: 'TOGGLE_DECORATE' });
 
     root.appendChild(this.el);
   }
 
   render(state: GameState): void {
-    const planterNotice = state.stations.some(
-      (s) => s.type === 'planter' && s.planter && s.planter.ready,
-    );
-    const kettleNotice = state.stations.some(
-      (s) => s.type === 'kettle' && s.kettle && s.kettle.ready,
-    );
-    const q = getActiveQuest(state);
-    const questReady = !!q && isQuestClaimable(state);
-
-    this.plantBadge.classList.toggle('hidden', !planterNotice);
-    this.brewBadge.classList.toggle('hidden', !kettleNotice);
-    this.questBadge.classList.toggle('hidden', !questReady);
     this.shopBtn.classList.toggle('is-active', state.activeModal === 'shop');
     this.editBtn.classList.toggle('is-active', state.decorateMode);
   }
