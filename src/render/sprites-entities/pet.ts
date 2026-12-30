@@ -46,7 +46,16 @@ export function drawPet(
 
   const petTex = def.textureUrl ? getSurfaceTexture(def.textureUrl, 256) : null;
   if (petTex) {
-    drawCenteredSprite(ctx, petTex, cx, py + 11 * z, 52 * z, 52 * z, 0.85, pet.facing < 0);
+    const happy = pet.happyTimer > 0;
+    const b = happy
+      ? Math.abs(Math.sin(timeSec * 12 + pet.bobSeed))
+      : (Math.sin(timeSec * 3.1 + pet.bobSeed) + 1) * 0.5;
+    const squash = happy ? (b - 0.5) * 0.16 : (b - 0.5) * 0.06;
+    drawCenteredSprite(ctx, petTex, cx, py + 11 * z, 52 * z, 52 * z, 0.85, pet.facing < 0, {
+      scaleX: 1 - squash * 0.8,
+      scaleY: 1 + squash,
+      rotation: happy ? Math.sin(timeSec * 12 + pet.bobSeed) * 0.08 : 0,
+    });
   } else {
   // Creature body with crisp storybook outline
   ctx.fillStyle = def.color;

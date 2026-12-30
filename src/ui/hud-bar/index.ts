@@ -2,7 +2,7 @@ import type { GameState, UIAction } from '../../contracts/types';
 import { isFullscreen, toggleFullscreenLandscape } from '../../core/display';
 import { formatCoins } from '../../core/id-gen';
 import { getXpProgress } from '../../data/levels';
-import { getQuestByIndex } from '../../data/quests';
+import { getActiveQuest, isQuestClaimable } from '../../systems/quests';
 import {
   svgCoin,
   svgDockIcon,
@@ -145,10 +145,10 @@ export class HudBarView {
     }
     this.decorateBtn.classList.toggle('is-active', state.decorateMode);
 
-    const q = state.quest.completedAll ? null : getQuestByIndex(state.quest.currentIndex);
-    const questReady = !!q && (q.goalType === 'reach_level' ? state.level >= q.required : state.quest.progress >= q.required);
+    const q = getActiveQuest(state);
+    const questReady = !!q && isQuestClaimable(state);
     this.medallionBadge.classList.toggle('hidden', !questReady);
-    this.medallionBtn.classList.toggle('hidden', state.quest.completedAll);
+    this.medallionBtn.classList.toggle('hidden', !q);
   }
 
   private syncFullscreenBtn(): void {

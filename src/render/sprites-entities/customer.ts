@@ -1,5 +1,6 @@
 import { PALETTE } from '../../contracts/constants';
 import type { CustomerEntity } from '../../contracts/types';
+import { dist2D } from '../../core/id-gen';
 import { getCustomerDef } from '../../data/customers';
 import { getTea } from '../../data/teas';
 import { drawCenteredSprite, getSurfaceTexture } from '../room/textures';
@@ -15,20 +16,78 @@ export function drawCustomer(
   isSelected: boolean,
 ): void {
   const def = getCustomerDef(customer.typeId);
-  const levitating = customer.activeEffect === 'levitate';
-  const lift = levitating
-    ? (22 + Math.sin(timeSec * 4 + customer.bobSeed) * 6) * z
-    : Math.abs(Math.sin(timeSec * 6 + customer.bobSeed)) * 3.5 * z;
+  const custTex = def.textureUrl ? getSurfaceTexture(def.textureUrl, 320) : null;
+  if (!custTex) return; // All SVGs are preloaded at startup — never flash legacy placeholders
+
+  const effect = customer.activeEffect;
+  const isMoving = dist2D(customer.gx, customer.gy, customer.targetGx, customer.targetGy) > 0.04;
+  const levitating = effect === 'levitate';
+  const dashing = effect === 'dash_fast';
+  const sleepy = effect === 'sleepy_zzz';
+  const dragon = effect === 'dragon_steam';
+  const boba = effect === 'boba_bubble';
+  const sparkly = effect === 'sparkle' || effect === 'rose_glow' || effect === 'rainbow_aura';
+
+  // ---- Compute expressive walk / idle / tea-effect animation transform ----
+  let lift = 0;
+  let scaleX = 1;
+  let scaleY = 1;
+  let rotation = 0;
+  let drawX = cx;
+
+  if (levitating) {
+    // Dreamy cloud float
+    lift = (22 + Math.sin(timeSec * 3.6 + customer.bobSeed) * 6.5) * z;
+    rotation = Math.sin(timeSec * 2 + customer.bobSeed) * 0.07;
+    scaleX = 1 + Math.sin(timeSec * 3.6 + customer.bobSeed) * 0.03;
+    scaleY = 1 - Math.sin(timeSec * 3.6 + customer.bobSeed) * 0.03;
+  } else if (isMoving) {
+    // Energetic chibi waddle walk with squash-and-stretch hop
+    const walkFreq = dashing ? 18 : 11;
+    const w = timeSec * walkFreq + customer.bobSeed;
+    const hop = Math.abs(Math.sin(w));
+    lift = hop * (dashing ? 7.5 : 5.2) * z;
+    rotation = Math.sin(w) * (dashing ? 0.14 : 0.095) + (dashing ? customer.facing * 0.12 : 0);
+    // Squash wider near ground (hop ≈ 0), stretch taller at apex (hop ≈ 1)
+    const squash = (hop - 0.5) * 0.11;
+    scaleY = 1 + squash;
+    scaleX = 1 - squash * 0.8;
+  } else if (sleepy) {
+    // Slow drowsy sway
+    const s = Math.sin(timeSec * 2.2 + customer.bobSeed);
+    rotation = s * 0.09;
+    scaleY = 0.96 + Math.abs(s) * 0.03;
+    scaleX = 1.03 - Math.abs(s) * 0.02;
+  } else if (dragon) {
+    // Excited fiery kettle-steam jitter
+    drawX += Math.sin(timeSec * 34 + customer.bobSeed) * 2.2 * z;
+    lift = Math.abs(Math.sin(timeSec * 14 + customer.bobSeed)) * 3.5 * z;
+    scaleX = 1.02;
+    scaleY = 0.99;
+  } else if (boba || sparkly) {
+    // Joyful celebratory double-bounce
+    const b = Math.abs(Math.sin(timeSec * 8.5 + customer.bobSeed));
+    lift = b * 6.5 * z;
+    scaleY = 1 + (b - 0.5) * 0.14;
+    scaleX = 1 - (b - 0.5) * 0.11;
+    rotation = Math.sin(timeSec * 4.2 + customer.bobSeed) * 0.06;
+  } else {
+    // Gentle idle breathing
+    const breath = Math.sin(timeSec * 2.8 + customer.bobSeed);
+    scaleY = 1 + breath * 0.03;
+    scaleX = 1 - breath * 0.022;
+  }
+
+  // Smooth step-in pop when walking out of the doorway
+  const alpha = customer.phase === 'entering' ? 0.96 : 1;
   const bodyY = cy - lift;
 
-  const custTex = def.textureUrl ? getSurfaceTexture(def.textureUrl, 320) : null;
-  // Ground shadow (only draw procedural shadow when SVG hasn't loaded yet, or while levitating)
-  if (!custTex || levitating) {
-    ctx.fillStyle = 'rgba(38, 16, 6, 0.32)';
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + 4 * z, (levitating ? 11 : 17) * z, (levitating ? 5 : 7.5) * z, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  // Dynamic ground shadow shrinks softly as the character hops or levitates
+  const shadowScale = Math.max(0.45, 1 - lift / (44 * z));
+  ctx.fillStyle = `rgba(38, 16, 6, ${levitating ? 0.24 : 0.2})`;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 3 * z, 18 * shadowScale * z, 6.5 * shadowScale * z, 0, 0, Math.PI * 2);
+  ctx.fill();
 
   if (isSelected) {
     ctx.strokeStyle = PALETTE.highlightSelect;
@@ -38,123 +97,29 @@ export function drawCustomer(
     ctx.stroke();
   }
 
-  if (custTex) {
-    drawCenteredSprite(ctx, custTex, cx, bodyY + 5 * z, 64 * z, 80 * z, 0.91, customer.facing < 0);
-  } else {
-  // Fairy translucent wings
-  if (def.style === 'fairy') {
-    const flap = Math.sin(timeSec * 14 + customer.bobSeed) * 3 * z;
-    ctx.fillStyle = 'rgba(255, 226, 244, 0.85)';
-    ctx.strokeStyle = '#c27ba0';
-    ctx.lineWidth = 1.4 * z;
-    ctx.beginPath();
-    ctx.ellipse(cx - 13 * z, bodyY - 17 * z + flap, 10 * z, 5.5 * z, -0.4, 0, Math.PI * 2);
-    ctx.ellipse(cx + 13 * z, bodyY - 17 * z + flap, 10 * z, 5.5 * z, 0.4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+  // Back layer of tea effect (auras, rainbow rings, speed lines, levitation cloud)
+  if (effect) {
+    drawCustomerEffect(ctx, effect, drawX, bodyY, z, timeSec, 'back', customer.facing);
   }
 
-  // Cloak / dress with soft vertical shading & gold trim
-  const cGrad = ctx.createLinearGradient(cx - 12 * z, bodyY - 22 * z, cx + 12 * z, bodyY + 2 * z);
-  cGrad.addColorStop(0, def.bodyColor);
-  cGrad.addColorStop(1, '#5e4238');
-  ctx.fillStyle = cGrad;
-  ctx.strokeStyle = '#3d200d';
-  ctx.lineWidth = 2 * z;
-  ctx.beginPath();
-  ctx.moveTo(cx - 9 * z, bodyY - 22 * z);
-  ctx.lineTo(cx + 9 * z, bodyY - 22 * z);
-  ctx.lineTo(cx + 13 * z, bodyY + 2 * z);
-  ctx.lineTo(cx - 13 * z, bodyY + 2 * z);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+  // Animated chibi sprite (pivot anchored neatly at boots for realistic squash/stretch & tilt)
+  drawCenteredSprite(ctx, custTex, drawX, bodyY + 4 * z, 64 * z, 80 * z, 0.91, customer.facing < 0, {
+    scaleX,
+    scaleY,
+    rotation,
+    alpha,
+  });
 
-  // Gold ribbon collar trim
-  ctx.strokeStyle = '#f2c252';
-  ctx.lineWidth = 2 * z;
-  ctx.beginPath();
-  ctx.moveTo(cx - 8 * z, bodyY - 19 * z);
-  ctx.quadraticCurveTo(cx, bodyY - 13 * z, cx + 8 * z, bodyY - 19 * z);
-  ctx.stroke();
-
-  // Head
-  ctx.fillStyle = '#ffe4d0';
-  ctx.strokeStyle = '#3d200d';
-  ctx.lineWidth = 2 * z;
-  ctx.beginPath();
-  ctx.arc(cx, bodyY - 30 * z, 11.5 * z, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Hair cap
-  ctx.fillStyle = def.hairColor;
-  ctx.beginPath();
-  ctx.arc(cx, bodyY - 32 * z, 11.5 * z, Math.PI * 0.96, Math.PI * 0.04);
-  ctx.fill();
-  ctx.stroke();
-
-  // Expressive eyes with white catchlights & rosy cheeks
-  ctx.fillStyle = '#3d200d';
-  ctx.beginPath();
-  ctx.arc(cx - 4 * z, bodyY - 29 * z, 2 * z, 0, Math.PI * 2);
-  ctx.arc(cx + 4 * z, bodyY - 29 * z, 2 * z, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#fff';
-  ctx.beginPath();
-  ctx.arc(cx - 4.7 * z, bodyY - 29.7 * z, 0.8 * z, 0, Math.PI * 2);
-  ctx.arc(cx + 3.3 * z, bodyY - 29.7 * z, 0.8 * z, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = 'rgba(240, 128, 152, 0.55)';
-  ctx.beginPath();
-  ctx.ellipse(cx - 7 * z, bodyY - 25.5 * z, 2.8 * z, 1.7 * z, 0, 0, Math.PI * 2);
-  ctx.ellipse(cx + 7 * z, bodyY - 25.5 * z, 2.8 * z, 1.7 * z, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Signature storybook headwear
-  ctx.fillStyle = def.hatColor;
-  ctx.strokeStyle = '#3d200d';
-  ctx.lineWidth = 1.8 * z;
-  if (def.style === 'wizard') {
-    ctx.beginPath();
-    ctx.ellipse(cx, bodyY - 37 * z, 16 * z, 4.5 * z, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(cx - 10 * z, bodyY - 38 * z);
-    ctx.lineTo(cx + 2 * z, bodyY - 59 * z);
-    ctx.lineTo(cx + 11 * z, bodyY - 38 * z);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  } else if (def.style === 'duchess') {
-    ctx.beginPath();
-    ctx.moveTo(cx - 9 * z, bodyY - 39 * z);
-    ctx.lineTo(cx - 6 * z, bodyY - 49 * z);
-    ctx.lineTo(cx, bodyY - 42 * z);
-    ctx.lineTo(cx + 6 * z, bodyY - 49 * z);
-    ctx.lineTo(cx + 9 * z, bodyY - 39 * z);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  } else if (def.style === 'merchant' || def.style === 'nomad') {
-    ctx.beginPath();
-    ctx.ellipse(cx, bodyY - 39 * z, 13 * z, 5.5 * z, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
-  }
-
-  // Active whimsical effect
-  if (customer.activeEffect) {
-    drawCustomerEffect(ctx, customer.activeEffect, cx, bodyY, z, timeSec);
+  // Front layer of tea effect (stars, petals, Zzz, boba bubble, steam, halo)
+  if (effect) {
+    drawCustomerEffect(ctx, effect, drawX, bodyY, z, timeSec, 'front', customer.facing);
   }
 
   // Parchment thought bubble with painted mini teacup (zero OS emojis)
   if (customer.desiredTeaId && (customer.phase === 'browsing' || customer.phase === 'waiting_order')) {
     const tea = getTea(customer.desiredTeaId);
     const bx = cx;
-    const by = bodyY - 66 * z;
+    const by = bodyY - 76 * z;
     ctx.fillStyle = '#fff8e6';
     ctx.strokeStyle = '#633517';
     ctx.lineWidth = 2.2 * z;
@@ -163,13 +128,11 @@ export function drawCustomer(
     ctx.fill();
     ctx.stroke();
 
-    // Mini bubble tail dot
     ctx.beginPath();
     ctx.arc(bx - 3 * z, by + 16 * z, 3 * z, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Mini painted teacup inside bubble
     ctx.fillStyle = '#fff';
     ctx.strokeStyle = '#5c3315';
     ctx.lineWidth = 1.4 * z;
@@ -183,10 +146,10 @@ export function drawCustomer(
     ctx.fill();
   }
 
-  // Brass-framed patience gauge (shows neatly above hat/crown for waiting customers)
+  // Brass-framed patience gauge (sits cleanly above hats/crowns)
   if (customer.phase === 'browsing' || customer.phase === 'waiting_order') {
     const pRatio = Math.max(0, Math.min(1, customer.patienceLeft / Math.max(1, customer.maxPatience)));
-    const barY = bodyY - 78 * z;
+    const barY = bodyY - 82 * z;
     const bw = 28 * z;
     ctx.fillStyle = '#47240f';
     ctx.fillRect(cx - bw * 0.5 - 1 * z, barY, bw + 2 * z, 5.5 * z);

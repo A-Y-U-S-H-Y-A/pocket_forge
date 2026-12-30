@@ -123,6 +123,7 @@ function payAndStartEffect(
   }
   bus.emit({ type: 'burst', gx: customer.gx, gy: customer.gy, kind: 'sparkle', color: tea.sparkleColor, count: 12 });
   bus.emit({ type: 'quest_event', goalType: 'serve', targetId: tea.id, amount: 1 });
+  bus.emit({ type: 'quest_event', goalType: 'apply_effect', targetId: tea.id, amount: 1 });
   bus.emit({ type: 'state_changed' });
 }
 
@@ -145,7 +146,6 @@ export function applyTeaToCustomer(
     stack.quantity = qty - 1;
   }
   payAndStartEffect(state, customer, servedCup, 1.3, bus);
-  bus.emit({ type: 'quest_event', goalType: 'apply_effect', targetId: servedCup.teaId, amount: 1 });
   return true;
 }
 
@@ -246,6 +246,8 @@ export function updateCustomers(
           } else {
             stack.quantity = qty - 1;
           }
+          // Guarantee empty tables never retain zero-quantity slots
+          table.display.slots = table.display.slots.filter((s) => (s.quantity ?? 1) > 0);
           payAndStartEffect(state, c, servedCup, 1.0, bus);
           servedCount += 1;
         } else {

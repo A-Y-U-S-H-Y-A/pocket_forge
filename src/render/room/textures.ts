@@ -67,8 +67,19 @@ export function getSurfaceTexture(url: string, rasterSize = 512): CachedTexture 
 export type { CachedTexture };
 
 /**
+ * Eagerly kicks off loading & SVG pre-rasterization for a list of asset URLs
+ * so sprites are already ready before entities appear on screen.
+ */
+export function preloadSurfaceTextures(urls: string[], rasterSize = 320): void {
+  for (const url of urls) {
+    if (url) getSurfaceTexture(url, rasterSize);
+  }
+}
+
+/**
  * Draws a cached SVG/PNG sprite centered horizontally at (cx, cy) with
- * vertical anchor `anchorY` (1 = bottom-aligned to cy, 0.5 = centered).
+ * vertical anchor `anchorY` (1 = bottom-aligned to cy, 0.5 = centered),
+ * plus optional walk/idle animation transforms (scale, rotation, alpha).
  */
 export function drawCenteredSprite(
   ctx: CanvasRenderingContext2D,
@@ -79,13 +90,23 @@ export function drawCenteredSprite(
   drawH: number,
   anchorY = 0.85,
   flipX = false,
+  opts?: {
+    scaleX?: number;
+    scaleY?: number;
+    rotation?: number;
+    alpha?: number;
+  },
 ): void {
   if (!tex.source || tex.width <= 0 || tex.height <= 0) return;
   ctx.save();
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
+  if (opts?.alpha !== undefined) ctx.globalAlpha *= opts.alpha;
   ctx.translate(cx, cy);
-  if (flipX) ctx.scale(-1, 1);
+  if (opts?.rotation) ctx.rotate(opts.rotation);
+  const sx = (flipX ? -1 : 1) * (opts?.scaleX ?? 1);
+  const sy = opts?.scaleY ?? 1;
+  ctx.scale(sx, sy);
   ctx.drawImage(tex.source, -drawW * 0.5, -drawH * anchorY, drawW, drawH);
   ctx.restore();
 }

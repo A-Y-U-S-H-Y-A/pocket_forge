@@ -5,8 +5,15 @@ import { EventBus } from '../../core/event-bus';
 import { clampZoom, isInBounds, screenToGrid } from '../../core/iso-math';
 import { enterFullscreenLandscape, isCoarsePointer, toggleFullscreenLandscape } from '../../core/display';
 import { loadGameState, saveGameState } from '../../core/storage';
+import { CUSTOMER_LIST } from '../../data/customers';
+import { DECOR_LIST } from '../../data/decor';
+import { INGREDIENT_LIST } from '../../data/ingredients';
+import { PET_LIST } from '../../data/pets';
+import { STATION_VARIANTS } from '../../data/stations';
+import { TEA_LIST } from '../../data/teas';
 import { hitTestScene } from '../../render/hit-test';
 import { hitTestSurfaceTarget } from '../../render/room/hit';
+import { preloadSurfaceTextures } from '../../render/room/textures';
 import { createInitialState } from '../../state/factory';
 import { collectBrew, tapMix, updateBrewing } from '../../systems/brewing';
 import { updateCustomers } from '../../systems/customers';
@@ -80,6 +87,26 @@ export class GameApp {
     }
 
     this.renderer = new GameRenderer(canvas);
+    // Preload all SVG sprites immediately so customers never flash legacy placeholders on spawn
+    preloadSurfaceTextures(
+      CUSTOMER_LIST.map((c) => c.textureUrl ?? '').filter(Boolean),
+      320,
+    );
+    preloadSurfaceTextures(
+      [
+        ...PET_LIST.map((p) => p.textureUrl ?? ''),
+        ...INGREDIENT_LIST.map((i) => i.textureUrl ?? ''),
+        ...STATION_VARIANTS.map((v) => v.textureUrl),
+        ...DECOR_LIST.map((d) => d.textureUrl ?? ''),
+        ...TEA_LIST.map((t) => t.textureUrl ?? ''),
+        './textures/plants/pot_dry.svg',
+        './textures/plants/pot_wet.svg',
+        './textures/trash/spill.svg',
+        './textures/trash/cup.svg',
+        './textures/trash/crumbs.svg',
+      ].filter(Boolean),
+      256,
+    );
     this.fitCameraToViewport();
     this.lastSize = this.renderer.getSize();
     const onAction = (action: UIAction) => dispatchUIAction(this.state, action, this.bus, this.audio);

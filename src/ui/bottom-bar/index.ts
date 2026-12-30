@@ -1,5 +1,5 @@
 import type { GameState, UIAction } from '../../contracts/types';
-import { getQuestByIndex } from '../../data/quests';
+import { getActiveQuest, isQuestClaimable } from '../../systems/quests';
 import { svgDockIcon } from '../icons';
 
 export class BottomBarView {
@@ -52,8 +52,8 @@ export class BottomBarView {
     const kettleNotice = state.stations.some(
       (s) => s.type === 'kettle' && s.kettle && s.kettle.ready,
     );
-    const q = state.quest.completedAll ? null : getQuestByIndex(state.quest.currentIndex);
-    const questReady = !!q && (q.goalType === 'reach_level' ? state.level >= q.required : state.quest.progress >= q.required);
+    const q = getActiveQuest(state);
+    const questReady = !!q && isQuestClaimable(state);
 
     this.plantBadge.classList.toggle('hidden', !planterNotice);
     this.brewBadge.classList.toggle('hidden', !kettleNotice);

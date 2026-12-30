@@ -1,7 +1,7 @@
 import type { RoomSurfaceSlot } from '../../contracts/ids';
 import type { GameState, UIAction } from '../../contracts/types';
 import { INGREDIENT_LIST } from '../../data/ingredients';
-import { getQuestByIndex } from '../../data/quests';
+import { getActiveQuest } from '../../systems/quests';
 import { getSurfaceList, getSurfacePreviewUrl } from '../../data/surfaces';
 import { getTea } from '../../data/teas';
 import { canTableAcceptTea } from '../../systems/displays';
@@ -173,7 +173,7 @@ export class InventoryQuestsModalView {
       }
     } else {
       this.titleEl.textContent = 'Grandma Willow';
-      const q = state.quest.completedAll ? null : getQuestByIndex(state.quest.currentIndex);
+      const q = getActiveQuest(state);
       if (!q) {
         const done = document.createElement('div');
         done.className = 'quest-box';

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="rhCup" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff8fa"/>
+      <stop offset="65%" stop-color="#f7ccd6"/>
+      <stop offset="100%" stop-color="#c9798e"/>
+    </linearGradient>
+    <radialGradient id="rhTea" cx="45%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#ff9ab0"/>
+      <stop offset="100%" stop-color="#b82c4e"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="30" cy="52" rx="22" ry="7.5" fill="rgba(34,18,8,0.28)"/>
+  <ellipse cx="30" cy="48" rx="22" ry="8" fill="#fff6f8" stroke="#522030" stroke-width="2.2"/>
+  <ellipse cx="30" cy="48" rx="18" ry="6" fill="none" stroke="#e0a848" stroke-width="1.6"/>
+  <path d="M44 29 C55 28 55 41 42 42" fill="none" stroke="#522030" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M44 29 C55 28 55 41 42 42" fill="none" stroke="#f5cb62" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M13 24 H47 V32 C47 43 40 49 30 49 C20 49 13 43 13 32 Z" fill="url(#rhCup)" stroke="#522030" stroke-width="2.3" stroke-linejoin="round"/>
+  <ellipse cx="21" cy="36" rx="4" ry="8" fill="#fff" opacity="0.5"/>
+  <path d="M15 39 Q30 45 45 39" fill="none" stroke="#e0a848" stroke-width="1.5"/>
+  <ellipse cx="30" cy="24" rx="17" ry="6.2" fill="url(#rhTea)" stroke="#522030" stroke-width="2"/>
+  <ellipse cx="24" cy="23.5" rx="4.5" ry="1.8" fill="#ffd9e3" opacity="0.72"/>
+  <!-- Hibiscus garnish on rim -->
+  <g transform="translate(38,19)">
+    <circle cx="0" cy="-4.5" r="3.8" fill="#e84d6e" stroke="#631628" stroke-width="1"/>
+    <circle cx="4.2" cy="-1" r="3.8" fill="#f57894" stroke="#631628" stroke-width="1"/>
+    <circle cx="2.5" cy="3.8" r="3.8" fill="#e84d6e" stroke="#631628" stroke-width="1"/>
+    <circle cx="-2.5" cy="3.8" r="3.8" fill="#f57894" stroke="#631628" stroke-width="1"/>
+    <circle cx="-4.2" cy="-1" r="3.8" fill="#e84d6e" stroke="#631628" stroke-width="1"/>
+    <circle r="2.2" fill="#ffe16b"/>
+  </g>
+</svg>

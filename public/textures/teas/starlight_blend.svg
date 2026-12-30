@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="slCup" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff8fc"/>
+      <stop offset="45%" stop-color="#f5c6ee"/>
+      <stop offset="100%" stop-color="#9e74d4"/>
+    </linearGradient>
+    <linearGradient id="slTea" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ffb8e6"/>
+      <stop offset="50%" stop-color="#fff2a6"/>
+      <stop offset="100%" stop-color="#a8e0ff"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="30" cy="52" rx="22" ry="7.5" fill="rgba(38,18,52,0.3)"/>
+  <ellipse cx="30" cy="48" rx="22" ry="8" fill="#fff8ff" stroke="#452659" stroke-width="2.2"/>
+  <ellipse cx="30" cy="48" rx="18" ry="6" fill="none" stroke="#f0c859" stroke-width="1.8"/>
+  <path d="M44 29 C55 28 55 41 42 42" fill="none" stroke="#452659" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M44 29 C55 28 55 41 42 42" fill="none" stroke="#ffe175" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M13 24 H47 V32 C47 43 40 49 30 49 C20 49 13 43 13 32 Z" fill="url(#slCup)" stroke="#452659" stroke-width="2.3" stroke-linejoin="round"/>
+  <path d="M15 38 Q30 45 45 38" fill="none" stroke="#f0c859" stroke-width="1.8"/>
+  <ellipse cx="21" cy="36" rx="4" ry="8" fill="#fff" opacity="0.58"/>
+  <ellipse cx="30" cy="24" rx="17" ry="6.2" fill="url(#slTea)" stroke="#452659" stroke-width="2"/>
+  <!-- Floating starlight twinkle -->
+  <path d="M30 6 L32.2 11.2 L37.5 13 L32.2 14.8 L30 20 L27.8 14.8 L22.5 13 L27.8 11.2 Z" fill="#fff28a" stroke="#7a4c10" stroke-width="1"/>
+  <circle cx="44" cy="14" r="2.2" fill="#fff"/>
+  <circle cx="17" cy="15" r="1.8" fill="#ffb8e6"/>
+</svg>

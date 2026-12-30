@@ -54,6 +54,7 @@ export interface TeaDef {
   unlockLevel: number;
   effectId: TeaEffectId;
   effectLabel: string;
+  textureUrl?: string;
   color: string;
   sparkleColor: string;
   description: string;
@@ -123,6 +124,8 @@ export interface StationVariantDef {
   description: string;
 }
 
+export type QuestFeatureFlag = 'mixing' | 'watering' | 'customerDemands' | 'trash';
+
 export interface QuestDef {
   id: string;
   title: string;
@@ -133,6 +136,7 @@ export interface QuestDef {
   rewardCoins: number;
   rewardJade: number;
   rewardXp: number;
+  requiresFeature?: QuestFeatureFlag;
 }
 
 export interface LevelDef {

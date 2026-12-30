@@ -80,89 +80,79 @@ export function drawDisplayTableSprite(
   ctx.fill();
   }
 
-  if (!display) return;
+  if (!display || display.slots.length === 0) return;
+  const visibleSlots = display.slots.filter((cup) => (cup.quantity ?? 1) > 0);
+  if (visibleSlots.length === 0) return;
+
   const offsets =
-    display.slots.length === 1
-      ? [{ x: 0, y: -20 }]
+    visibleSlots.length === 1
+      ? [{ x: 0, y: -15 }]
       : [
-          { x: -13, y: -17 },
-          { x: 12, y: -16 },
-          { x: 0, y: -25 },
+          { x: -16, y: -14 },
+          { x: 16, y: -14 },
+          { x: 0, y: -23 },
         ];
-  display.slots.forEach((cup, idx) => {
+  visibleSlots.forEach((cup, idx) => {
     const off = offsets[idx] ?? offsets[0];
     const tx = cx + off.x * z;
     const ty = cy + off.y * z;
     const tea = getTea(cup.teaId);
+    const cupTex = tea.textureUrl ? getSurfaceTexture(tea.textureUrl, 256) : null;
 
-    // Gold-rimmed porcelain saucer
-    ctx.fillStyle = '#fffdf6';
-    ctx.strokeStyle = '#c9932e';
-    ctx.lineWidth = 1.6 * z;
+    if (cupTex) {
+      // Crisp, large high-resolution custom tea cup SVG sitting squarely on the tabletop
+      const size = visibleSlots.length === 1 ? 48 * z : 34 * z;
+      drawCenteredSprite(ctx, cupTex, tx, ty + 3 * z, size, size, 0.82);
+    }
+
+    // Soft rising steam curl above the cup rim
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.lineWidth = Math.max(1.2, 1.7 * z);
+    ctx.lineCap = 'round';
+    const sOff = Math.sin(timeSec * 3.5 + idx) * 2.5 * z;
+    const rimY = ty - (visibleSlots.length === 1 ? 24 : 16) * z;
     ctx.beginPath();
-    ctx.ellipse(tx, ty + 3 * z, 9.5 * z, 4.5 * z, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(tx + sOff, rimY);
+    ctx.quadraticCurveTo(tx - 4 * z, rimY - 6 * z, tx + sOff * 0.5, rimY - 12 * z);
     ctx.stroke();
 
-    // Cup body
-    ctx.fillStyle = '#fffdf6';
-    ctx.strokeStyle = '#5c3315';
-    ctx.lineWidth = 1.4 * z;
-    ctx.beginPath();
-    ctx.roundRect(tx - 6.5 * z, ty - 5 * z, 13 * z, 8.5 * z, [1.5 * z, 1.5 * z, 5 * z, 5 * z]);
-    ctx.fill();
-    ctx.stroke();
-
-    // Tea surface inside cup
-    ctx.fillStyle = tea.color;
-    ctx.beginPath();
-    ctx.ellipse(tx, ty - 4.5 * z, 5.8 * z, 2.2 * z, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Tiny rising steam curl
-    ctx.strokeStyle = 'rgba(255,255,255,0.65)';
-    ctx.lineWidth = 1.3 * z;
-    const sOff = Math.sin(timeSec * 3.5 + idx) * 2 * z;
-    ctx.beginPath();
-    ctx.moveTo(tx + sOff, ty - 7 * z);
-    ctx.quadraticCurveTo(tx - 3 * z, ty - 11 * z, tx + sOff * 0.5, ty - 15 * z);
-    ctx.stroke();
-
-    // Stack quantity badge for multi-cup brews
+    // Clear brass-bordered stack quantity badge for multi-cup brews
     const qty = cup.quantity ?? 1;
     if (qty > 1) {
       const label = `×${qty}`;
-      ctx.font = `800 ${Math.max(8, Math.round(9 * z))}px system-ui, sans-serif`;
+      ctx.font = `900 ${Math.max(10, Math.round(11 * z))}px system-ui, sans-serif`;
       const tw = ctx.measureText(label).width;
-      const bx = tx + 2 * z;
-      const by = ty + 4 * z;
+      const bx = tx + 13 * z;
+      const by = ty - 2 * z;
       ctx.fillStyle = '#4e2710';
       ctx.strokeStyle = '#ffe599';
-      ctx.lineWidth = 1.2 * z;
+      ctx.lineWidth = Math.max(1.2, 1.5 * z);
       ctx.beginPath();
-      ctx.roundRect(bx - tw * 0.5 - 3 * z, by - 5.5 * z, tw + 6 * z, 11 * z, 5 * z);
+      ctx.roundRect(bx - tw * 0.5 - 4 * z, by - 7 * z, tw + 8 * z, 14 * z, 7 * z);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#fff9de';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(label, bx, by);
+      ctx.fillText(label, bx, by + 0.5 * z);
     }
 
     if (cup.quality === 'perfect') {
-      const r = (4 + Math.sin(timeSec * 6 + idx) * 1) * z;
+      const r = (5.2 + Math.sin(timeSec * 6 + idx) * 1.1) * z;
+      const sx = tx - 16 * z;
+      const sy = ty - 24 * z;
       ctx.fillStyle = '#ffe66b';
       ctx.strokeStyle = '#754408';
-      ctx.lineWidth = 1 * z;
+      ctx.lineWidth = 1.1 * z;
       ctx.beginPath();
-      ctx.moveTo(tx + 7 * z, ty - 10 * z - r);
-      ctx.lineTo(tx + 7 * z + r * 0.35, ty - 10 * z - r * 0.35);
-      ctx.lineTo(tx + 7 * z + r, ty - 10 * z);
-      ctx.lineTo(tx + 7 * z + r * 0.35, ty - 10 * z + r * 0.35);
-      ctx.lineTo(tx + 7 * z, ty - 10 * z + r);
-      ctx.lineTo(tx + 7 * z - r * 0.35, ty - 10 * z + r * 0.35);
-      ctx.lineTo(tx + 7 * z - r, ty - 10 * z);
-      ctx.lineTo(tx + 7 * z - r * 0.35, ty - 10 * z - r * 0.35);
+      ctx.moveTo(sx, sy - r);
+      ctx.lineTo(sx + r * 0.35, sy - r * 0.35);
+      ctx.lineTo(sx + r, sy);
+      ctx.lineTo(sx + r * 0.35, sy + r * 0.35);
+      ctx.lineTo(sx, sy + r);
+      ctx.lineTo(sx - r * 0.35, sy + r * 0.35);
+      ctx.lineTo(sx - r, sy);
+      ctx.lineTo(sx - r * 0.35, sy - r * 0.35);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();

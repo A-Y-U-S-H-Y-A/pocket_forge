@@ -2,7 +2,7 @@
   {
     "id": "q_harvest_first",
     "title": "Harvest Fresh Mint",
-    "dialogue": "\"Welcome, dear! My old cottage is yours now. Tap that sparkling mint planter to harvest!\"",
+    "dialogue": "\"Welcome, dear! My old cottage is yours now. Tap a sparkling herb plant to harvest it!\"",
     "goalType": "harvest",
     "required": 1,
     "rewardCoins": 40,
@@ -11,10 +11,10 @@
   },
   {
     "id": "q_plant_herb",
-    "title": "Sow Magical Seeds",
-    "dialogue": "\"Wonderful! Now tap an empty planter and sow fresh herbs for tomorrow's guests.\"",
+    "title": "Grow a New Plant",
+    "dialogue": "\"Wonderful! Open Shop -> Plants and place a herb plant. It regrows forever after each harvest!\"",
     "goalType": "plant",
-    "required": 2,
+    "required": 1,
     "rewardCoins": 55,
     "rewardJade": 2,
     "rewardXp": 20
@@ -22,7 +22,7 @@
   {
     "id": "q_brew_tea",
     "title": "Steep Your First Brew",
-    "dialogue": "\"Time for magic! Tap a kettle to brew tea, then tap the stirring bar when the diamond turns green!\"",
+    "dialogue": "\"Time for magic! Tap a kettle, pick a recipe, and collect your first batch of tea!\"",
     "goalType": "brew",
     "required": 1,
     "rewardCoins": 70,
@@ -32,7 +32,7 @@
   {
     "id": "q_serve_guest",
     "title": "Delight a Visitor",
-    "dialogue": "\"Place brewed tea on a display table or tap a guest directly to serve them!\"",
+    "dialogue": "\"Keep your display tables stocked so guests can walk in and enjoy your fresh tea!\"",
     "goalType": "serve",
     "required": 2,
     "rewardCoins": 90,
@@ -42,7 +42,7 @@
   {
     "id": "q_apply_effect",
     "title": "Whimsical Tea Charm",
-    "dialogue": "\"Try serving a tea straight from your Pantry onto a customer to see its magic!\"",
+    "dialogue": "\"Serve a tea from a display table or straight from your Pantry to see its whimsical charm!\"",
     "goalType": "apply_effect",
     "required": 1,
     "rewardCoins": 100,
@@ -57,7 +57,8 @@
     "required": 1,
     "rewardCoins": 80,
     "rewardJade": 3,
-    "rewardXp": 25
+    "rewardXp": 25,
+    "requiresFeature": "trash"
   },
   {
     "id": "q_perfect_mix",
@@ -67,7 +68,8 @@
     "required": 1,
     "rewardCoins": 140,
     "rewardJade": 5,
-    "rewardXp": 45
+    "rewardXp": 45,
+    "requiresFeature": "mixing"
   },
   {
     "id": "q_buy_decor",

@@ -1,12 +1,28 @@
 import type { QuestGoalType } from '../../contracts/ids';
 import type { GameState, QuestDef } from '../../contracts/types';
 import type { EventBus } from '../../core/event-bus';
-import { getQuestByIndex } from '../../data/quests';
+import { getQuestByIndex, isQuestEnabled, QUESTS } from '../../data/quests';
 import { addXp } from '../economy/currency';
 
-export function getActiveQuest(state: GameState): QuestDef | null {
+/**
+ * Advances past any quests whose required feature flag is disabled in game.config.json
+ * so players can never get soft-locked on an impossible quest.
+ */
+function syncActiveQuestIndex(state: GameState): QuestDef | null {
   if (state.quest.completedAll) return null;
-  return getQuestByIndex(state.quest.currentIndex);
+  while (state.quest.currentIndex < QUESTS.length) {
+    const q = getQuestByIndex(state.quest.currentIndex);
+    if (!q) break;
+    if (isQuestEnabled(q)) return q;
+    state.quest.currentIndex += 1;
+    state.quest.progress = 0;
+  }
+  state.quest.completedAll = true;
+  return null;
+}
+
+export function getActiveQuest(state: GameState): QuestDef | null {
+  return syncActiveQuestIndex(state);
 }
 
 export function isQuestClaimable(state: GameState): boolean {
@@ -61,10 +77,8 @@ export function claimQuestReward(state: GameState, bus: EventBus): boolean {
   addXp(state, q.rewardXp, bus);
   state.quest.currentIndex += 1;
   state.quest.progress = 0;
-  const nextQ = getQuestByIndex(state.quest.currentIndex);
-  if (!nextQ) {
-    state.quest.completedAll = true;
-  } else if (nextQ.goalType === 'reach_level') {
+  const nextQ = syncActiveQuestIndex(state);
+  if (nextQ && nextQ.goalType === 'reach_level') {
     state.quest.progress = Math.min(nextQ.required, state.level);
   }
   bus.emit({ type: 'sfx', sfx: 'questDone' });

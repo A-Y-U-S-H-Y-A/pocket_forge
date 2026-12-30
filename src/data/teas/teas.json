@@ -16,6 +16,7 @@
     "unlockLevel": 1,
     "effectId": "sparkle",
     "effectLabel": "Sparkle Glow",
+    "textureUrl": "./textures/teas/cozy_mint.svg",
     "color": "#8ad9a4",
     "sparkleColor": "#e8fff0",
     "description": "Fresh, breezy, and sparkling with tiny stars."
@@ -37,6 +38,7 @@
     "unlockLevel": 1,
     "effectId": "sleepy_zzz",
     "effectLabel": "Sweet Nap Zzz",
+    "textureUrl": "./textures/teas/sleepy_chamomile.svg",
     "color": "#f6d872",
     "sparkleColor": "#fff8cc",
     "description": "So cozy visitors drift into dreamy Zzz bubbles."
@@ -58,6 +60,7 @@
     "unlockLevel": 2,
     "effectId": "rose_glow",
     "effectLabel": "Rosy Cheeks",
+    "textureUrl": "./textures/teas/ruby_hibiscus.svg",
     "color": "#e86480",
     "sparkleColor": "#ffc2d1",
     "description": "Blush-pink berry brew with a warm floral aura."
@@ -79,6 +82,7 @@
     "unlockLevel": 3,
     "effectId": "sakura_petals",
     "effectLabel": "Petal Swirl",
+    "textureUrl": "./textures/teas/sakura_bloom.svg",
     "color": "#f7a6c2",
     "sparkleColor": "#ffe5ef",
     "description": "Summons a gentle whirlwind of cherry petals."
@@ -100,6 +104,7 @@
     "unlockLevel": 4,
     "effectId": "dash_fast",
     "effectLabel": "Zoomy Spark",
+    "textureUrl": "./textures/teas/sparkle_matcha.svg",
     "color": "#64b566",
     "sparkleColor": "#d6ff9e",
     "description": "Whisked emerald energy that makes feet zoom!"
@@ -121,6 +126,7 @@
     "unlockLevel": 5,
     "effectId": "moon_halo",
     "effectLabel": "Moon Halo",
+    "textureUrl": "./textures/teas/moon_jasmine.svg",
     "color": "#c8baf0",
     "sparkleColor": "#f2ecff",
     "description": "Soft silver tea crowned with a crescent halo."
@@ -142,6 +148,7 @@
     "unlockLevel": 6,
     "effectId": "dragon_steam",
     "effectLabel": "Puff Steam",
+    "textureUrl": "./textures/teas/dragon_chai.svg",
     "color": "#e8844c",
     "sparkleColor": "#ffd08c",
     "description": "Spiced kettle brew that puffs tiny dragon steam."
@@ -163,6 +170,7 @@
     "unlockLevel": 8,
     "effectId": "levitate",
     "effectLabel": "Levitate!",
+    "textureUrl": "./textures/teas/cloud_nine.svg",
     "color": "#96cef5",
     "sparkleColor": "#eef8ff",
     "description": "Literally lifts happy drinkers off the floorboards."
@@ -184,6 +192,7 @@
     "unlockLevel": 5,
     "effectId": "boba_bubble",
     "effectLabel": "Boba Bubble",
+    "textureUrl": "./textures/teas/honey_boba.svg",
     "color": "#d9a473",
     "sparkleColor": "#ffebc2",
     "description": "Chewy pearls that bounce guests in a giant bubble."
@@ -205,6 +214,7 @@
     "unlockLevel": 10,
     "effectId": "rainbow_aura",
     "effectLabel": "Rainbow Aura",
+    "textureUrl": "./textures/teas/starlight_blend.svg",
     "color": "#f0b0e8",
     "sparkleColor": "#fff7a8",
     "description": "Grandmaster blend wrapped in shimmering pastel light."

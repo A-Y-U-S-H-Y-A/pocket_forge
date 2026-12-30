@@ -3,7 +3,15 @@ import type { GameState, StationEntity, TeaCupItem } from '../../contracts/types
 import type { EventBus } from '../../core/event-bus';
 import { getTea } from '../../data/teas';
 
+function pruneEmptyDisplaySlots(station: StationEntity): void {
+  if (!station.display) return;
+  if (station.display.slots.some((s) => (s.quantity ?? 1) <= 0)) {
+    station.display.slots = station.display.slots.filter((s) => (s.quantity ?? 1) > 0);
+  }
+}
+
 export function getDisplayQuantity(station: StationEntity): number {
+  pruneEmptyDisplaySlots(station);
   if (!station.display) return 0;
   return station.display.slots.reduce((sum, s) => sum + (s.quantity ?? 1), 0);
 }
@@ -13,6 +21,7 @@ export function getDisplayMaxQuantity(_station: StationEntity): number {
 }
 
 export function getDisplayTeaId(station: StationEntity): string | null {
+  pruneEmptyDisplaySlots(station);
   return station.display?.slots[0]?.teaId ?? null;
 }
 
