@@ -1,10 +1,11 @@
-import { SPEEDUP_JADE_COST, WATER_SPEED_MULTIPLIER } from '../../contracts/constants';
+import { SPEEDUP_JADE_COST, WATER_SPEED_MULTIPLIER, WATERING_ENABLED } from '../../contracts/constants';
 import type { GameState } from '../../contracts/types';
 import type { EventBus } from '../../core/event-bus';
 import { getIngredient } from '../../data/ingredients';
 import { addXp } from '../economy/currency';
 
 export function waterPlanter(state: GameState, stationId: string, bus: EventBus): boolean {
+  if (!WATERING_ENABLED) return false;
   const st = state.stations.find((s) => s.id === stationId && s.type === 'planter' && s.planter);
   if (!st || !st.planter || !st.planter.ingredientId || st.planter.ready || st.planter.watered) return false;
   st.planter.watered = true;
@@ -56,7 +57,7 @@ export function updatePlanters(state: GameState, dtSec: number, bus?: EventBus):
   for (const st of state.stations) {
     const p = st.type === 'planter' ? st.planter : undefined;
     if (!p || !p.ingredientId || p.ready) continue;
-    const rate = p.watered ? WATER_SPEED_MULTIPLIER : 1;
+    const rate = WATERING_ENABLED && p.watered ? WATER_SPEED_MULTIPLIER : 1;
     p.progressSec = Math.min(p.growDurationSec, p.progressSec + dtSec * rate);
     if (p.progressSec >= p.growDurationSec) {
       p.ready = true;

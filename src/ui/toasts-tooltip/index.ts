@@ -1,4 +1,4 @@
-import { MIX_GAME_ENABLED, SPEEDUP_JADE_COST, WATER_SPEED_MULTIPLIER } from '../../contracts/constants';
+import { MIX_GAME_ENABLED, SPEEDUP_JADE_COST, WATER_SPEED_MULTIPLIER, WATERING_ENABLED } from '../../contracts/constants';
 import type { GameState, UIAction } from '../../contracts/types';
 import { formatDuration } from '../../core/id-gen';
 import { getCustomerDef } from '../../data/customers';
@@ -113,7 +113,7 @@ export class ToastsTooltipView {
         this.hintBanner.appendChild(cancel);
       } else if (hintKey === 'decorate') {
         this.hintBanner.classList.remove('hidden');
-        this.hintBanner.textContent = 'Decorate Mode — Select any piece to Move or Sell';
+        this.hintBanner.textContent = 'Decorate Mode — Drag any piece to move, or tap to Move / Sell';
       } else {
         this.hintBanner.classList.add('hidden');
         this.hintBanner.innerHTML = '';
@@ -156,16 +156,17 @@ export class ToastsTooltipView {
       const st = state.stations.find((s) => s.id === state.selected.id);
       if (st?.type === 'planter' && st.planter) {
         structKey += `|p:${st.planter.ingredientId}:${st.planter.ready}:${st.planter.watered}`;
-        if (st.planter.ingredientId && !st.planter.ready) {
+        if (!state.decorateMode && st.planter.ingredientId && !st.planter.ready) {
           const ing = getIngredient(st.planter.ingredientId);
-          const rem = (st.planter.growDurationSec - st.planter.progressSec) / (st.planter.watered ? WATER_SPEED_MULTIPLIER : 1);
+          const rate = WATERING_ENABLED && st.planter.watered ? WATER_SPEED_MULTIPLIER : 1;
+          const rem = (st.planter.growDurationSec - st.planter.progressSec) / rate;
           liveLabel = `${ing.name} · ${formatDuration(rem)}`;
         }
       } else if (st?.type === 'decor' && st.decorId && getDecor(st.decorId).isDoor) {
         structKey += `|door:${st.doorOpen !== false}`;
       } else if (st?.type === 'kettle' && st.kettle) {
         structKey += `|k:${st.kettle.teaId}:${st.kettle.ready}:${st.kettle.mixAttempted}`;
-        if (st.kettle.teaId && !st.kettle.ready) {
+        if (!state.decorateMode && st.kettle.teaId && !st.kettle.ready) {
           const tea = getTea(st.kettle.teaId);
           liveLabel = `${tea.name} · ${formatDuration(st.kettle.brewDurationSec - st.kettle.progressSec)}`;
         }
@@ -180,7 +181,7 @@ export class ToastsTooltipView {
       if (pet) {
         const ready = pet.petCooldownLeft <= 0;
         structKey += `|pet:${ready}`;
-        if (!ready) liveLabel = `Resting ${formatDuration(pet.petCooldownLeft)}`;
+        if (!state.decorateMode && !ready) liveLabel = `Resting ${formatDuration(pet.petCooldownLeft)}`;
       }
     }
 
@@ -213,7 +214,11 @@ export class ToastsTooltipView {
           ? getDecor(st.decorId).name
           : st.type === 'planter' && st.planter?.ingredientId
             ? getIngredient(st.planter.ingredientId).name
-            : st.type.replace('_', ' ');
+            : st.type === 'kettle'
+              ? 'Magic Kettle'
+              : st.type === 'display_table'
+                ? 'Display Table'
+                : st.type.replace('_', ' ');
         this.addBtn('Move', 'primary', () => this.onAction({ type: 'START_MOVE_STATION', stationId: st.id }));
         if (isDoor) {
           const open = st.doorOpen !== false;
@@ -231,9 +236,10 @@ export class ToastsTooltipView {
             lbl.textContent = `${ing.name} Ready`;
             this.addBtn('Harvest', 'primary', () => this.onAction({ type: 'HARVEST_PLANTER', stationId: st.id }));
           } else {
-            const rem = (p.growDurationSec - p.progressSec) / (p.watered ? WATER_SPEED_MULTIPLIER : 1);
+            const rate = WATERING_ENABLED && p.watered ? WATER_SPEED_MULTIPLIER : 1;
+            const rem = (p.growDurationSec - p.progressSec) / rate;
             lbl.textContent = `${ing.name} · ${formatDuration(rem)}`;
-            if (!p.watered) this.addBtn(`Water (${WATER_SPEED_MULTIPLIER}x)`, 'jade', () => this.onAction({ type: 'WATER_PLANTER', stationId: st.id }));
+            if (WATERING_ENABLED && !p.watered) this.addBtn(`Water (${WATER_SPEED_MULTIPLIER}x)`, 'jade', () => this.onAction({ type: 'WATER_PLANTER', stationId: st.id }));
             this.addBtn(`Finish ${SPEEDUP_JADE_COST} ${svgJade(13)}`, 'honey', () => this.onAction({ type: 'SPEEDUP_PLANTER', stationId: st.id }), state.jade < SPEEDUP_JADE_COST);
           }
         }

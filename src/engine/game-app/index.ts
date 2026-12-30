@@ -5,13 +5,14 @@ import { EventBus } from '../../core/event-bus';
 import { clampZoom, isInBounds, screenToGrid } from '../../core/iso-math';
 import { enterFullscreenLandscape, isCoarsePointer, toggleFullscreenLandscape } from '../../core/display';
 import { loadGameState, saveGameState } from '../../core/storage';
+import { hitTestScene } from '../../render/hit-test';
 import { hitTestSurfaceTarget } from '../../render/room/hit';
 import { createInitialState } from '../../state/factory';
 import { collectBrew, tapMix, updateBrewing } from '../../systems/brewing';
 import { updateCustomers } from '../../systems/customers';
-import { recomputeReputation } from '../../systems/economy';
+import { isWallDecorStation, moveStation, moveWallDecor, recomputeReputation } from '../../systems/economy';
 import { applyOfflineProgress } from '../../systems/offline';
-import { updatePets } from '../../systems/pets';
+import { movePet, updatePets } from '../../systems/pets';
 import { updatePlanters } from '../../systems/planters';
 import { recordQuestEvent } from '../../systems/quests';
 import { maybeSpawnTrash, spawnTrashRandomly } from '../../systems/trash';
@@ -50,6 +51,8 @@ export class GameApp {
   private dragStartY = 0;
   private dragCamX = 0;
   private dragCamY = 0;
+  private decorateDrag: { kind: 'station' | 'pet'; id: string; isWall: boolean } | null = null;
+  private decorateDragActive = false;
   private activePointers = new Map<number, { x: number; y: number }>();
   private pinching = false;
   private pinchStartDist = 0;
@@ -276,6 +279,25 @@ export class GameApp {
     this.dragStartY = e.clientY;
     this.dragCamX = this.camera.offsetX;
     this.dragCamY = this.camera.offsetY;
+    this.decorateDrag = null;
+    this.decorateDragActive = false;
+
+    // Allow dragging any station (plant, kettle, table, decor, wall item, door) or pet directly in Decorate Mode
+    if (this.state.decorateMode && !this.state.pendingPlacement && this.state.activeModal === 'none') {
+      const rect = this.canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const size = this.renderer.getSize();
+      const hit = hitTestScene(this.state, sx, sy, size.width, size.height, this.camera);
+      if (hit.kind === 'station' && hit.id) {
+        const st = this.state.stations.find((s) => s.id === hit.id);
+        if (st) {
+          this.decorateDrag = { kind: 'station', id: st.id, isWall: isWallDecorStation(st) };
+        }
+      } else if (hit.kind === 'pet' && hit.id) {
+        this.decorateDrag = { kind: 'pet', id: hit.id, isWall: false };
+      }
+    }
   };
 
   private onPointerMove = (e: PointerEvent): void => {
@@ -298,47 +320,47 @@ export class GameApp {
       return;
     }
 
-    // Hover highlight is a mouse/pen affordance; touch drags have no hover.
-    if (e.pointerType === 'touch') {
+    // Hover highlight is a mouse/pen affordance; update live target while dragging in Decorate Mode too.
+    if (e.pointerType === 'touch' && !this.decorateDragActive) {
       this.hoverTile = null;
       this.hoverSurface = null;
     } else {
-    const rect = this.canvas.getBoundingClientRect();
-    const sx = e.clientX - rect.left;
-    const sy = e.clientY - rect.top;
-    const size = this.renderer.getSize();
-    const g = screenToGrid(sx, sy, size.width, size.height, this.camera);
-    this.hoverTile = isInBounds(g.gx, g.gy) ? g : null;
-    if (this.state.pendingPlacement?.kind === 'paint_surface' && this.state.pendingPlacement.surfaceSlot) {
-      this.hoverSurface = hitTestSurfaceTarget(
-        this.state.pendingPlacement.surfaceSlot,
-        sx,
-        sy,
-        size.width,
-        size.height,
-        this.camera,
-        this.state.gridW,
-        this.state.gridH,
-      );
-      if (this.state.pendingPlacement.surfaceSlot !== 'floor') {
-        this.hoverTile = null;
+      const rect = this.canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const size = this.renderer.getSize();
+      const g = screenToGrid(sx, sy, size.width, size.height, this.camera);
+      this.hoverTile = isInBounds(g.gx, g.gy, this.state.gridW, this.state.gridH) ? g : null;
+      if (this.state.pendingPlacement?.kind === 'paint_surface' && this.state.pendingPlacement.surfaceSlot) {
+        this.hoverSurface = hitTestSurfaceTarget(
+          this.state.pendingPlacement.surfaceSlot,
+          sx,
+          sy,
+          size.width,
+          size.height,
+          this.camera,
+          this.state.gridW,
+          this.state.gridH,
+        );
+        if (this.state.pendingPlacement.surfaceSlot !== 'floor') {
+          this.hoverTile = null;
+        }
+      } else if (isPendingWallPlacement(this.state)) {
+        this.hoverSurface = hitTestSurfaceTarget(
+          'wall',
+          sx,
+          sy,
+          size.width,
+          size.height,
+          this.camera,
+          this.state.gridW,
+          this.state.gridH,
+        );
+        // Also highlight the floor tile directly below the hovered wall segment
+        this.hoverTile = this.hoverSurface ? { gx: this.hoverSurface.gx, gy: this.hoverSurface.gy } : null;
+      } else {
+        this.hoverSurface = null;
       }
-    } else if (isPendingWallPlacement(this.state)) {
-      this.hoverSurface = hitTestSurfaceTarget(
-        'wall',
-        sx,
-        sy,
-        size.width,
-        size.height,
-        this.camera,
-        this.state.gridW,
-        this.state.gridH,
-      );
-      // Also highlight the floor tile directly below the hovered wall segment
-      this.hoverTile = this.hoverSurface ? { gx: this.hoverSurface.gx, gy: this.hoverSurface.gy } : null;
-    } else {
-      this.hoverSurface = null;
-    }
     }
 
     if (!this.dragging || this.activePointers.size !== 1) return;
@@ -348,7 +370,40 @@ export class GameApp {
     const threshold = e.pointerType === 'touch' ? 12 : 6;
     if (Math.hypot(dx, dy) > threshold) {
       this.dragMoved = true;
-      this.clampPan(this.dragCamX + dx, this.dragCamY + dy);
+      if (this.decorateDrag) {
+        if (!this.decorateDragActive) {
+          this.decorateDragActive = true;
+          this.state.selected = { kind: this.decorateDrag.kind, id: this.decorateDrag.id };
+          this.state.pendingPlacement = this.decorateDrag.kind === 'station'
+            ? { kind: 'move_station', movingStationId: this.decorateDrag.id }
+            : { kind: 'move_pet', movingPetId: this.decorateDrag.id };
+          this.uiDirty = true;
+        }
+        // Keep updating hovered tile/wall under touch drags as well
+        const rect = this.canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        const size = this.renderer.getSize();
+        if (this.decorateDrag.isWall) {
+          this.hoverSurface = hitTestSurfaceTarget(
+            'wall',
+            sx,
+            sy,
+            size.width,
+            size.height,
+            this.camera,
+            this.state.gridW,
+            this.state.gridH,
+          );
+          this.hoverTile = this.hoverSurface ? { gx: this.hoverSurface.gx, gy: this.hoverSurface.gy } : null;
+        } else {
+          const g = screenToGrid(sx, sy, size.width, size.height, this.camera);
+          this.hoverTile = isInBounds(g.gx, g.gy, this.state.gridW, this.state.gridH) ? g : null;
+          this.hoverSurface = null;
+        }
+      } else {
+        this.clampPan(this.dragCamX + dx, this.dragCamY + dy);
+      }
     }
   };
 
@@ -361,10 +416,50 @@ export class GameApp {
       // cancel the remaining finger's drag so its lift doesn't tap either.
       this.dragging = false;
       this.dragMoved = true;
+      this.decorateDrag = null;
+      this.decorateDragActive = false;
       return;
     }
     if (!this.dragging) return;
     this.dragging = false;
+
+    if (this.decorateDrag && this.decorateDragActive) {
+      const dd = this.decorateDrag;
+      this.decorateDrag = null;
+      this.decorateDragActive = false;
+      const rect = this.canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const size = this.renderer.getSize();
+      if (dd.isWall) {
+        const target = hitTestSurfaceTarget(
+          'wall',
+          sx,
+          sy,
+          size.width,
+          size.height,
+          this.camera,
+          this.state.gridW,
+          this.state.gridH,
+        );
+        if (target && target.side && target.index !== undefined) {
+          moveWallDecor(this.state, dd.id, target.side, target.index, this.bus);
+        }
+      } else {
+        const g = screenToGrid(sx, sy, size.width, size.height, this.camera);
+        if (isInBounds(g.gx, g.gy, this.state.gridW, this.state.gridH)) {
+          if (dd.kind === 'station') moveStation(this.state, dd.id, g.gx, g.gy, this.bus);
+          else movePet(this.state, dd.id, g.gx, g.gy, this.bus);
+        }
+      }
+      this.state.pendingPlacement = null;
+      this.hoverSurface = null;
+      this.uiDirty = true;
+      return;
+    }
+
+    this.decorateDrag = null;
+    this.decorateDragActive = false;
     if (this.dragMoved) return;
     const rect = this.canvas.getBoundingClientRect();
     handleSceneClick(this.state, this.renderer, e.clientX - rect.left, e.clientY - rect.top, this.camera, this.bus);
@@ -417,6 +512,13 @@ export class GameApp {
     if (e) this.activePointers.delete(e.pointerId);
     if (this.activePointers.size < 2) this.pinching = false;
     this.dragging = false;
+    if (this.decorateDragActive) {
+      this.state.pendingPlacement = null;
+      this.hoverSurface = null;
+      this.uiDirty = true;
+    }
+    this.decorateDrag = null;
+    this.decorateDragActive = false;
   };
 
   private bindEvents(): void {

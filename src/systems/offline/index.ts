@@ -1,4 +1,4 @@
-import { MAX_OFFLINE_SECONDS, WATER_SPEED_MULTIPLIER } from '../../contracts/constants';
+import { MAX_OFFLINE_SECONDS, WATER_SPEED_MULTIPLIER, WATERING_ENABLED } from '../../contracts/constants';
 import type { GameState, OfflineSummary } from '../../contracts/types';
 
 export function applyOfflineProgress(state: GameState, nowMs = Date.now()): OfflineSummary | null {
@@ -12,7 +12,7 @@ export function applyOfflineProgress(state: GameState, nowMs = Date.now()): Offl
 
   for (const st of state.stations) {
     if (st.type === 'planter' && st.planter && st.planter.ingredientId && !st.planter.ready) {
-      const rate = st.planter.watered ? WATER_SPEED_MULTIPLIER : 1;
+      const rate = WATERING_ENABLED && st.planter.watered ? WATER_SPEED_MULTIPLIER : 1;
       st.planter.progressSec = Math.min(st.planter.growDurationSec, st.planter.progressSec + elapsedSec * rate);
       if (st.planter.progressSec >= st.planter.growDurationSec) {
         st.planter.ready = true;

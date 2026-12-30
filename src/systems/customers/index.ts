@@ -196,14 +196,17 @@ export function updateCustomers(
         bus.emit({ type: 'float_text', gx: c.gx, gy: c.gy, text: 'Maybe later!', color: '#f5d2c4' });
       } else if (c.phaseTimer <= 0) {
         let table;
+        const stockedTables = state.stations.filter(
+          (s) => s.type === 'display_table' && (s.display?.slots.length ?? 0) > 0,
+        );
         if (CUSTOMER_DEMANDS_ENABLED) {
-          const preferred = state.stations.find(
-            (s) => s.type === 'display_table' && s.display?.slots.some((cup) => cup.teaId === c.desiredTeaId),
+          const preferredTables = stockedTables.filter(
+            (s) => s.display?.slots.some((cup) => cup.teaId === c.desiredTeaId),
           );
-          const fallback = state.stations.find((s) => s.type === 'display_table' && (s.display?.slots.length ?? 0) > 0);
-          table = preferred ?? fallback;
+          const pool = preferredTables.length > 0 ? preferredTables : stockedTables;
+          table = pool.length > 0 ? pickRandom(pool) : undefined;
         } else {
-          table = state.stations.find((s) => s.type === 'display_table' && (s.display?.slots.length ?? 0) > 0);
+          table = stockedTables.length > 0 ? pickRandom(stockedTables) : undefined;
         }
         if (table) {
           c.reservedStationId = table.id;
@@ -228,10 +231,12 @@ export function updateCustomers(
       } else if (d <= 0.25 && c.reservedStationId) {
         const table = state.stations.find((s) => s.id === c.reservedStationId && s.display);
         if (table && table.display && table.display.slots.length > 0) {
-          let wantIdx = 0;
+          let wantIdx = Math.floor(Math.random() * table.display.slots.length);
           if (CUSTOMER_DEMANDS_ENABLED && c.desiredTeaId) {
-            wantIdx = table.display.slots.findIndex((cup) => cup.teaId === c.desiredTeaId);
-            if (wantIdx < 0) wantIdx = 0;
+            const matchingIndices = table.display.slots
+              .map((cup, idx) => (cup.teaId === c.desiredTeaId ? idx : -1))
+              .filter((idx) => idx >= 0);
+            if (matchingIndices.length > 0) wantIdx = pickRandom(matchingIndices);
           }
           const stack = table.display.slots[wantIdx];
           const qty = stack.quantity ?? 1;

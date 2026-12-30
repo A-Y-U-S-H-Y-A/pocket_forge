@@ -34,7 +34,11 @@ export function dispatchUIAction(
     case 'TOGGLE_DECORATE':
       state.decorateMode = !state.decorateMode;
       state.activeModal = 'none';
-      if (!state.decorateMode) state.pendingPlacement = null;
+      if (!state.decorateMode) {
+        state.pendingPlacement = null;
+      } else if (state.selected.kind === 'customer' || state.selected.kind === 'trash') {
+        state.selected = { kind: 'none', id: null };
+      }
       break;
     case 'CANCEL_PLACEMENT':
       state.pendingPlacement = null;

@@ -1,4 +1,4 @@
-import { PALETTE } from '../../contracts/constants';
+import { PALETTE, WATERING_ENABLED } from '../../contracts/constants';
 import type { PlanterData } from '../../contracts/types';
 import { getIngredient } from '../../data/ingredients';
 import { drawCenteredSprite, getSurfaceTexture } from '../room/textures';
@@ -26,8 +26,9 @@ export function drawPlanterSprite(
   z: number,
   timeSec: number,
 ): void {
+  const isWatered = WATERING_ENABLED && !!planter?.watered;
   const potTex = getSurfaceTexture(
-    planter?.watered ? './textures/plants/pot_wet.svg' : './textures/plants/pot_dry.svg',
+    isWatered ? './textures/plants/pot_wet.svg' : './textures/plants/pot_dry.svg',
     256,
   );
   if (potTex) {
@@ -73,7 +74,7 @@ export function drawPlanterSprite(
   ctx.stroke();
 
   // Soil diamond top
-  ctx.fillStyle = planter?.watered ? '#42281c' : '#634130';
+  ctx.fillStyle = isWatered ? '#42281c' : '#634130';
   ctx.strokeStyle = '#4a2310';
   ctx.lineWidth = 2 * z;
   ctx.beginPath();
@@ -166,7 +167,7 @@ export function drawPlanterSprite(
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(ax, ay, 6.2 * z, -Math.PI * 0.5, -Math.PI * 0.5 + ratio * Math.PI * 2);
-    ctx.strokeStyle = planter.watered ? '#5ce1ff' : PALETTE.matcha;
+    ctx.strokeStyle = isWatered ? '#5ce1ff' : PALETTE.matcha;
     ctx.lineWidth = 3 * z;
     ctx.stroke();
   }

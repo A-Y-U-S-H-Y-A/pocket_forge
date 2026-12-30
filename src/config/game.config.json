@@ -28,6 +28,7 @@
   "economy": {
     "startingCoins": 180,
     "startingJade": 15,
+    "wateringEnabled": false,
     "waterSpeedMultiplier": 2.0,
     "speedupJadeCost": 1,
     "sellRefundRatio": 0.5,

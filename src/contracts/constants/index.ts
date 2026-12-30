@@ -28,6 +28,7 @@ export const MAX_CAMERA_ZOOM = gameConfig.limits.maxCameraZoom;
 // Starting resources & economy tuning
 export const STARTING_COINS = gameConfig.economy.startingCoins;
 export const STARTING_JADE = gameConfig.economy.startingJade;
+export const WATERING_ENABLED = gameConfig.economy.wateringEnabled;
 export const WATER_SPEED_MULTIPLIER = gameConfig.economy.waterSpeedMultiplier;
 export const SPEEDUP_JADE_COST = gameConfig.economy.speedupJadeCost;
 export const SELL_REFUND_RATIO = gameConfig.economy.sellRefundRatio;

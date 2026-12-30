@@ -21,11 +21,14 @@ export function drawCustomer(
     : Math.abs(Math.sin(timeSec * 6 + customer.bobSeed)) * 3.5 * z;
   const bodyY = cy - lift;
 
-  // Ground shadow
-  ctx.fillStyle = 'rgba(38, 16, 6, 0.32)';
-  ctx.beginPath();
-  ctx.ellipse(cx, cy + 4 * z, (levitating ? 11 : 17) * z, (levitating ? 5 : 7.5) * z, 0, 0, Math.PI * 2);
-  ctx.fill();
+  const custTex = def.textureUrl ? getSurfaceTexture(def.textureUrl, 320) : null;
+  // Ground shadow (only draw procedural shadow when SVG hasn't loaded yet, or while levitating)
+  if (!custTex || levitating) {
+    ctx.fillStyle = 'rgba(38, 16, 6, 0.32)';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 4 * z, (levitating ? 11 : 17) * z, (levitating ? 5 : 7.5) * z, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   if (isSelected) {
     ctx.strokeStyle = PALETTE.highlightSelect;
@@ -35,9 +38,8 @@ export function drawCustomer(
     ctx.stroke();
   }
 
-  const custTex = def.textureUrl ? getSurfaceTexture(def.textureUrl, 256) : null;
   if (custTex) {
-    drawCenteredSprite(ctx, custTex, cx, bodyY + 9 * z, 58 * z, 72 * z, 0.9, customer.facing < 0);
+    drawCenteredSprite(ctx, custTex, cx, bodyY + 5 * z, 64 * z, 80 * z, 0.91, customer.facing < 0);
   } else {
   // Fairy translucent wings
   if (def.style === 'fairy') {
@@ -181,14 +183,14 @@ export function drawCustomer(
     ctx.fill();
   }
 
-  // Brass-framed patience gauge (shows for all waiting customers)
+  // Brass-framed patience gauge (shows neatly above hat/crown for waiting customers)
   if (customer.phase === 'browsing' || customer.phase === 'waiting_order') {
     const pRatio = Math.max(0, Math.min(1, customer.patienceLeft / Math.max(1, customer.maxPatience)));
-    const by = bodyY - 66 * z;
+    const barY = bodyY - 78 * z;
     const bw = 28 * z;
     ctx.fillStyle = '#47240f';
-    ctx.fillRect(cx - bw * 0.5 - 1 * z, by + 19 * z, bw + 2 * z, 5.5 * z);
+    ctx.fillRect(cx - bw * 0.5 - 1 * z, barY, bw + 2 * z, 5.5 * z);
     ctx.fillStyle = pRatio > 0.5 ? '#75d65c' : pRatio > 0.25 ? '#f2b838' : '#db4639';
-    ctx.fillRect(cx - bw * 0.5, by + 20 * z, bw * pRatio, 3.5 * z);
+    ctx.fillRect(cx - bw * 0.5, barY + 1 * z, bw * pRatio, 3.5 * z);
   }
 }

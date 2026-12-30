@@ -89,11 +89,13 @@ export function handleSceneClick(
   camera: CameraState,
   bus: EventBus,
 ): void {
-  // 1. Always prioritize active kettle mixing bars
-  const mixStationId = renderer.hitTestMixBars(state, sx, sy, camera);
-  if (mixStationId) {
-    tapMix(state, mixStationId, bus);
-    return;
+  // 1. Always prioritize active kettle mixing bars (unless rearranging in Decorate Mode)
+  if (!state.decorateMode) {
+    const mixStationId = renderer.hitTestMixBars(state, sx, sy, camera);
+    if (mixStationId) {
+      tapMix(state, mixStationId, bus);
+      return;
+    }
   }
 
   const size = renderer.getSize();
@@ -142,7 +144,7 @@ export function handleSceneClick(
       }
       if (ok) {
         state.pendingPlacement = null;
-        state.decorateMode = false;
+        if (p.kind !== 'move_station') state.decorateMode = false;
         bus.emit({ type: 'state_changed' });
       }
       return;
@@ -165,8 +167,9 @@ export function handleSceneClick(
       ok = movePet(state, p.movingPetId, g.gx, g.gy, bus);
     }
     if (ok) {
+      const wasMove = p.kind === 'move_station' || p.kind === 'move_pet';
       state.pendingPlacement = null;
-      state.decorateMode = false;
+      if (!wasMove) state.decorateMode = false;
       bus.emit({ type: 'state_changed' });
     }
     return;

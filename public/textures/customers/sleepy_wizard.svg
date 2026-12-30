@@ -1,15 +1,83 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="120" height="150" viewBox="0 0 60 75">
-  <ellipse cx="30" cy="67" rx="16" ry="6" fill="rgba(38,16,6,0.3)"/>
-  <polygon points="21,42 39,42 43,66 17,66" fill="#8da4d6" stroke="#3d200d" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M22 45 Q30 51 38 45" fill="none" stroke="#f2c252" stroke-width="2"/>
-  <circle cx="30" cy="34" r="11.5" fill="#ffe4d0" stroke="#3d200d" stroke-width="2"/>
-  <path d="M18.5 34 A11.5 11.5 0 0 1 41.5 34 Z" fill="#ece7f0" stroke="#3d200d" stroke-width="1.8"/>
-  <circle cx="26" cy="35" r="2" fill="#3d200d"/><circle cx="34" cy="35" r="2" fill="#3d200d"/>
-  <circle cx="25.2" cy="34.2" r="0.8" fill="#fff"/><circle cx="33.2" cy="34.2" r="0.8" fill="#fff"/>
-  <ellipse cx="23" cy="38.5" rx="2.6" ry="1.6" fill="#f08098" opacity="0.5"/>
-  <ellipse cx="37" cy="38.5" rx="2.6" ry="1.6" fill="#f08098" opacity="0.5"/>
-  <!-- Pointy wizard hat -->
-  <ellipse cx="30" cy="26" rx="16.5" ry="4.5" fill="#6b66b0" stroke="#2c244f" stroke-width="2"/>
-  <polygon points="20,25 32,4 41,25" fill="#6b66b0" stroke="#2c244f" stroke-width="2" stroke-linejoin="round"/>
-  <circle cx="31" cy="18" r="2.2" fill="#ffe899"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="200" viewBox="0 0 80 100">
+  <defs>
+    <linearGradient id="wzRobe" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#849edb"/>
+      <stop offset="65%" stop-color="#4e629c"/>
+      <stop offset="100%" stop-color="#323d69"/>
+    </linearGradient>
+    <linearGradient id="wzHat" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7c70c2"/>
+      <stop offset="100%" stop-color="#403875"/>
+    </linearGradient>
+    <radialGradient id="wzSkin" cx="42%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#fff0e3"/>
+      <stop offset="100%" stop-color="#f2c4a7"/>
+    </radialGradient>
+  </defs>
+
+  <ellipse cx="40" cy="91" rx="20" ry="6" fill="rgba(26,20,42,0.32)"/>
+
+  <!-- Curled leather wizard boots -->
+  <path d="M27 86 C27 82 38 82 38 86 C38 92 24 93 24 88 C24 86 27 86 27 86 Z" fill="#633a1e" stroke="#2e1809" stroke-width="1.8"/>
+  <path d="M42 86 C42 82 53 82 53 86 C53 92 56 93 56 88 C56 86 53 86 53 86 Z" fill="#633a1e" stroke="#2e1809" stroke-width="1.8"/>
+
+  <!-- Arms & puffed robe sleeves -->
+  <path d="M28 57 Q19 63 21 71" fill="none" stroke="#29224a" stroke-width="8.5" stroke-linecap="round"/>
+  <path d="M28 57 Q19 63 21 71" fill="none" stroke="#6c82bf" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="21" cy="72" r="3.9" fill="url(#wzSkin)" stroke="#4a2612" stroke-width="1.6"/>
+
+  <!-- Right arm holding glowing wooden staff -->
+  <path d="M52 57 Q61 62 60 69" fill="none" stroke="#29224a" stroke-width="8.5" stroke-linecap="round"/>
+  <path d="M52 57 Q61 62 60 69" fill="none" stroke="#6c82bf" stroke-width="5" stroke-linecap="round"/>
+  <line x1="61" y1="88" x2="64" y2="42" stroke="#6b3f1e" stroke-width="3.4" stroke-linecap="round"/>
+  <circle cx="64" cy="39" r="5.5" fill="rgba(160,235,255,0.45)"/>
+  <circle cx="64" cy="39" r="3.4" fill="#b8f4ff" stroke="#2c6f82" stroke-width="1.4"/>
+  <circle cx="60" cy="70" r="3.9" fill="url(#wzSkin)" stroke="#4a2612" stroke-width="1.6"/>
+
+  <!-- Layered starry indigo robe -->
+  <path d="M28 53 L52 53 L58 84 Q40 89 22 84 Z" fill="url(#wzRobe)" stroke="#23294d" stroke-width="2.2" stroke-linejoin="round"/>
+  <!-- Gold center stole -->
+  <polygon points="36,54 44,54 45,86 35,86" fill="#464d85" stroke="#e6c15c" stroke-width="1.4"/>
+  <!-- Tiny gold stars on robe -->
+  <circle cx="29" cy="74" r="1.5" fill="#ffe68a"/><circle cx="51" cy="78" r="1.7" fill="#ffe68a"/><circle cx="49" cy="68" r="1.3" fill="#ffe68a"/>
+  <!-- Belt & brass buckle + potion pouch -->
+  <rect x="26" y="64" width="28" height="5" rx="2" fill="#5e361c" stroke="#2c170a" stroke-width="1.5"/>
+  <rect x="37" y="63.3" width="6" height="6.4" rx="1.2" fill="#f0c259" stroke="#59350b" stroke-width="1.3"/>
+  <circle cx="31" cy="72" r="3.8" fill="#5bc4a8" stroke="#1e4a3d" stroke-width="1.3"/>
+
+  <!-- Oversized chibi head -->
+  <ellipse cx="40" cy="38" rx="17.5" ry="16" fill="url(#wzSkin)" stroke="#4a2612" stroke-width="2.2"/>
+  <!-- Fluffy side hair tufts -->
+  <path d="M23 36 C17 38 17 47 24 49 C26 44 25 39 23 36 Z" fill="#f2eef7" stroke="#594d63" stroke-width="1.7"/>
+  <path d="M57 36 C63 38 63 47 56 49 C54 44 55 39 57 36 Z" fill="#f2eef7" stroke="#594d63" stroke-width="1.7"/>
+
+  <!-- Expressive sleepy-warm eyes & bushy white brows -->
+  <ellipse cx="33" cy="39" rx="3.8" ry="4.2" fill="#4f649e" stroke="#2b180c" stroke-width="1.4"/>
+  <ellipse cx="33" cy="39.8" rx="2.2" ry="2.4" fill="#1e120a"/>
+  <circle cx="31.8" cy="37.6" r="1.4" fill="#fff"/>
+  <path d="M27 33.5 Q32.5 31 37.5 34.5" fill="none" stroke="#f2eef7" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M27 33.5 Q32.5 31 37.5 34.5" fill="none" stroke="#594d63" stroke-width="1.3" stroke-linecap="round"/>
+
+  <ellipse cx="47" cy="39" rx="3.8" ry="4.2" fill="#4f649e" stroke="#2b180c" stroke-width="1.4"/>
+  <ellipse cx="47" cy="39.8" rx="2.2" ry="2.4" fill="#1e120a"/>
+  <circle cx="45.8" cy="37.6" r="1.4" fill="#fff"/>
+  <path d="M42.5 34.5 Q47.5 31 53 33.5" fill="none" stroke="#f2eef7" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M42.5 34.5 Q47.5 31 53 33.5" fill="none" stroke="#594d63" stroke-width="1.3" stroke-linecap="round"/>
+
+  <!-- Rosy cheeks & cute round nose -->
+  <ellipse cx="27" cy="43" rx="3.2" ry="1.9" fill="#f090a0" opacity="0.52"/>
+  <ellipse cx="53" cy="43" rx="3.2" ry="1.9" fill="#f090a0" opacity="0.52"/>
+  <circle cx="40" cy="42.5" r="2.2" fill="#f5bea4" stroke="#8f5842" stroke-width="1.1"/>
+
+  <!-- Fluffy curled white wizard beard & mustache -->
+  <path d="M24 44 C22 54 31 61 40 62 C49 61 58 54 56 44 C51 47 45 45 40 48 C35 45 29 47 24 44 Z" fill="#f7f4fb" stroke="#594d63" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M32 46 Q36 49 40 46 Q44 49 48 46" fill="none" stroke="#8a7c99" stroke-width="1.4" stroke-linecap="round"/>
+
+  <!-- Oversized bent-tip floppy wizard hat -->
+  <ellipse cx="40" cy="27" rx="23" ry="6.5" fill="url(#wzHat)" stroke="#261e4a" stroke-width="2.2"/>
+  <path d="M23 26 C26 12 36 3 52 5 C47 9 49 15 57 26 Z" fill="url(#wzHat)" stroke="#261e4a" stroke-width="2.2" stroke-linejoin="round"/>
+  <!-- Gold hat band & buckle -->
+  <path d="M23 24 Q40 29 57 24" fill="none" stroke="#f0c259" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="38" cy="14" r="2.3" fill="#ffe899"/>
+  <circle cx="46" cy="19" r="1.6" fill="#ffe899"/>
 </svg>

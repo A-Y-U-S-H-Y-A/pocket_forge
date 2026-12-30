@@ -164,7 +164,7 @@ export function moveWallDecor(
 }
 
 export function isTileWalkable(state: GameState, gx: number, gy: number): boolean {
-  if (!isInBounds(gx, gy)) return false;
+  if (!isInBounds(gx, gy, state.gridW, state.gridH)) return false;
   for (const st of state.stations) {
     if (st.gx !== gx || st.gy !== gy) continue;
     if (st.type === 'decor' && st.decorId && getDecor(st.decorId).walkable) continue;
@@ -181,13 +181,10 @@ export function canPlaceAt(
   gx: number,
   gy: number,
   ignoreStationId?: string,
-  allowWalkableDecor = false,
+  _allowWalkableDecor = false,
   ignorePetId?: string,
 ): boolean {
   if (!isInBounds(gx, gy, state.gridW, state.gridH)) return false;
-  if (!allowWalkableDecor && gx === DOOR_GRID_X && (gy === DOOR_GRID_Y || gy === DOOR_GRID_Y - 1)) {
-    return false;
-  }
   if (state.stations.some((st) => st.id !== ignoreStationId && st.gx === gx && st.gy === gy)) {
     return false;
   }
