@@ -10,6 +10,8 @@ export const GRID_W = gameConfig.grid.width;
 export const GRID_H = gameConfig.grid.height;
 export const TILE_W = gameConfig.grid.tileWidth;
 export const TILE_H = gameConfig.grid.tileHeight;
+// Floor slab side height (unscaled px) — matches the 7px timber wall beams.
+export const FLOOR_SLAB_HEIGHT = 7;
 export const DOOR_GRID_X = gameConfig.grid.doorX;
 export const DOOR_GRID_Y = gameConfig.grid.doorY;
 

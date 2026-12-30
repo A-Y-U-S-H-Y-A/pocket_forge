@@ -34,6 +34,19 @@ import { GameRenderer } from '../renderer-orchestrator';
 import { dispatchUIAction } from './actions';
 import { checkPlacementValid, checkWallPlacementValid, handleSceneClick, isPendingWallPlacement } from './pointer';
 
+// Holding an item this long (without moving much) enters Decorate Mode drag-move.
+const LONG_PRESS_MS = 450;
+const LONG_PRESS_SLOP_PX = 12;
+
+interface LongPressCandidate {
+  pointerId: number;
+  kind: 'station' | 'pet';
+  id: string;
+  isWall: boolean;
+  x: number;
+  y: number;
+}
+
 export class GameApp {
   private canvas: HTMLCanvasElement;
   private state: GameState;
@@ -58,8 +71,10 @@ export class GameApp {
   private dragStartY = 0;
   private dragCamX = 0;
   private dragCamY = 0;
-  private decorateDrag: { kind: 'station' | 'pet'; id: string; isWall: boolean } | null = null;
+  private decorateDrag: { kind: 'station' | 'pet'; id: string; isWall: boolean; fromLongPress?: boolean } | null = null;
   private decorateDragActive = false;
+  private longPressTimer: number | null = null;
+  private longPressCandidate: LongPressCandidate | null = null;
   private activePointers = new Map<number, { x: number; y: number }>();
   private pinching = false;
   private pinchStartDist = 0;
@@ -279,6 +294,40 @@ export class GameApp {
     };
   }
 
+  private cancelLongPress(): void {
+    if (this.longPressTimer !== null) {
+      window.clearTimeout(this.longPressTimer);
+      this.longPressTimer = null;
+    }
+    this.longPressCandidate = null;
+  }
+
+  // Long-press on a placed item: enter Decorate Mode and turn the still-held
+  // pointer into a drag of that item (release places it, see onPointerUp).
+  private scheduleLongPress(candidate: LongPressCandidate): void {
+    this.cancelLongPress();
+    this.longPressCandidate = candidate;
+    this.longPressTimer = window.setTimeout(() => {
+      this.longPressTimer = null;
+      const c = this.longPressCandidate;
+      this.longPressCandidate = null;
+      if (!c || !this.dragging || this.dragMoved || this.activePointers.size !== 1) return;
+      const pos = this.activePointers.get(c.pointerId);
+      if (!pos || Math.hypot(pos.x - c.x, pos.y - c.y) > LONG_PRESS_SLOP_PX) return;
+      if (this.state.decorateMode || this.state.pendingPlacement || this.state.activeModal !== 'none') return;
+      this.state.decorateMode = true;
+      this.decorateDrag = { kind: c.kind, id: c.id, isWall: c.isWall, fromLongPress: true };
+      this.decorateDragActive = true;
+      this.dragMoved = true;
+      this.state.selected = { kind: c.kind, id: c.id };
+      this.state.pendingPlacement = c.kind === 'station'
+        ? { kind: 'move_station', movingStationId: c.id }
+        : { kind: 'move_pet', movingPetId: c.id };
+      this.bus.emit({ type: 'sfx', sfx: 'pop' });
+      this.uiDirty = true;
+    }, LONG_PRESS_MS);
+  }
+
   private onPointerDown = (e: PointerEvent): void => {
     this.audio.unlock();
     this.audio.startAmbient();
@@ -287,6 +336,7 @@ export class GameApp {
     try { this.canvas.setPointerCapture(e.pointerId); } catch { /* implicit capture fallback */ }
 
     if (this.activePointers.size >= 2) {
+      this.cancelLongPress();
       const m = this.pinchMetrics();
       if (m && m.dist > 0) {
         this.pinching = true;
@@ -311,8 +361,9 @@ export class GameApp {
     this.decorateDrag = null;
     this.decorateDragActive = false;
 
-    // Allow dragging any station (plant, kettle, table, decor, wall item, door) or pet directly in Decorate Mode
-    if (this.state.decorateMode && !this.state.pendingPlacement && this.state.activeModal === 'none') {
+    // In Decorate Mode, dragging works right away. Outside it, holding an item
+    // (long-press) schedules entry into Decorate Mode drag-move (see scheduleLongPress).
+    if (!this.state.pendingPlacement && this.state.activeModal === 'none') {
       const rect = this.canvas.getBoundingClientRect();
       const sx = e.clientX - rect.left;
       const sy = e.clientY - rect.top;
@@ -321,10 +372,32 @@ export class GameApp {
       if (hit.kind === 'station' && hit.id) {
         const st = this.state.stations.find((s) => s.id === hit.id);
         if (st) {
-          this.decorateDrag = { kind: 'station', id: st.id, isWall: isWallDecorStation(st) };
+          if (this.state.decorateMode) {
+            this.decorateDrag = { kind: 'station', id: st.id, isWall: isWallDecorStation(st) };
+          } else {
+            this.scheduleLongPress({
+              pointerId: e.pointerId,
+              kind: 'station',
+              id: st.id,
+              isWall: isWallDecorStation(st),
+              x: e.clientX,
+              y: e.clientY,
+            });
+          }
         }
       } else if (hit.kind === 'pet' && hit.id) {
-        this.decorateDrag = { kind: 'pet', id: hit.id, isWall: false };
+        if (this.state.decorateMode) {
+          this.decorateDrag = { kind: 'pet', id: hit.id, isWall: false };
+        } else {
+          this.scheduleLongPress({
+            pointerId: e.pointerId,
+            kind: 'pet',
+            id: hit.id,
+            isWall: false,
+            x: e.clientX,
+            y: e.clientY,
+          });
+        }
       }
     }
   };
@@ -347,6 +420,15 @@ export class GameApp {
       this.hoverTile = null;
       this.hoverSurface = null;
       return;
+    }
+
+    // Moving away before the long-press fires cancels it (becomes a pan drag instead).
+    if (
+      this.longPressCandidate &&
+      e.pointerId === this.longPressCandidate.pointerId &&
+      Math.hypot(e.clientX - this.longPressCandidate.x, e.clientY - this.longPressCandidate.y) > LONG_PRESS_SLOP_PX
+    ) {
+      this.cancelLongPress();
     }
 
     // Hover highlight is a mouse/pen affordance; update live target while dragging in Decorate Mode too.
@@ -437,6 +519,7 @@ export class GameApp {
   };
 
   private onPointerUp = (e: PointerEvent): void => {
+    this.cancelLongPress();
     const wasPinching = this.pinching;
     this.activePointers.delete(e.pointerId);
     if (this.activePointers.size < 2) this.pinching = false;
@@ -460,6 +543,7 @@ export class GameApp {
       const sx = e.clientX - rect.left;
       const sy = e.clientY - rect.top;
       const size = this.renderer.getSize();
+      let placed = false;
       if (dd.isWall) {
         const target = hitTestSurfaceTarget(
           'wall',
@@ -472,17 +556,24 @@ export class GameApp {
           this.state.gridH,
         );
         if (target && target.side && target.index !== undefined) {
-          moveWallDecor(this.state, dd.id, target.side, target.index, this.bus);
+          placed = moveWallDecor(this.state, dd.id, target.side, target.index, this.bus);
         }
       } else {
         const g = screenToGrid(sx, sy, size.width, size.height, this.camera);
         if (isInBounds(g.gx, g.gy, this.state.gridW, this.state.gridH)) {
-          if (dd.kind === 'station') moveStation(this.state, dd.id, g.gx, g.gy, this.bus);
-          else movePet(this.state, dd.id, g.gx, g.gy, this.bus);
+          placed = dd.kind === 'station'
+            ? moveStation(this.state, dd.id, g.gx, g.gy, this.bus)
+            : movePet(this.state, dd.id, g.gx, g.gy, this.bus);
         }
       }
       this.state.pendingPlacement = null;
       this.hoverSurface = null;
+      // A long-press drag that lands on a valid square finishes by leaving Decorate Mode.
+      // (Invalid drop: item stays put and Decorate Mode remains so it can be dragged again.)
+      if (dd.fromLongPress && placed) {
+        this.state.decorateMode = false;
+        this.state.selected = { kind: 'none', id: null };
+      }
       this.uiDirty = true;
       return;
     }
@@ -538,6 +629,7 @@ export class GameApp {
   private onBlur = (): void => { this.onPointerCancel(); };
 
   private onPointerCancel = (e?: PointerEvent): void => {
+    this.cancelLongPress();
     if (e) this.activePointers.delete(e.pointerId);
     if (this.activePointers.size < 2) this.pinching = false;
     this.dragging = false;
@@ -576,6 +668,7 @@ export class GameApp {
   }
 
   destroy(): void {
+    this.cancelLongPress();
     cancelAnimationFrame(this.rafId);
     if (this.resizeRaf) cancelAnimationFrame(this.resizeRaf);
     this.audio.stopAmbient();

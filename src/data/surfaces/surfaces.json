@@ -157,9 +157,9 @@
       "unlockLevel": 1,
       "reputationBonus": 0,
       "description": "Carved dark mahogany edge molding strip.",
-      "fallbackLeft": "#7b431e",
-      "fallbackRight": "#5c2f13",
-      "strokeColor": "#3d1e0b",
+      "fallbackLeft": "#4e2710",
+      "fallbackRight": "#4e2710",
+      "strokeColor": "#4e2710",
       "textures": {
         "trim": "./textures/edges/mahogany_trim.svg"
       }

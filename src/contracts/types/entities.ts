@@ -13,7 +13,7 @@ import type {
   UIModalId,
   WallStyleId,
 } from '../ids';
-import type { OfflineSummary, PendingPlacement, SelectionState } from './common';
+import type { GridPos, OfflineSummary, PendingPlacement, SelectionState } from './common';
 
 export interface TeaCupItem {
   uid: string;
@@ -74,6 +74,8 @@ export interface CustomerEntity {
   gy: number;
   targetGx: number;
   targetGy: number;
+  // Tile-by-tile route around placed furniture to the target (recomputed when stale).
+  path?: GridPos[];
   phase: CustomerPhase;
   desiredTeaId: TeaId | null;
   heldCup: TeaCupItem | null;

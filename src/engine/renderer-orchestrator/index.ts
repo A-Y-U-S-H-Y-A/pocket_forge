@@ -79,6 +79,11 @@ export class GameRenderer {
 
     const wallDecor = state.stations.filter((st) => isWallDecorStation(st));
     const selectedStationId = state.selected.kind === 'station' ? state.selected.id : null;
+    // Item being moved (long-press drag, Decorate drag, or shop Place): follows the cursor.
+    const pending = state.pendingPlacement;
+    const draggedStationId = pending?.kind === 'move_station' ? (pending.movingStationId ?? null) : null;
+    const draggedPetId = pending?.kind === 'move_pet' ? (pending.movingPetId ?? null) : null;
+    const dragAlpha = 0.68 + 0.22 * (0.5 + 0.5 * Math.sin(timeSec * 10));
 
     drawRoomBackdrop(ctx, this.viewWidth, this.viewHeight, timeSec);
     drawRoomFloorAndWalls(
@@ -100,6 +105,7 @@ export class GameRenderer {
       hoverSurface,
       wallDecor,
       selectedStationId,
+      draggedStationId,
     );
 
     const drawables: Array<{ key: number; draw: () => void }> = [];
@@ -107,11 +113,22 @@ export class GameRenderer {
       if (isWallDecorStation(st)) continue;
       const walkable = st.type === 'decor' && !!st.decorId && getDecor(st.decorId).walkable;
       const isSel = state.selected.kind === 'station' && state.selected.id === st.id;
+      const isDragged = st.id === draggedStationId;
+      const drawGx = isDragged && hoverTile ? hoverTile.gx : st.gx;
+      const drawGy = isDragged && hoverTile ? hoverTile.gy : st.gy;
       drawables.push({
-        key: depthKey(st.gx, st.gy, walkable ? -10 : 0),
+        key: depthKey(drawGx, drawGy, walkable ? -10 : 0),
         draw: () => {
-          const p = gridToScreen(st.gx, st.gy, this.viewWidth, this.viewHeight, camera);
-          drawStation(ctx, st, p.x, p.y, camera.zoom, timeSec, isSel);
+          const p = gridToScreen(drawGx, drawGy, this.viewWidth, this.viewHeight, camera);
+          if (isDragged) {
+            // Lifted, lightened and flashing while it follows the cursor.
+            ctx.save();
+            ctx.globalAlpha = dragAlpha;
+            drawStation(ctx, st, p.x, p.y - 12 * camera.zoom, camera.zoom, timeSec, true);
+            ctx.restore();
+          } else {
+            drawStation(ctx, st, p.x, p.y, camera.zoom, timeSec, isSel);
+          }
         },
       });
     }
@@ -126,11 +143,21 @@ export class GameRenderer {
     }
     for (const pet of state.pets) {
       const isSel = state.selected.kind === 'pet' && state.selected.id === pet.id;
+      const isDragged = pet.id === draggedPetId;
+      const drawGx = isDragged && hoverTile ? hoverTile.gx : pet.gx;
+      const drawGy = isDragged && hoverTile ? hoverTile.gy : pet.gy;
       drawables.push({
-        key: depthKey(pet.gx, pet.gy, 2),
+        key: depthKey(drawGx, drawGy, 2),
         draw: () => {
-          const p = gridToScreen(pet.gx, pet.gy, this.viewWidth, this.viewHeight, camera);
-          drawPet(ctx, pet, p.x, p.y, camera.zoom, timeSec, isSel);
+          const p = gridToScreen(drawGx, drawGy, this.viewWidth, this.viewHeight, camera);
+          if (isDragged) {
+            ctx.save();
+            ctx.globalAlpha = dragAlpha;
+            drawPet(ctx, pet, p.x, p.y - 12 * camera.zoom, camera.zoom, timeSec, true);
+            ctx.restore();
+          } else {
+            drawPet(ctx, pet, p.x, p.y, camera.zoom, timeSec, isSel);
+          }
         },
       });
     }

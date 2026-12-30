@@ -37,11 +37,16 @@ export function drawPet(
   ctx.fill();
 
   if (isSelected) {
+    // Flashing selection ring
+    const pulse = 0.55 + 0.45 * Math.sin(timeSec * 6);
+    ctx.save();
+    ctx.globalAlpha = pulse;
     ctx.strokeStyle = PALETTE.highlightSelect;
     ctx.lineWidth = 3 * z;
     ctx.beginPath();
     ctx.ellipse(cx, cy + 3 * z, 20 * z, 9 * z, 0, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.restore();
   }
 
   const petTex = def.textureUrl ? getSurfaceTexture(def.textureUrl, 256) : null;

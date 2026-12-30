@@ -1,4 +1,4 @@
-import { TILE_H, TILE_W } from '../../contracts/constants';
+import { FLOOR_SLAB_HEIGHT, TILE_H, TILE_W } from '../../contracts/constants';
 import type { EdgeStyleId, FloorStyleId, WallStyleId } from '../../contracts/ids';
 import type { CameraState, GridPos, StationEntity, SurfaceTarget } from '../../contracts/types';
 import { getTileDiamond, gridToScreen, isInBounds } from '../../core/iso-math';
@@ -111,13 +111,14 @@ export function drawRoomFloorAndWalls(
   hoverSurface: SurfaceTarget | null = null,
   wallDecor: StationEntity[] = [],
   selectedStationId: string | null = null,
+  draggedStationId: string | null = null,
 ): void {
   const z = camera.zoom;
   const hw = TILE_W * 0.5 * z;
   const hh = TILE_H * 0.5 * z;
   const wallH = 142 * z;
   const wainH = 44 * z;
-  const thick = 20 * z;
+  const thick = FLOOR_SLAB_HEIGHT * z;
 
   const backCorner = gridToScreen(0, 0, viewWidth, viewHeight, camera);
   const topPt = { x: backCorner.x, y: backCorner.y - hh };
@@ -127,18 +128,6 @@ export function drawRoomFloorAndWalls(
   const rightCorner = { x: rightEdge.x + hw, y: rightEdge.y };
   const frontEdge = gridToScreen(gridW - 1, gridH - 1, viewWidth, viewHeight, camera);
   const frontCorner = { x: frontEdge.x, y: frontEdge.y + hh };
-
-  // Soft ground shadow beneath the floating cottage diorama
-  ctx.save();
-  ctx.fillStyle = 'rgba(18, 8, 4, 0.45)';
-  ctx.beginPath();
-  ctx.moveTo(leftCorner.x, leftCorner.y + 34 * z);
-  ctx.lineTo(frontCorner.x, frontCorner.y + 42 * z);
-  ctx.lineTo(rightCorner.x, rightCorner.y + 34 * z);
-  ctx.lineTo(topPt.x, topPt.y + 20 * z);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
 
   // Helper to draw one individual wall line segment (wallpaper + wainscoting + rail)
   const drawWallSegment = (
@@ -283,22 +272,32 @@ export function drawRoomFloorAndWalls(
   }
 
   // ---- Timber wall beams & crown molding ----
+  // Align outer vertical beams flush with the outer edge of the floor slab stroke
+  // so the wall silhouette drops cleanly into the slab corner with no overhang step.
+  const beamW = 7 * z;
+  const slabStrokeW = 2 * z;
+  const leftBeamX = leftCorner.x + (beamW - slabStrokeW) * 0.5;
+  const rightBeamX = rightCorner.x - (beamW - slabStrokeW) * 0.5;
+  ctx.save();
   ctx.strokeStyle = getWallStyle(surfaces.wallSegments['L:0'] ?? DEFAULT_WALL_STYLE).beamColor;
-  ctx.lineWidth = 7 * z;
-  ctx.lineCap = 'round';
+  ctx.lineWidth = beamW;
+  ctx.lineCap = 'butt';
   ctx.beginPath();
-  ctx.moveTo(leftCorner.x, leftCorner.y);
-  ctx.lineTo(leftCorner.x, leftCorner.y - wallH);
+  ctx.moveTo(leftBeamX, leftCorner.y);
+  ctx.lineTo(leftBeamX, leftCorner.y - wallH);
   ctx.moveTo(topPt.x, topPt.y);
   ctx.lineTo(topPt.x, topPt.y - wallH);
-  ctx.moveTo(rightCorner.x, rightCorner.y);
-  ctx.lineTo(rightCorner.x, rightCorner.y - wallH);
+  ctx.moveTo(rightBeamX, rightCorner.y);
+  ctx.lineTo(rightBeamX, rightCorner.y - wallH);
   ctx.stroke();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
   ctx.beginPath();
-  ctx.moveTo(leftCorner.x, leftCorner.y - wallH);
+  ctx.moveTo(leftBeamX, leftCorner.y - wallH);
   ctx.lineTo(topPt.x, topPt.y - wallH);
-  ctx.lineTo(rightCorner.x, rightCorner.y - wallH);
+  ctx.lineTo(rightBeamX, rightCorner.y - wallH);
   ctx.stroke();
+  ctx.restore();
 
   // ---- Wrapped SVG Wall Decorations (windows, menu boards, shelves, etc.) ----
   const getWallSegCorners = (side: 'left' | 'right', index: number) => {
@@ -315,7 +314,19 @@ export function drawRoomFloorAndWalls(
   for (const st of wallDecor) {
     if (!st.decorId || !st.wallSide || st.wallIndex === undefined) continue;
     const def = getDecor(st.decorId);
-    const { a, b } = getWallSegCorners(st.wallSide, st.wallIndex);
+    // While being dragged, a wall item follows the hovered wall segment and lightens/flashes.
+    const isDraggedWall = st.id === draggedStationId;
+    const seg =
+      isDraggedWall && hoverSurface?.slot === 'wall' && hoverSurface.side && hoverSurface.index !== undefined
+        ? getWallSegCorners(hoverSurface.side, hoverSurface.index)
+        : getWallSegCorners(st.wallSide, st.wallIndex);
+    let { a, b } = seg;
+    const frameSide =
+      isDraggedWall && hoverSurface?.slot === 'wall' && hoverSurface.side ? hoverSurface.side : st.wallSide;
+    if (isDraggedWall) {
+      ctx.save();
+      ctx.globalAlpha = 0.68 + 0.22 * (0.5 + 0.5 * Math.sin(timeSec * 10));
+    }
     const p0 = { x: a.x, y: a.y - wallH };
     const p1 = { x: b.x, y: b.y - wallH };
     const p3 = a;
@@ -336,17 +347,17 @@ export function drawRoomFloorAndWalls(
 
     // Render 3D extruded geometry for furniture that projects outward from the wall
     if (st.decorId === 'menu_board') {
-      drawExtrudedMenuBoard(ctx, createWallFrame(a, b, wallH, st.wallSide, z));
+      drawExtrudedMenuBoard(ctx, createWallFrame(a, b, wallH, frameSide, z));
     } else if (st.decorId === 'apothecary_shelf') {
-      drawExtrudedApothecaryCabinet(ctx, createWallFrame(a, b, wallH, st.wallSide, z));
+      drawExtrudedApothecaryCabinet(ctx, createWallFrame(a, b, wallH, frameSide, z));
     } else if (st.decorId === 'arched_window') {
-      drawExtrudedWindow(ctx, createWallFrame(a, b, wallH, st.wallSide, z), 'arched');
+      drawExtrudedWindow(ctx, createWallFrame(a, b, wallH, frameSide, z), 'arched');
     } else if (st.decorId === 'stained_window') {
-      drawExtrudedWindow(ctx, createWallFrame(a, b, wallH, st.wallSide, z), 'stained');
+      drawExtrudedWindow(ctx, createWallFrame(a, b, wallH, frameSide, z), 'stained');
     } else if (st.decorId === 'cottage_door') {
-      drawExtrudedDoor(ctx, createWallFrame(a, b, wallH, st.wallSide, z), 'cottage', st.doorOpen !== false);
+      drawExtrudedDoor(ctx, createWallFrame(a, b, wallH, frameSide, z), 'cottage', st.doorOpen !== false);
     } else if (st.decorId === 'fairy_door') {
-      drawExtrudedDoor(ctx, createWallFrame(a, b, wallH, st.wallSide, z), 'fairy', st.doorOpen !== false);
+      drawExtrudedDoor(ctx, createWallFrame(a, b, wallH, frameSide, z), 'fairy', st.doorOpen !== false);
     } else {
       const texUrl = def.isDoor && st.doorOpen !== false && def.textureUrlOpen
         ? def.textureUrlOpen
@@ -359,9 +370,10 @@ export function drawRoomFloorAndWalls(
       }
     }
 
-    // Highlight selected wall decor in decorate mode
+    // Highlight selected wall decor in decorate mode (flashing)
     if (selectedStationId === st.id) {
       ctx.save();
+      ctx.globalAlpha = 0.55 + 0.45 * Math.sin(timeSec * 6);
       ctx.strokeStyle = 'rgba(255, 224, 112, 0.95)';
       ctx.lineWidth = 3.2 * z;
       ctx.beginPath();
@@ -373,6 +385,7 @@ export function drawRoomFloorAndWalls(
       ctx.stroke();
       ctx.restore();
     }
+    if (isDraggedWall) ctx.restore();
   }
 
   // ---- Per-tile affine-wrapped seamless floor ----
@@ -384,11 +397,35 @@ export function drawRoomFloorAndWalls(
       const floorStyle = getFloorStyle(surfaces.floorTiles[`${gx},${gy}`] ?? DEFAULT_FLOOR_STYLE);
       const tileTex = getSurfaceTexture(even ? floorStyle.textures.tileA : floorStyle.textures.tileB, 512);
 
+      // Base fill underneath the texture prevents subpixel diagonal hairline seams
+      ctx.fillStyle = even ? floorStyle.fallbackLight : floorStyle.fallbackDark;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      ctx.lineTo(pts[1].x, pts[1].y);
+      ctx.lineTo(pts[2].x, pts[2].y);
+      ctx.lineTo(pts[3].x, pts[3].y);
+      ctx.closePath();
+      ctx.fill();
+
       if (tileTex) {
         // Map flat square tile onto the isometric diamond: top -> right, top -> left
         drawTexturedParallelogram(ctx, tileTex, pts[0], pts[1], pts[3], 1, 1);
-      } else {
-        ctx.fillStyle = even ? floorStyle.fallbackLight : floorStyle.fallbackDark;
+      }
+
+      // Soft contact shadow gradient hugging the base of back walls (no full-tile darkening)
+      if (gx === 0) {
+        const s0x = (pts[3].x + pts[0].x) * 0.5;
+        const s0y = (pts[3].y + pts[0].y) * 0.5;
+        const s1x = (pts[2].x + pts[1].x) * 0.5;
+        const s1y = (pts[2].y + pts[1].y) * 0.5;
+        const ao = ctx.createLinearGradient(
+          s0x, s0y,
+          s0x + (s1x - s0x) * 0.34,
+          s0y + (s1y - s0y) * 0.34,
+        );
+        ao.addColorStop(0, 'rgba(42, 18, 6, 0.18)');
+        ao.addColorStop(1, 'rgba(42, 18, 6, 0)');
+        ctx.fillStyle = ao;
         ctx.beginPath();
         ctx.moveTo(pts[0].x, pts[0].y);
         ctx.lineTo(pts[1].x, pts[1].y);
@@ -397,10 +434,19 @@ export function drawRoomFloorAndWalls(
         ctx.closePath();
         ctx.fill();
       }
-
-      // Ambient occlusion shadow along back walls
-      if (gx === 0 || gy === 0) {
-        ctx.fillStyle = 'rgba(42, 18, 6, 0.14)';
+      if (gy === 0) {
+        const s0x = (pts[0].x + pts[1].x) * 0.5;
+        const s0y = (pts[0].y + pts[1].y) * 0.5;
+        const s1x = (pts[3].x + pts[2].x) * 0.5;
+        const s1y = (pts[3].y + pts[2].y) * 0.5;
+        const ao = ctx.createLinearGradient(
+          s0x, s0y,
+          s0x + (s1x - s0x) * 0.34,
+          s0y + (s1y - s0y) * 0.34,
+        );
+        ao.addColorStop(0, 'rgba(42, 18, 6, 0.18)');
+        ao.addColorStop(1, 'rgba(42, 18, 6, 0)');
+        ctx.fillStyle = ao;
         ctx.beginPath();
         ctx.moveTo(pts[0].x, pts[0].y);
         ctx.lineTo(pts[1].x, pts[1].y);
@@ -443,6 +489,16 @@ export function drawRoomFloorAndWalls(
         const edgeStyle = getEdgeStyle(surfaces.edgeSegments[edgeKey] ?? DEFAULT_EDGE_STYLE);
         const edgeTex = getSurfaceTexture(edgeStyle.textures.trim, 512);
         const isEdgeHov = hoverSurface?.slot === 'edge' && hoverSurface.key === edgeKey;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(pts[3].x, pts[3].y);
+        ctx.lineTo(pts[2].x, pts[2].y);
+        ctx.lineTo(pts[2].x, pts[2].y + thick);
+        ctx.lineTo(pts[3].x, pts[3].y + thick);
+        ctx.closePath();
+        ctx.clip();
+        ctx.fillStyle = edgeStyle.fallbackLeft;
+        ctx.fill();
         if (edgeTex) {
           drawTexturedParallelogram(
             ctx,
@@ -453,29 +509,14 @@ export function drawRoomFloorAndWalls(
             1,
             1,
           );
-        } else {
-          ctx.fillStyle = edgeStyle.fallbackLeft;
-          ctx.beginPath();
-          ctx.moveTo(pts[3].x, pts[3].y);
-          ctx.lineTo(pts[2].x, pts[2].y);
-          ctx.lineTo(pts[2].x, pts[2].y + thick);
-          ctx.lineTo(pts[3].x, pts[3].y + thick);
-          ctx.closePath();
-          ctx.fill();
         }
-        ctx.strokeStyle = isEdgeHov ? '#fff5b8' : edgeStyle.strokeColor;
-        ctx.lineWidth = (isEdgeHov ? 2.6 : 1.2) * z;
-        ctx.beginPath();
-        ctx.moveTo(pts[3].x, pts[3].y);
-        ctx.lineTo(pts[2].x, pts[2].y);
-        ctx.lineTo(pts[2].x, pts[2].y + thick);
-        ctx.lineTo(pts[3].x, pts[3].y + thick);
-        ctx.closePath();
+        // No per-segment outline: segments share exact edge points and are joined by the
+        // continuous slab outline drawn after the floor loop, so the ends meet seamlessly.
         if (isEdgeHov) {
           ctx.fillStyle = 'rgba(255, 244, 175, 0.36)';
           ctx.fill();
         }
-        ctx.stroke();
+        ctx.restore();
       }
       if (gx === gridW - 1) {
         const edgeKey = `R:${gy}`;
@@ -490,6 +531,8 @@ export function drawRoomFloorAndWalls(
         ctx.lineTo(pts[2].x, pts[2].y + thick);
         ctx.closePath();
         ctx.clip();
+        ctx.fillStyle = edgeStyle.fallbackRight;
+        ctx.fill();
         if (edgeTex) {
           drawTexturedParallelogram(
             ctx,
@@ -500,30 +543,39 @@ export function drawRoomFloorAndWalls(
             1,
             1,
           );
-          // Shade right edge for 3D depth
-          ctx.fillStyle = 'rgba(20, 10, 4, 0.24)';
-          ctx.fill();
-        } else {
-          ctx.fillStyle = edgeStyle.fallbackRight;
-          ctx.fill();
+          // Shade non-default trims on the right edge for 3D depth; keep the default
+          // mahogany frame uniform so it matches the unshaded timber wall beams.
+          if (edgeStyle.id !== DEFAULT_EDGE_STYLE) {
+            ctx.fillStyle = 'rgba(20, 10, 4, 0.24)';
+            ctx.fill();
+          }
         }
         if (isEdgeHov) {
           ctx.fillStyle = 'rgba(255, 244, 175, 0.36)';
           ctx.fill();
         }
         ctx.restore();
-        ctx.strokeStyle = isEdgeHov ? '#fff5b8' : edgeStyle.strokeColor;
-        ctx.lineWidth = (isEdgeHov ? 2.6 : 1.2) * z;
-        ctx.beginPath();
-        ctx.moveTo(pts[2].x, pts[2].y);
-        ctx.lineTo(pts[1].x, pts[1].y);
-        ctx.lineTo(pts[1].x, pts[1].y + thick);
-        ctx.lineTo(pts[2].x, pts[2].y + thick);
-        ctx.closePath();
-        ctx.stroke();
       }
     }
   }
+
+  // ---- Continuous floor slab outline (top edge, bottom edge, end caps) ----
+  // Closed outer loop so all corners join smoothly with lineJoin = 'round',
+  // coloured like the wall timber beams and aligned with the vertical beams at both ends.
+  ctx.save();
+  ctx.strokeStyle = getWallStyle(surfaces.wallSegments['L:0'] ?? DEFAULT_WALL_STYLE).beamColor;
+  ctx.lineWidth = slabStrokeW;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(leftCorner.x, leftCorner.y);
+  ctx.lineTo(leftCorner.x, leftCorner.y + thick);
+  ctx.lineTo(frontCorner.x, frontCorner.y + thick);
+  ctx.lineTo(rightCorner.x, rightCorner.y + thick);
+  ctx.lineTo(rightCorner.x, rightCorner.y);
+  ctx.lineTo(frontCorner.x, frontCorner.y);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
 
   // ---- Golden sunbeams pouring from any placed windows ----
   for (const st of wallDecor) {

@@ -1,4 +1,4 @@
-import { GRID_H, GRID_W, TILE_H, TILE_W } from '../../contracts/constants';
+import { FLOOR_SLAB_HEIGHT, GRID_H, GRID_W, TILE_H, TILE_W } from '../../contracts/constants';
 import type { RoomSurfaceSlot } from '../../contracts/ids';
 import type { CameraState, ScreenPos, SurfaceTarget } from '../../contracts/types';
 import { getTileDiamond, gridToScreen, isInBounds, screenToGrid } from '../../core/iso-math';
@@ -82,7 +82,7 @@ export function hitTestSurfaceTarget(
   }
 
   // Edge segments along front-left (gy = gridH - 1) and front-right (gx = gridW - 1)
-  const thick = 20 * z;
+  const thick = FLOOR_SLAB_HEIGHT * z;
   const hitPad = 6 * z; // slight extra vertical leeway for easier clicking
   for (let gx = 0; gx < gridW; gx += 1) {
     const c = gridToScreen(gx, gridH - 1, viewWidth, viewHeight, camera);

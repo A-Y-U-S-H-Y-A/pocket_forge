@@ -7,7 +7,7 @@ import {
   MAX_CUSTOMERS_BASE,
   MAX_CUSTOMERS_CAP,
 } from '../../contracts/constants';
-import type { CustomerEntity, GameState, TeaCupItem } from '../../contracts/types';
+import type { CustomerEntity, GameState, GridPos, TeaCupItem } from '../../contracts/types';
 import type { EventBus } from '../../core/event-bus';
 import type { TeaId } from '../../contracts/ids';
 import { clamp, dist2D, nextId, pickRandom, randomRange } from '../../core/id-gen';
@@ -16,7 +16,7 @@ import { getDecor } from '../../data/decor';
 import { getIngredient } from '../../data/ingredients';
 import { getTea, TEA_LIST } from '../../data/teas';
 import { addXp } from '../economy/currency';
-import { getShopDoor } from '../economy/placement';
+import { getShopDoor, isTileWalkable } from '../economy/placement';
 
 function getDoorPos(state: GameState): { gx: number; gy: number } {
   const door = getShopDoor(state);
@@ -38,6 +38,80 @@ function pickWalkableTarget(state: GameState, minX: number, maxX: number, minY: 
     if (!blocked) return { gx, gy };
   }
   return { gx: DOOR_GRID_X, gy: Math.max(2, DOOR_GRID_Y - 1) };
+}
+
+// BFS over grid tiles, treating placed stations/pets as obstacles (walkable decor is passable).
+// Start and goal tiles are always allowed (door threshold, table-front spot, ...).
+function findTilePath(state: GameState, from: GridPos, to: GridPos): GridPos[] | null {
+  const key = (x: number, y: number) => `${x},${y}`;
+  if (from.gx === to.gx && from.gy === to.gy) return [{ gx: to.gx, gy: to.gy }];
+  const prev = new Map<string, GridPos>();
+  const seen = new Set<string>([key(from.gx, from.gy)]);
+  const queue: GridPos[] = [from];
+  let found = false;
+  while (queue.length > 0 && !found) {
+    const cur = queue.shift()!;
+    const neighbors: GridPos[] = [
+      { gx: cur.gx + 1, gy: cur.gy },
+      { gx: cur.gx - 1, gy: cur.gy },
+      { gx: cur.gx, gy: cur.gy + 1 },
+      { gx: cur.gx, gy: cur.gy - 1 },
+    ];
+    for (const n of neighbors) {
+      if (n.gx < 0 || n.gy < 0 || n.gx >= state.gridW || n.gy >= state.gridH) continue;
+      const k = key(n.gx, n.gy);
+      if (seen.has(k)) continue;
+      const isGoal = n.gx === to.gx && n.gy === to.gy;
+      if (!isGoal && !isTileWalkable(state, n.gx, n.gy)) continue;
+      seen.add(k);
+      prev.set(k, cur);
+      if (isGoal) {
+        found = true;
+        break;
+      }
+      queue.push(n);
+    }
+  }
+  if (!found) return null;
+  const path: GridPos[] = [];
+  let cur: GridPos = to;
+  while (!(cur.gx === from.gx && cur.gy === from.gy)) {
+    path.unshift(cur);
+    const p = prev.get(key(cur.gx, cur.gy));
+    if (!p) return null;
+    cur = p;
+  }
+  return path;
+}
+
+// Keep c.path routed to c's current target: recompute when the goal changed or the
+// next waypoint became blocked by newly placed furniture. Returns false if no route exists.
+function ensureCustomerPath(state: GameState, c: CustomerEntity): boolean {
+  const goal: GridPos = {
+    gx: Math.min(state.gridW - 1, Math.max(0, Math.round(c.targetGx))),
+    gy: Math.min(state.gridH - 1, Math.max(0, Math.round(c.targetGy))),
+  };
+  const last = c.path && c.path.length > 0 ? c.path[c.path.length - 1] : null;
+  const goalMatches = last !== null && Math.round(last.gx) === goal.gx && Math.round(last.gy) === goal.gy;
+  const next = c.path && c.path.length > 0 ? c.path[0] : null;
+  const nextBlocked =
+    next !== null &&
+    !(Math.round(next.gx) === goal.gx && Math.round(next.gy) === goal.gy) &&
+    !isTileWalkable(state, Math.round(next.gx), Math.round(next.gy));
+  if (goalMatches && !nextBlocked) return true;
+
+  const from: GridPos = {
+    gx: Math.min(state.gridW - 1, Math.max(0, Math.round(c.gx))),
+    gy: Math.min(state.gridH - 1, Math.max(0, Math.round(c.gy))),
+  };
+  const route = findTilePath(state, from, goal);
+  if (!route) {
+    c.path = [];
+    return false;
+  }
+  // Intermediate waypoints are tile centres; finish exactly on the fractional target.
+  c.path = [...route.slice(0, -1), { gx: c.targetGx, gy: c.targetGy }];
+  return true;
 }
 
 export function getMaxCustomers(state: GameState): number {
@@ -172,12 +246,28 @@ export function updateCustomers(
     const speed = def.walkSpeed * (c.activeEffect === 'dash_fast' ? 1.9 : 1);
     const d = dist2D(c.gx, c.gy, c.targetGx, c.targetGy);
     if (d > 0.04) {
-      const step = Math.min(d, speed * dtSec);
-      const dx = (c.targetGx - c.gx) / d;
-      const dy = (c.targetGy - c.gy) / d;
-      c.gx += dx * step;
-      c.gy += dy * step;
-      if (Math.abs(dx) > 0.05) c.facing = dx >= 0 ? 1 : -1;
+      // Walk the tile route around placed furniture instead of straight through it.
+      // Entering/leaving fall back to a direct walk if fully boxed in, so they never get stuck.
+      const hasRoute = ensureCustomerPath(state, c);
+      const waypoint = hasRoute && c.path && c.path.length > 0 ? c.path[0] : null;
+      const moveX = waypoint ? waypoint.gx : c.targetGx;
+      const moveY = waypoint ? waypoint.gy : c.targetGy;
+      const mayMoveDirect = !hasRoute && (c.phase === 'entering' || c.phase === 'leaving');
+      if (waypoint || mayMoveDirect) {
+        const dw = dist2D(c.gx, c.gy, moveX, moveY);
+        if (dw > 0.001) {
+          const step = Math.min(dw, speed * dtSec);
+          const dx = (moveX - c.gx) / dw;
+          const dy = (moveY - c.gy) / dw;
+          c.gx += dx * step;
+          c.gy += dy * step;
+          if (Math.abs(dx) > 0.05) c.facing = dx >= 0 ? 1 : -1;
+        }
+        // Waypoint reached: advance along the route (final waypoint is the exact target).
+        if (waypoint && dw <= 0.12 && c.path && c.path.length > 0) {
+          c.path.shift();
+        }
+      }
     }
 
     if (c.phase === 'entering') {

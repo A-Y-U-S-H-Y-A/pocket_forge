@@ -18,11 +18,16 @@ export function drawStation(
   isSelected: boolean,
 ): void {
   if (isSelected) {
+    // Flashing selection ring
+    const pulse = 0.55 + 0.45 * Math.sin(timeSec * 6);
+    ctx.save();
+    ctx.globalAlpha = pulse;
     ctx.strokeStyle = PALETTE.highlightSelect;
     ctx.lineWidth = 3.5 * zoom;
     ctx.beginPath();
     ctx.ellipse(cx, cy + 2 * zoom, 36 * zoom, 17 * zoom, 0, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.restore();
   }
 
   switch (station.type) {
