@@ -4,10 +4,42 @@ import type { GameState } from '../../contracts/types';
 import type { EventBus } from '../../core/event-bus';
 import { nextId } from '../../core/id-gen';
 import { getPet } from '../../data/pets';
-import { addXp, recomputeReputation } from '../economy/currency';
+import { addXp, recomputeReputation, spendCoins, spendJade } from '../economy/currency';
 import { canPlaceAt } from '../economy/placement';
 
-export function buyPet(state: GameState, petId: PetId, gx: number, gy: number, bus: EventBus): boolean {
+export function getPetInventoryCount(state: GameState, petId: PetId): number {
+  return state.petInventory[petId] ?? 0;
+}
+
+export function buyPetUnit(state: GameState, petId: PetId, bus: EventBus): boolean {
+  const def = getPet(petId);
+  if (state.level < def.unlockLevel) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: `Unlocks at Level ${def.unlockLevel}`, tone: 'warn' });
+    return false;
+  }
+  const paid = def.currency === 'coins' ? spendCoins(state, def.cost) : spendJade(state, def.cost);
+  if (!paid) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: `Not enough ${def.currency}!`, tone: 'warn' });
+    return false;
+  }
+  state.petInventory[petId] = (state.petInventory[petId] ?? 0) + 1;
+  bus.emit({ type: 'sfx', sfx: 'buy' });
+  bus.emit({ type: 'toast', text: `Bought ${def.name} (in Inventory)`, tone: 'good' });
+  bus.emit({ type: 'quest_event', goalType: 'buy_pet', targetId: petId, amount: 1 });
+  bus.emit({ type: 'state_changed' });
+  return true;
+}
+
+export function buyPet(
+  state: GameState,
+  petId: PetId,
+  gx: number,
+  gy: number,
+  bus: EventBus,
+  fromInventory = false,
+): boolean {
   const def = getPet(petId);
   if (!canPlaceAt(state, gx, gy)) {
     bus.emit({ type: 'sfx', sfx: 'error' });
@@ -19,14 +51,23 @@ export function buyPet(state: GameState, petId: PetId, gx: number, gy: number, b
     bus.emit({ type: 'toast', text: `Unlocks at Level ${def.unlockLevel}`, tone: 'warn' });
     return false;
   }
-  const hasFunds = def.currency === 'coins' ? state.coins >= def.cost : state.jade >= def.cost;
-  if (!hasFunds) {
+  let paid: boolean;
+  if (fromInventory) {
+    const count = state.petInventory[petId] ?? 0;
+    paid = count > 0;
+    if (paid) state.petInventory[petId] = count - 1;
+  } else {
+    paid = def.currency === 'coins' ? spendCoins(state, def.cost) : spendJade(state, def.cost);
+  }
+  if (!paid) {
     bus.emit({ type: 'sfx', sfx: 'error' });
-    bus.emit({ type: 'toast', text: `Not enough ${def.currency}!`, tone: 'warn' });
+    bus.emit({
+      type: 'toast',
+      text: fromInventory ? 'None left in inventory!' : `Not enough ${def.currency}!`,
+      tone: 'warn',
+    });
     return false;
   }
-  if (def.currency === 'coins') state.coins -= def.cost;
-  else state.jade -= def.cost;
 
   state.pets.push({
     id: nextId(state, 'pet'),
@@ -46,7 +87,7 @@ export function buyPet(state: GameState, petId: PetId, gx: number, gy: number, b
   bus.emit({ type: 'sfx', sfx: 'pet' });
   bus.emit({ type: 'burst', gx, gy, kind: 'heart', color: '#ff8fb0', count: 10 });
   bus.emit({ type: 'toast', text: `${def.name} placed in your shop!`, tone: 'good' });
-  bus.emit({ type: 'quest_event', goalType: 'buy_pet', targetId: petId, amount: 1 });
+  if (!fromInventory) bus.emit({ type: 'quest_event', goalType: 'buy_pet', targetId: petId, amount: 1 });
   bus.emit({ type: 'state_changed' });
   return true;
 }

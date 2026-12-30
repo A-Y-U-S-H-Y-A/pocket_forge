@@ -54,6 +54,7 @@ export function createInitialState(nowMs = Date.now()): GameState {
     nextIdCounter: starter.nextIdCounter,
     selected: { kind: 'none', id: null },
     activeModal: 'none',
+    moveGesture: 'hold',
     decorateMode: false,
     pendingPlacement: null,
     gridW: GRID_W,
@@ -63,5 +64,9 @@ export function createInitialState(nowMs = Date.now()): GameState {
     wallSegments: {},
     edgeSegments: {},
     ...createEmptySurfaceInventories(),
+    stationInventory: {},
+    decorInventory: {},
+    plantInventory: {},
+    petInventory: {},
   };
 }

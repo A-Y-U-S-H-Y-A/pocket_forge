@@ -139,6 +139,7 @@ export type UIModalId =
   | 'brew_picker'
   | 'shop'
   | 'quests'
+  | 'settings'
   | 'offline';
 
 export type ShopItemKind = 'station' | 'decor' | 'pet' | 'surface';

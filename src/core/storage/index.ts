@@ -36,6 +36,12 @@ export function loadGameState(): GameState | null {
       decorateMode: false,
       pendingPlacement: null,
       offlineSummary: null,
+      // Inventories added after older saves: default to empty instead of undefined.
+      stationInventory: parsed.stationInventory ?? {},
+      decorInventory: parsed.decorInventory ?? {},
+      plantInventory: parsed.plantInventory ?? {},
+      petInventory: parsed.petInventory ?? {},
+      moveGesture: parsed.moveGesture === 'doubleTap' ? 'doubleTap' : 'hold',
     };
   } catch {
     return null;

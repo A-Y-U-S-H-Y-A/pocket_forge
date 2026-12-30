@@ -28,6 +28,7 @@ import { BottomBarView } from '../../ui/bottom-bar';
 import { HudBarView } from '../../ui/hud-bar';
 import { InventoryQuestsModalView } from '../../ui/modal-inventory-quests';
 import { SeedBrewModalView } from '../../ui/modal-seed-brew';
+import { SettingsModalView } from '../../ui/modal-settings';
 import { ShopModalView } from '../../ui/modal-shop';
 import { ToastsTooltipView } from '../../ui/toasts-tooltip';
 import { GameRenderer } from '../renderer-orchestrator';
@@ -37,6 +38,8 @@ import { checkPlacementValid, checkWallPlacementValid, handleSceneClick, isPendi
 // Holding an item this long (without moving much) enters Decorate Mode drag-move.
 const LONG_PRESS_MS = 450;
 const LONG_PRESS_SLOP_PX = 12;
+const DOUBLE_TAP_MS = 350;
+const DOUBLE_TAP_SLOP_PX = 24;
 
 interface LongPressCandidate {
   pointerId: number;
@@ -75,6 +78,8 @@ export class GameApp {
   private decorateDragActive = false;
   private longPressTimer: number | null = null;
   private longPressCandidate: LongPressCandidate | null = null;
+  private downItemCandidate: LongPressCandidate | null = null;
+  private lastItemTap: (LongPressCandidate & { time: number }) | null = null;
   private activePointers = new Map<number, { x: number; y: number }>();
   private pinching = false;
   private pinchStartDist = 0;
@@ -132,6 +137,7 @@ export class GameApp {
       new BottomBarView(uiRoot, onAction),
       new SeedBrewModalView(uiRoot, onAction),
       new ShopModalView(uiRoot, onAction),
+      new SettingsModalView(uiRoot, onAction),
       new InventoryQuestsModalView(uiRoot, onAction),
       this.toasts,
     ];
@@ -302,6 +308,23 @@ export class GameApp {
     this.longPressCandidate = null;
   }
 
+  // Enter Decorate Mode drag-move for an item (fired by tap+hold timer or double-tap).
+  // Release places it and closes Decorate Mode when the square is valid (see onPointerUp).
+  private activateItemDrag(candidate: LongPressCandidate): void {
+    this.lastItemTap = null;
+    this.downItemCandidate = null;
+    this.state.decorateMode = true;
+    this.decorateDrag = { kind: candidate.kind, id: candidate.id, isWall: candidate.isWall, fromLongPress: true };
+    this.decorateDragActive = true;
+    this.dragMoved = true;
+    this.state.selected = { kind: candidate.kind, id: candidate.id };
+    this.state.pendingPlacement = candidate.kind === 'station'
+      ? { kind: 'move_station', movingStationId: candidate.id }
+      : { kind: 'move_pet', movingPetId: candidate.id };
+    this.bus.emit({ type: 'sfx', sfx: 'pop' });
+    this.uiDirty = true;
+  }
+
   // Long-press on a placed item: enter Decorate Mode and turn the still-held
   // pointer into a drag of that item (release places it, see onPointerUp).
   private scheduleLongPress(candidate: LongPressCandidate): void {
@@ -315,17 +338,28 @@ export class GameApp {
       const pos = this.activePointers.get(c.pointerId);
       if (!pos || Math.hypot(pos.x - c.x, pos.y - c.y) > LONG_PRESS_SLOP_PX) return;
       if (this.state.decorateMode || this.state.pendingPlacement || this.state.activeModal !== 'none') return;
-      this.state.decorateMode = true;
-      this.decorateDrag = { kind: c.kind, id: c.id, isWall: c.isWall, fromLongPress: true };
-      this.decorateDragActive = true;
-      this.dragMoved = true;
-      this.state.selected = { kind: c.kind, id: c.id };
-      this.state.pendingPlacement = c.kind === 'station'
-        ? { kind: 'move_station', movingStationId: c.id }
-        : { kind: 'move_pet', movingPetId: c.id };
-      this.bus.emit({ type: 'sfx', sfx: 'pop' });
-      this.uiDirty = true;
+      this.activateItemDrag(c);
     }, LONG_PRESS_MS);
+  }
+
+  // Outside Decorate Mode, start move-dragging an item by the chosen gesture:
+  // tap+hold (timer) or double-tap (second tap down activates immediately).
+  private beginItemGesture(candidate: LongPressCandidate): void {
+    if (this.state.moveGesture === 'doubleTap') {
+      this.downItemCandidate = candidate;
+      const last = this.lastItemTap;
+      if (
+        last &&
+        last.kind === candidate.kind &&
+        last.id === candidate.id &&
+        Date.now() - last.time <= DOUBLE_TAP_MS &&
+        Math.hypot(candidate.x - last.x, candidate.y - last.y) <= DOUBLE_TAP_SLOP_PX
+      ) {
+        this.activateItemDrag(candidate);
+      }
+    } else {
+      this.scheduleLongPress(candidate);
+    }
   }
 
   private onPointerDown = (e: PointerEvent): void => {
@@ -337,6 +371,8 @@ export class GameApp {
 
     if (this.activePointers.size >= 2) {
       this.cancelLongPress();
+      this.downItemCandidate = null;
+      this.lastItemTap = null;
       const m = this.pinchMetrics();
       if (m && m.dist > 0) {
         this.pinching = true;
@@ -375,7 +411,7 @@ export class GameApp {
           if (this.state.decorateMode) {
             this.decorateDrag = { kind: 'station', id: st.id, isWall: isWallDecorStation(st) };
           } else {
-            this.scheduleLongPress({
+            this.beginItemGesture({
               pointerId: e.pointerId,
               kind: 'station',
               id: st.id,
@@ -389,7 +425,7 @@ export class GameApp {
         if (this.state.decorateMode) {
           this.decorateDrag = { kind: 'pet', id: hit.id, isWall: false };
         } else {
-          this.scheduleLongPress({
+          this.beginItemGesture({
             pointerId: e.pointerId,
             kind: 'pet',
             id: hit.id,
@@ -580,7 +616,15 @@ export class GameApp {
 
     this.decorateDrag = null;
     this.decorateDragActive = false;
-    if (this.dragMoved) return;
+    if (this.dragMoved) {
+      this.downItemCandidate = null;
+      return;
+    }
+    // Record a completed tap on an item so a quick second tap can start drag-move.
+    if (this.state.moveGesture === 'doubleTap' && this.downItemCandidate) {
+      this.lastItemTap = { ...this.downItemCandidate, time: Date.now() };
+    }
+    this.downItemCandidate = null;
     const rect = this.canvas.getBoundingClientRect();
     handleSceneClick(this.state, this.renderer, e.clientX - rect.left, e.clientY - rect.top, this.camera, this.bus);
   };
@@ -630,6 +674,8 @@ export class GameApp {
 
   private onPointerCancel = (e?: PointerEvent): void => {
     this.cancelLongPress();
+    this.downItemCandidate = null;
+    this.lastItemTap = null;
     if (e) this.activePointers.delete(e.pointerId);
     if (this.activePointers.size < 2) this.pinching = false;
     this.dragging = false;

@@ -13,8 +13,9 @@
 .modal-card {
   position: relative;
   width: min(670px, 95vw);
-  max-height: 82vh;
-  max-height: 82dvh;
+  /* Fixed height for every menu so switching modals never resizes the card */
+  height: 82vh;
+  height: 82dvh;
   display: flex;
   flex-direction: column;
   background:
@@ -83,7 +84,9 @@
   overflow-y: hidden;
   overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
   scrollbar-width: none;
+  cursor: grab;
   padding: 0 16px calc(10px + var(--sab, 0px));
   background: rgba(112, 65, 28, 0.16);
   border-top: 2px solid var(--wood-mid);
@@ -121,6 +124,7 @@
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
+  cursor: grab;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -141,10 +145,50 @@
   gap: 10px;
 }
 
-/* Shop items list in a single column */
-.shop-card .card-grid {
-  grid-template-columns: 1fr;
+/* Shop items: narrow portrait cards in a single horizontal scrolling row */
+.shop-card .modal-body,
+.brew-card .modal-body {
+  overflow: hidden;
+  touch-action: pan-x;
+  scrollbar-width: none;
+  cursor: grab;
 }
+.shop-card .modal-body::-webkit-scrollbar,
+.brew-card .modal-body::-webkit-scrollbar { display: none; }
+.shop-card .modal-body:active,
+.brew-card .modal-body:active,
+.shop-card .modal-tabs:active { cursor: grabbing; }
+.shop-card .card-grid,
+.brew-card .card-grid {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  touch-action: pan-x;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 4px;
+}
+.shop-card .card-grid::-webkit-scrollbar,
+.brew-card .card-grid::-webkit-scrollbar { display: none; }
+.shop-item {
+  flex: 0 0 212px;
+  width: 212px;
+}
+.expansion-scroll {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scrollbar-width: none;
+}
+.expansion-scroll::-webkit-scrollbar { display: none; }
 
 .item-card {
   background: linear-gradient(180deg, #fffaf0 0%, #efe0be 100%);
@@ -232,10 +276,11 @@
   height: 40px;
   flex-shrink: 0;
   border-radius: 50%;
-  border: 2px solid var(--wood-dark);
-  background: radial-gradient(circle at 35% 30%, #fffaf0 0%, #d8ba84 100%);
-  box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(78, 39, 16, 0.35);
-  color: var(--wood-dark);
+  border: 2px solid #fff;
+  background: radial-gradient(circle at 35% 30%, #9be15d 0%, #4c9a2a 60%, #2f6b1a 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 2px 0 rgba(30, 60, 15, 0.45);
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(20, 50, 10, 0.6);
   font-family: var(--font-serif);
   font-size: 19px;
   font-weight: 900;
@@ -246,16 +291,37 @@
 .item-info-btn:active { transform: translateY(1px); }
 
 .item-art {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: 112px;
   border-radius: 9px;
   border: 2px solid var(--wood-dark);
-  background: radial-gradient(circle at 35% 30%, #fffaf0 0%, #d8ba84 100%);
-  box-shadow: inset 0 2px 4px rgba(78, 39, 16, 0.28);
+  background: linear-gradient(180deg, #e9f4fd 0%, #c3def6 100%);
+  box-shadow: inset 0 2px 4px rgba(30, 60, 90, 0.25);
   overflow: hidden;
   padding: 6px;
+}
+.item-ribbon {
+  position: absolute;
+  top: 16px;
+  left: -34px;
+  transform: rotate(-38deg);
+  background: linear-gradient(180deg, #d23b47 0%, #9c1b2e 100%);
+  border-top: 1px solid rgba(255, 255, 255, 0.5);
+  border-bottom: 1px solid rgba(60, 5, 15, 0.55);
+  box-shadow: 0 2px 4px rgba(40, 5, 10, 0.4);
+  color: #fff;
+  font-family: var(--font-serif);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  text-shadow: 0 1px 1px rgba(60, 5, 15, 0.6);
+  padding: 3px 36px;
+  pointer-events: none;
+  z-index: 1;
 }
 .item-art svg { max-width: 100%; height: auto; }
 .item-art-img {
@@ -267,27 +333,44 @@
 }
 .item-art-img.surface-swatch { background-size: cover; }
 
-.item-info {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 6px;
+.item-top-row-back { justify-content: flex-end; }
+.item-back-desc {
   flex: 1;
-  min-height: 124px;
-  border-radius: 9px;
-  border: 2px solid var(--wood-dark);
-  background: rgba(255, 250, 240, 0.65);
-  box-shadow: inset 0 2px 4px rgba(78, 39, 16, 0.18);
+  display: flex;
+  align-items: center;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  line-height: 1.55;
+  font-style: italic;
+  color: var(--ink-muted);
   padding: 10px 12px;
+}
+
+.item-actions {
+  display: flex;
+  gap: 8px;
+}
+.item-actions .ui-btn {
+  flex: 1;
+  margin-top: 0;
 }
 
 .item-owned-row {
   font-family: var(--font-serif);
-  font-size: 12.5px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 900;
   color: var(--ink-muted);
-  text-align: center;
+  text-align: left;
+  white-space: pre-line;
 }
+
+.settings-options {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.settings-option { display: flex; flex-direction: column; gap: 5px; }
+.settings-option .ui-btn { width: 100%; }
 
 .req-row { display: flex; flex-wrap: wrap; gap: 5px; }
 .req-chip {

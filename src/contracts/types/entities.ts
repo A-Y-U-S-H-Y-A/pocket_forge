@@ -151,6 +151,7 @@ export interface GameState {
   nextIdCounter: number;
   selected: SelectionState;
   activeModal: UIModalId;
+  moveGesture: 'hold' | 'doubleTap';
   decorateMode: boolean;
   pendingPlacement: PendingPlacement | null;
   gridW: number;
@@ -162,4 +163,9 @@ export interface GameState {
   floorInventory: Record<FloorStyleId, number>;
   wallInventory: Record<WallStyleId, number>;
   edgeInventory: Record<EdgeStyleId, number>;
+  // Unplaced shop purchases held in the bag, consumed when placed.
+  stationInventory: Record<string, number>;
+  decorInventory: Partial<Record<DecorId, number>>;
+  plantInventory: Partial<Record<IngredientId, number>>;
+  petInventory: Partial<Record<PetId, number>>;
 }

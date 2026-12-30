@@ -82,7 +82,7 @@ export function hitTestSurfaceTarget(
   }
 
   // Edge segments along front-left (gy = gridH - 1) and front-right (gx = gridW - 1)
-  const thick = FLOOR_SLAB_HEIGHT * z;
+  const thick = FLOOR_SLAB_HEIGHT * Math.hypot(1, TILE_H / TILE_W) * z;
   const hitPad = 6 * z; // slight extra vertical leeway for easier clicking
   for (let gx = 0; gx < gridW; gx += 1) {
     const c = gridToScreen(gx, gridH - 1, viewWidth, viewHeight, camera);

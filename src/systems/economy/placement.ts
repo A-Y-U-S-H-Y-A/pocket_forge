@@ -25,6 +25,103 @@ import { getIngredient } from '../../data/ingredients';
 import { getStationVariant } from '../../data/stations';
 import { recomputeReputation, spendCoins, spendJade } from './currency';
 
+// ----- Bag inventory for shop purchases that have been bought but not yet placed -----
+
+export function stationInventoryKey(stationType: StationBuyId, variant?: string): string {
+  const id =
+    stationType === 'kettle' || stationType === 'display_table' ? getStationVariant(stationType, variant).id : '';
+  return `${stationType}:${id}`;
+}
+
+export function getStationInventoryCount(state: GameState, stationType: StationBuyId, variant?: string): number {
+  return state.stationInventory[stationInventoryKey(stationType, variant)] ?? 0;
+}
+
+export function getDecorInventoryCount(state: GameState, decorId: DecorId): number {
+  return state.decorInventory[decorId] ?? 0;
+}
+
+export function getPlantInventoryCount(state: GameState, ingredientId: IngredientId): number {
+  return state.plantInventory[ingredientId] ?? 0;
+}
+
+function takeOneFromInventory(map: Record<string, number>, key: string): boolean {
+  const count = map[key] ?? 0;
+  if (count <= 0) return false;
+  map[key] = count - 1;
+  return true;
+}
+
+export function buyStationUnit(
+  state: GameState,
+  stationType: StationBuyId,
+  variant: string | undefined,
+  bus: EventBus,
+): boolean {
+  const varDef =
+    stationType === 'kettle' || stationType === 'display_table' ? getStationVariant(stationType, variant) : null;
+  const unlockLevel = varDef ? varDef.unlockLevel : STATION_PRICES[stationType].unlockLevel;
+  const cost = varDef ? varDef.cost : STATION_PRICES[stationType].coins;
+  const currency = varDef ? varDef.currency : 'coins';
+  if (state.level < unlockLevel) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: `Unlocks at Level ${unlockLevel}`, tone: 'warn' });
+    return false;
+  }
+  const paid = currency === 'coins' ? spendCoins(state, cost) : spendJade(state, cost);
+  if (!paid) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: `Not enough ${currency}!`, tone: 'warn' });
+    return false;
+  }
+  const key = stationInventoryKey(stationType, variant);
+  state.stationInventory[key] = (state.stationInventory[key] ?? 0) + 1;
+  bus.emit({ type: 'sfx', sfx: 'buy' });
+  bus.emit({ type: 'toast', text: `Bought ${varDef?.name ?? stationType} (in Inventory)`, tone: 'good' });
+  bus.emit({ type: 'state_changed' });
+  return true;
+}
+
+export function buyDecorUnit(state: GameState, decorId: DecorId, bus: EventBus): boolean {
+  const def = getDecor(decorId);
+  if (state.level < def.unlockLevel) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: `Unlocks at Level ${def.unlockLevel}`, tone: 'warn' });
+    return false;
+  }
+  const paid = def.currency === 'coins' ? spendCoins(state, def.cost) : spendJade(state, def.cost);
+  if (!paid) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: `Not enough ${def.currency}!`, tone: 'warn' });
+    return false;
+  }
+  state.decorInventory[decorId] = (state.decorInventory[decorId] ?? 0) + 1;
+  bus.emit({ type: 'sfx', sfx: 'buy' });
+  bus.emit({ type: 'toast', text: `Bought ${def.name} (in Inventory)`, tone: 'good' });
+  bus.emit({ type: 'quest_event', goalType: 'buy_decor', targetId: decorId, amount: 1 });
+  bus.emit({ type: 'state_changed' });
+  return true;
+}
+
+export function buyPlantUnit(state: GameState, ingredientId: IngredientId, bus: EventBus): boolean {
+  const ing = getIngredient(ingredientId);
+  if (state.level < ing.unlockLevel) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: `Unlocks at Level ${ing.unlockLevel}`, tone: 'warn' });
+    return false;
+  }
+  if (!spendCoins(state, ing.plantCost)) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: 'Not enough coins!', tone: 'warn' });
+    return false;
+  }
+  state.plantInventory[ingredientId] = (state.plantInventory[ingredientId] ?? 0) + 1;
+  bus.emit({ type: 'sfx', sfx: 'buy' });
+  bus.emit({ type: 'toast', text: `Bought ${ing.name} planter (in Inventory)`, tone: 'good' });
+  bus.emit({ type: 'state_changed' });
+  return true;
+}
+
 export function isWallDecorId(decorId: DecorId): boolean {
   return getDecor(decorId).mount === 'wall';
 }
@@ -90,6 +187,7 @@ export function placeBoughtWallDecor(
   side: 'left' | 'right',
   index: number,
   bus: EventBus,
+  fromInventory = false,
 ): boolean {
   const def = getDecor(decorId);
   if (def.mount !== 'wall') return false;
@@ -104,10 +202,18 @@ export function placeBoughtWallDecor(
     bus.emit({ type: 'toast', text: `Unlocks at Level ${def.unlockLevel}`, tone: 'warn' });
     return false;
   }
-  const paid = def.currency === 'coins' ? spendCoins(state, def.cost) : spendJade(state, def.cost);
+  const paid = fromInventory
+    ? takeOneFromInventory(state.decorInventory as Record<string, number>, decorId)
+    : def.currency === 'coins'
+      ? spendCoins(state, def.cost)
+      : spendJade(state, def.cost);
   if (!paid) {
     bus.emit({ type: 'sfx', sfx: 'error' });
-    bus.emit({ type: 'toast', text: `Not enough ${def.currency}!`, tone: 'warn' });
+    bus.emit({
+      type: 'toast',
+      text: fromInventory ? 'None left in inventory!' : `Not enough ${def.currency}!`,
+      tone: 'warn',
+    });
     return false;
   }
   const { gx, gy } = wallSegmentToGrid(side, index);
@@ -134,7 +240,7 @@ export function placeBoughtWallDecor(
   recomputeReputation(state);
   bus.emit({ type: 'sfx', sfx: 'buy' });
   bus.emit({ type: 'burst', gx, gy, kind: 'sparkle', color: def.accentColor, count: 10 });
-  bus.emit({ type: 'quest_event', goalType: 'buy_decor', targetId: decorId, amount: 1 });
+  if (!fromInventory) bus.emit({ type: 'quest_event', goalType: 'buy_decor', targetId: decorId, amount: 1 });
   bus.emit({ type: 'state_changed' });
   return true;
 }
@@ -201,6 +307,7 @@ export function placeBoughtStation(
   gy: number,
   bus: EventBus,
   variant?: string,
+  fromInventory = false,
 ): boolean {
   if (!canPlaceAt(state, gx, gy)) {
     bus.emit({ type: 'sfx', sfx: 'error' });
@@ -220,10 +327,18 @@ export function placeBoughtStation(
     bus.emit({ type: 'toast', text: `Unlocks at Level ${unlockLevel}`, tone: 'warn' });
     return false;
   }
-  const paid = currency === 'coins' ? spendCoins(state, cost) : spendJade(state, cost);
+  const paid = fromInventory
+    ? takeOneFromInventory(state.stationInventory, stationInventoryKey(stationType, variant))
+    : currency === 'coins'
+      ? spendCoins(state, cost)
+      : spendJade(state, cost);
   if (!paid) {
     bus.emit({ type: 'sfx', sfx: 'error' });
-    bus.emit({ type: 'toast', text: `Not enough ${currency}!`, tone: 'warn' });
+    bus.emit({
+      type: 'toast',
+      text: fromInventory ? 'None left in inventory!' : `Not enough ${currency}!`,
+      tone: 'warn',
+    });
     return false;
   }
   let entity: StationEntity;
@@ -261,6 +376,7 @@ export function placeBoughtPlant(
   gx: number,
   gy: number,
   bus: EventBus,
+  fromInventory = false,
 ): boolean {
   const ing = getIngredient(ingredientId);
   if (!canPlaceAt(state, gx, gy)) {
@@ -273,9 +389,16 @@ export function placeBoughtPlant(
     bus.emit({ type: 'toast', text: `Unlocks at Level ${ing.unlockLevel}`, tone: 'warn' });
     return false;
   }
-  if (!spendCoins(state, ing.plantCost)) {
+  const paidPlant = fromInventory
+    ? takeOneFromInventory(state.plantInventory as Record<string, number>, ingredientId)
+    : spendCoins(state, ing.plantCost);
+  if (!paidPlant) {
     bus.emit({ type: 'sfx', sfx: 'error' });
-    bus.emit({ type: 'toast', text: 'Not enough coins!', tone: 'warn' });
+    bus.emit({
+      type: 'toast',
+      text: fromInventory ? 'None left in inventory!' : 'Not enough coins!',
+      tone: 'warn',
+    });
     return false;
   }
   state.stations.push({
@@ -306,6 +429,7 @@ export function placeBoughtDecor(
   gx: number,
   gy: number,
   bus: EventBus,
+  fromInventory = false,
 ): boolean {
   const def = getDecor(decorId);
   if (!canPlaceAt(state, gx, gy, undefined, def.walkable)) {
@@ -318,17 +442,25 @@ export function placeBoughtDecor(
     bus.emit({ type: 'toast', text: `Unlocks at Level ${def.unlockLevel}`, tone: 'warn' });
     return false;
   }
-  const paid = def.currency === 'coins' ? spendCoins(state, def.cost) : spendJade(state, def.cost);
+  const paid = fromInventory
+    ? takeOneFromInventory(state.decorInventory as Record<string, number>, decorId)
+    : def.currency === 'coins'
+      ? spendCoins(state, def.cost)
+      : spendJade(state, def.cost);
   if (!paid) {
     bus.emit({ type: 'sfx', sfx: 'error' });
-    bus.emit({ type: 'toast', text: `Not enough ${def.currency}!`, tone: 'warn' });
+    bus.emit({
+      type: 'toast',
+      text: fromInventory ? 'None left in inventory!' : `Not enough ${def.currency}!`,
+      tone: 'warn',
+    });
     return false;
   }
   state.stations.push({ id: nextId(state, 'dc'), type: 'decor', gx, gy, decorId });
   recomputeReputation(state);
   bus.emit({ type: 'sfx', sfx: 'buy' });
   bus.emit({ type: 'burst', gx, gy, kind: 'sparkle', color: def.accentColor, count: 10 });
-  bus.emit({ type: 'quest_event', goalType: 'buy_decor', targetId: decorId, amount: 1 });
+  if (!fromInventory) bus.emit({ type: 'quest_event', goalType: 'buy_decor', targetId: decorId, amount: 1 });
   bus.emit({ type: 'state_changed' });
   return true;
 }

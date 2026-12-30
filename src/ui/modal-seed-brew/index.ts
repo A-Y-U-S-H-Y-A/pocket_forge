@@ -3,7 +3,8 @@ import { formatDuration } from '../../core/id-gen';
 import { getIngredient } from '../../data/ingredients';
 import { TEA_LIST } from '../../data/teas';
 import { getTeaMasteryInfo } from '../../systems/brewing';
-import { svgClose, svgCoin, svgHerb, svgTeaCup } from '../icons';
+import { attachDragScroll, createFlipCard } from '../flip-card';
+import { svgClose, svgTeaCup } from '../icons';
 
 export class SeedBrewModalView {
   private backdrop: HTMLDivElement;
@@ -21,10 +22,11 @@ export class SeedBrewModalView {
     });
 
     const card = document.createElement('div');
-    card.className = 'modal-card';
+    card.className = 'modal-card brew-card';
     const header = document.createElement('div');
     header.className = 'modal-header';
     this.titleEl = document.createElement('h2');
+    this.titleEl.textContent = 'Tea Recipe Spellbook';
     const closeBtn = document.createElement('button');
     closeBtn.className = 'modal-close-btn';
     closeBtn.innerHTML = svgClose(16);
@@ -33,21 +35,21 @@ export class SeedBrewModalView {
 
     this.bodyEl = document.createElement('div');
     this.bodyEl.className = 'modal-body';
+    attachDragScroll(this.bodyEl, 'x');
     card.append(header, this.bodyEl);
     this.backdrop.appendChild(card);
     root.appendChild(this.backdrop);
   }
 
   render(state: GameState): void {
-    const mode = state.activeModal;
-    if (mode !== 'brew_picker') {
+    if (state.activeModal !== 'brew_picker') {
       this.backdrop.classList.add('hidden');
       this.lastKey = '';
       return;
     }
     this.backdrop.classList.remove('hidden');
     const stationId = state.selected.kind === 'station' ? state.selected.id : null;
-    const key = `${mode}|${stationId}|${state.level}|${state.coins}|${JSON.stringify(state.herbs)}|${JSON.stringify(state.teaMastery)}`;
+    const key = `${stationId}|${state.level}|${JSON.stringify(state.herbs)}|${JSON.stringify(state.teaMastery)}`;
     if (key === this.lastKey) return;
     this.lastKey = key;
 
@@ -55,50 +57,33 @@ export class SeedBrewModalView {
     const grid = document.createElement('div');
     grid.className = 'card-grid';
 
-    {
-      this.titleEl.textContent = 'Tea Recipe Spellbook';
-      for (const tea of TEA_LIST) {
-        const locked = state.level < tea.unlockLevel;
-        const hasAll = tea.ingredients.every((req) => (state.herbs[req.id] ?? 0) >= req.amount);
-        const card = document.createElement('div');
-        card.className = `item-card${locked ? ' is-locked' : ''}`;
-        const chips = tea.ingredients.map((req) => {
-          const ing = getIngredient(req.id);
-          const have = state.herbs[req.id] ?? 0;
-          return `<span class="req-chip${have < req.amount ? ' short' : ''}">${svgHerb(req.id, 14)} ${ing.name.split(' ').pop()} ${have}/${req.amount}</span>`;
-        }).join('');
-        const m = getTeaMasteryInfo(state, tea.id);
-        const totalQty = (tea.brewQuantity ?? 1) + m.bonusQuantity;
-        const unitSell = Math.round(tea.sellPrice * m.sellMultiplier);
-        const masteryText = m.nextRequiredBrews !== null
-          ? `Mastery Lv.${m.level} (${m.brewCount}/${m.nextRequiredBrews})`
-          : `Mastery MAX (${m.brewCount} brews)`;
-        card.innerHTML = `
-          <div class="item-head">
-            <div class="item-swatch">${svgTeaCup(tea.id, 34)}</div>
-            <div>
-              <div class="item-title">${tea.name}</div>
-              <div class="item-meta">${svgCoin(13)} ${unitSell} ea · ${formatDuration(tea.brewSeconds)} · ×${totalQty}</div>
-            </div>
-          </div>
-          <div class="item-desc">${masteryText}${m.bonusQuantity > 0 ? ` · +${m.bonusQuantity} qty` : ''}</div>
-          <div class="req-row">${chips}</div>
-        `;
-        const btn = document.createElement('button');
-        btn.className = 'ui-btn ui-btn-sakura';
-        if (locked) {
-          btn.textContent = `Unlocks Lv.${tea.unlockLevel}`;
-          btn.disabled = true;
-        } else {
-          btn.textContent = 'Brew Tea';
-          btn.disabled = !stationId || !hasAll;
-          btn.addEventListener('click', () => {
+    for (const tea of TEA_LIST) {
+      const locked = state.level < tea.unlockLevel;
+      const hasAll = tea.ingredients.every((req) => (state.herbs[req.id] ?? 0) >= req.amount);
+      const m = getTeaMasteryInfo(state, tea.id);
+      const totalQty = (tea.brewQuantity ?? 1) + m.bonusQuantity;
+      const unitSell = Math.round(tea.sellPrice * m.sellMultiplier);
+      const ingText = tea.ingredients
+        .map((req) => `${getIngredient(req.id).name.split(' ').pop()} ${state.herbs[req.id] ?? 0}/${req.amount}`)
+        .join(' · ');
+      grid.appendChild(
+        createFlipCard({
+          name: tea.name,
+          artHtml: svgTeaCup(tea.id, 88),
+          description: tea.description,
+          ownedText: locked
+            ? `Unlocks At Lvl. ${tea.unlockLevel}`
+            : `${ingText}\n${unitSell}c ea · ${formatDuration(tea.brewSeconds)} · ×${totalQty} cups`,
+          ribbon: m.level > 0 ? `Mastery ${m.level}` : (tea.effectLabel.split(' ')[0] ?? 'Tea'),
+          locked,
+          actionLabelHtml: locked ? `Unlocks Lv.${tea.unlockLevel}` : 'Brew Tea',
+          actionDisabled: locked || !stationId || !hasAll,
+          actionClass: 'ui-btn-sakura',
+          onActionButton: () => {
             if (stationId) this.onAction({ type: 'START_BREW', stationId, teaId: tea.id });
-          });
-        }
-        card.appendChild(btn);
-        grid.appendChild(card);
-      }
+          },
+        }),
+      );
     }
 
     this.bodyEl.appendChild(grid);

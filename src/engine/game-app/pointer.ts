@@ -138,7 +138,7 @@ export function handleSceneClick(
       if (!target || !target.side || target.index === undefined) return;
       let ok = false;
       if (p.kind === 'buy_decor' && p.decorId) {
-        ok = placeBoughtWallDecor(state, p.decorId, target.side, target.index, bus);
+        ok = placeBoughtWallDecor(state, p.decorId, target.side, target.index, bus, p.fromInventory);
       } else if (p.kind === 'move_station' && p.movingStationId) {
         ok = moveWallDecor(state, p.movingStationId, target.side, target.index, bus);
       }
@@ -154,13 +154,13 @@ export function handleSceneClick(
     if (!isInBounds(g.gx, g.gy, state.gridW, state.gridH)) return;
     let ok = false;
     if (p.kind === 'buy_station' && p.stationType) {
-      ok = placeBoughtStation(state, p.stationType, g.gx, g.gy, bus, p.stationVariant);
+      ok = placeBoughtStation(state, p.stationType, g.gx, g.gy, bus, p.stationVariant, p.fromInventory);
     } else if (p.kind === 'buy_plant' && p.ingredientId) {
-      ok = placeBoughtPlant(state, p.ingredientId, g.gx, g.gy, bus);
+      ok = placeBoughtPlant(state, p.ingredientId, g.gx, g.gy, bus, p.fromInventory);
     } else if (p.kind === 'buy_pet' && p.petId) {
-      ok = buyPet(state, p.petId, g.gx, g.gy, bus);
+      ok = buyPet(state, p.petId, g.gx, g.gy, bus, p.fromInventory);
     } else if (p.kind === 'buy_decor' && p.decorId) {
-      ok = placeBoughtDecor(state, p.decorId, g.gx, g.gy, bus);
+      ok = placeBoughtDecor(state, p.decorId, g.gx, g.gy, bus, p.fromInventory);
     } else if (p.kind === 'move_station' && p.movingStationId) {
       ok = moveStation(state, p.movingStationId, g.gx, g.gy, bus);
     } else if (p.kind === 'move_pet' && p.movingPetId) {

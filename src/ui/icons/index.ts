@@ -98,6 +98,20 @@ export function svgFullscreen(minimise = false, size = 19): string {
   </svg>`;
 }
 
+export function svgSettings(size = 19): string {
+  const teeth = [0, 45, 90, 135, 180, 225, 270, 315]
+    .map(
+      (a) =>
+        `<rect x="10.7" y="1.8" width="2.6" height="5" rx="1" transform="rotate(${a} 12 12)" fill="#fff4d6" stroke="#47240a" stroke-width="1.1"/>`,
+    )
+    .join('');
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">
+    ${teeth}
+    <circle cx="12" cy="12" r="6.4" fill="#fff4d6" stroke="#47240a" stroke-width="1.6"/>
+    <circle cx="12" cy="12" r="2.6" fill="#c98e46" stroke="#47240a" stroke-width="1.2"/>
+  </svg>`;
+}
+
 export function svgClose(size = 16): string {
   return `<svg width="${size}" height="${size}" viewBox="0 0 20 20" aria-hidden="true">
     <path d="M5 5l10 10M15 5L5 15" stroke="#fff7e6" stroke-width="3" stroke-linecap="round"/>

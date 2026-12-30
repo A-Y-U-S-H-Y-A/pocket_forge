@@ -30,6 +30,8 @@ export interface SelectionState {
 
 export interface PendingPlacement {
   kind: 'buy_station' | 'buy_decor' | 'buy_plant' | 'buy_pet' | 'move_station' | 'move_pet' | 'paint_surface';
+  // True when placing a unit already paid for and held in inventory (no charge on placement).
+  fromInventory?: boolean;
   stationType?: StationBuyId;
   stationVariant?: string;
   decorId?: DecorId;

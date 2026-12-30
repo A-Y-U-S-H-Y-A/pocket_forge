@@ -5,8 +5,19 @@ import { saveGameState } from '../../core/storage';
 import { collectBrew, speedUpBrew, startBrew, tapMix } from '../../systems/brewing';
 import { applyTeaToCustomer } from '../../systems/customers';
 import { stockDisplayTable } from '../../systems/displays';
-import { recomputeReputation, sellStation, expandGrid, toggleShopDoor } from '../../systems/economy';
-import { petMascot, sellPet } from '../../systems/pets';
+import {
+  buyDecorUnit,
+  buyPlantUnit,
+  buyStationUnit,
+  getDecorInventoryCount,
+  getPlantInventoryCount,
+  getStationInventoryCount,
+  recomputeReputation,
+  sellStation,
+  expandGrid,
+  toggleShopDoor,
+} from '../../systems/economy';
+import { buyPetUnit, getPetInventoryCount, petMascot, sellPet } from '../../systems/pets';
 import { buyIngredient, harvestPlanter, speedUpPlanter, waterPlanter } from '../../systems/planters';
 import { claimQuestReward } from '../../systems/quests';
 import { buySurfaceUnit } from '../../systems/surfaces';
@@ -26,6 +37,9 @@ export function dispatchUIAction(
       break;
     case 'CLOSE_MODAL':
       state.activeModal = 'none';
+      break;
+    case 'SET_MOVE_GESTURE':
+      state.moveGesture = action.gesture;
       break;
     case 'TOGGLE_MUTE':
       state.muted = !state.muted;
@@ -81,32 +95,62 @@ export function dispatchUIAction(
     case 'CLEAN_TRASH':
       if (cleanTrash(state, action.trashId, bus)) recomputeReputation(state);
       break;
+    // Buy = pay now and hold the item in inventory; Place = put a bag item down (free).
     case 'BUY_STATION':
+      buyStationUnit(state, action.stationType, action.variant, bus);
+      break;
+    case 'BUY_DECOR':
+      buyDecorUnit(state, action.decorId, bus);
+      break;
+    case 'BUY_PLANT':
+      buyPlantUnit(state, action.ingredientId, bus);
+      break;
+    case 'BUY_INGREDIENT':
+      buyIngredient(state, action.ingredientId, bus);
+      break;
+    case 'BUY_PET':
+      buyPetUnit(state, action.petId, bus);
+      break;
+    case 'PLACE_STATION':
+      if (getStationInventoryCount(state, action.stationType, action.variant) <= 0) {
+        bus.emit({ type: 'toast', text: 'None in inventory — buy one first!', tone: 'warn' });
+        break;
+      }
       state.activeModal = 'none';
       state.decorateMode = true;
       state.pendingPlacement = {
         kind: 'buy_station',
         stationType: action.stationType,
         stationVariant: action.variant,
+        fromInventory: true,
       };
       break;
-    case 'BUY_DECOR':
+    case 'PLACE_DECOR':
+      if (getDecorInventoryCount(state, action.decorId) <= 0) {
+        bus.emit({ type: 'toast', text: 'None in inventory — buy one first!', tone: 'warn' });
+        break;
+      }
       state.activeModal = 'none';
       state.decorateMode = true;
-      state.pendingPlacement = { kind: 'buy_decor', decorId: action.decorId };
+      state.pendingPlacement = { kind: 'buy_decor', decorId: action.decorId, fromInventory: true };
       break;
-    case 'BUY_PLANT':
+    case 'PLACE_PLANT':
+      if (getPlantInventoryCount(state, action.ingredientId) <= 0) {
+        bus.emit({ type: 'toast', text: 'None in inventory — buy one first!', tone: 'warn' });
+        break;
+      }
       state.activeModal = 'none';
       state.decorateMode = true;
-      state.pendingPlacement = { kind: 'buy_plant', ingredientId: action.ingredientId };
+      state.pendingPlacement = { kind: 'buy_plant', ingredientId: action.ingredientId, fromInventory: true };
       break;
-    case 'BUY_INGREDIENT':
-      buyIngredient(state, action.ingredientId, bus);
-      break;
-    case 'BUY_PET':
+    case 'PLACE_PET':
+      if (getPetInventoryCount(state, action.petId) <= 0) {
+        bus.emit({ type: 'toast', text: 'None in inventory — buy one first!', tone: 'warn' });
+        break;
+      }
       state.activeModal = 'none';
       state.decorateMode = true;
-      state.pendingPlacement = { kind: 'buy_pet', petId: action.petId };
+      state.pendingPlacement = { kind: 'buy_pet', petId: action.petId, fromInventory: true };
       break;
     case 'START_MOVE_PET':
       state.activeModal = 'none';

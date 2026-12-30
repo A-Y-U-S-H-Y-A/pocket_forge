@@ -11,6 +11,7 @@ import {
   svgJade,
   svgLevelEmblem,
   svgSave,
+  svgSettings,
   svgSound,
   svgStar,
 } from '../icons';
@@ -106,11 +107,12 @@ export class HudBarView {
     saveBtn.title = 'Save Shop';
     saveBtn.addEventListener('click', () => onAction({ type: 'FORCE_SAVE' }));
 
-    this.decorateBtn = document.createElement('button');
-    this.decorateBtn.className = 'hud-wood-btn';
-    this.decorateBtn.innerHTML = svgDockIcon('edit', 21);
-    this.decorateBtn.title = 'Decorate Mode';
-    this.decorateBtn.addEventListener('click', () => onAction({ type: 'TOGGLE_DECORATE' }));
+    const settingsBtn = document.createElement('button');
+    settingsBtn.className = 'hud-wood-btn';
+    settingsBtn.innerHTML = svgSettings(19);
+    settingsBtn.title = 'Settings';
+    settingsBtn.setAttribute('aria-label', 'Open settings');
+    settingsBtn.addEventListener('click', () => onAction({ type: 'OPEN_MODAL', modal: 'settings' }));
 
     this.fullscreenBtn = document.createElement('button');
     this.fullscreenBtn.className = 'hud-wood-btn';
@@ -122,7 +124,7 @@ export class HudBarView {
     this.syncFullscreenBtn();
     document.addEventListener('fullscreenchange', this.onFullscreenChange);
 
-    utilsRow.append(this.muteBtn, saveBtn, this.decorateBtn, this.fullscreenBtn);
+    utilsRow.append(this.muteBtn, saveBtn, settingsBtn, this.fullscreenBtn);
     this.rightEl.append(currencyRow, utilsRow);
 
     root.append(this.leftEl, this.medallionBtn, this.rightEl);

@@ -56,6 +56,7 @@ export type UIAction =
   | { type: 'CLOSE_MODAL' }
   | { type: 'TOGGLE_MUTE' }
   | { type: 'TOGGLE_DECORATE' }
+  | { type: 'SET_MOVE_GESTURE'; gesture: 'hold' | 'doubleTap' }
   | { type: 'CANCEL_PLACEMENT' }
   | { type: 'FORCE_SAVE' }
   | { type: 'WATER_PLANTER'; stationId: string }
@@ -72,6 +73,10 @@ export type UIAction =
   | { type: 'BUY_STATION'; stationType: StationBuyId; variant?: string }
   | { type: 'BUY_DECOR'; decorId: DecorId }
   | { type: 'BUY_PLANT'; ingredientId: IngredientId }
+  | { type: 'PLACE_STATION'; stationType: StationBuyId; variant?: string }
+  | { type: 'PLACE_DECOR'; decorId: DecorId }
+  | { type: 'PLACE_PLANT'; ingredientId: IngredientId }
+  | { type: 'PLACE_PET'; petId: PetId }
   | { type: 'BUY_INGREDIENT'; ingredientId: IngredientId }
   | { type: 'BUY_PET'; petId: PetId }
   | { type: 'START_MOVE_PET'; petId: string }

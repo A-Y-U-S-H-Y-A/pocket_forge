@@ -118,7 +118,10 @@ export function drawRoomFloorAndWalls(
   const hh = TILE_H * 0.5 * z;
   const wallH = 142 * z;
   const wainH = 44 * z;
-  const thick = FLOOR_SLAB_HEIGHT * z;
+  // Perpendicular thickness of the outer cut-away shell matching the wall & floor edges
+  const shellT = FLOOR_SLAB_HEIGHT * z;
+  const isoSlope = TILE_H / TILE_W;
+  const slabDrop = shellT * Math.hypot(1, isoSlope);
 
   const backCorner = gridToScreen(0, 0, viewWidth, viewHeight, camera);
   const topPt = { x: backCorner.x, y: backCorner.y - hh };
@@ -128,6 +131,29 @@ export function drawRoomFloorAndWalls(
   const rightCorner = { x: rightEdge.x + hw, y: rightEdge.y };
   const frontEdge = gridToScreen(gridW - 1, gridH - 1, viewWidth, viewHeight, camera);
   const frontCorner = { x: frontEdge.x, y: frontEdge.y + hh };
+
+  // Sharp mitered outer vertices offset strictly outside the wall & floor faces
+  const outerLeftTop = { x: leftCorner.x - shellT, y: leftCorner.y - wallH - slabDrop + isoSlope * shellT };
+  const outerTop = { x: topPt.x, y: topPt.y - wallH - slabDrop };
+  const outerRightTop = { x: rightCorner.x + shellT, y: rightCorner.y - wallH - slabDrop + isoSlope * shellT };
+  const outerRightCorner = { x: rightCorner.x + shellT, y: rightCorner.y + slabDrop - isoSlope * shellT };
+  const outerFrontCorner = { x: frontCorner.x, y: frontCorner.y + slabDrop };
+  const outerLeftCorner = { x: leftCorner.x - shellT, y: leftCorner.y + slabDrop - isoSlope * shellT };
+
+  // ---- Seamless mitered outer cut-away shell (wraps strictly outside walls & floor) ----
+  const shellColor = getWallStyle(surfaces.wallSegments['L:0'] ?? DEFAULT_WALL_STYLE).beamColor;
+  ctx.save();
+  ctx.fillStyle = shellColor;
+  ctx.beginPath();
+  ctx.moveTo(outerLeftTop.x, outerLeftTop.y);
+  ctx.lineTo(outerTop.x, outerTop.y);
+  ctx.lineTo(outerRightTop.x, outerRightTop.y);
+  ctx.lineTo(outerRightCorner.x, outerRightCorner.y);
+  ctx.lineTo(outerFrontCorner.x, outerFrontCorner.y);
+  ctx.lineTo(outerLeftCorner.x, outerLeftCorner.y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
 
   // Helper to draw one individual wall line segment (wallpaper + wainscoting + rail)
   const drawWallSegment = (
@@ -211,13 +237,16 @@ export function drawRoomFloorAndWalls(
       ctx.stroke();
     }
 
-    // Molded chair rail
+    // Molded chair rail (round caps close the miter gap cleanly at the back corner)
+    ctx.save();
     ctx.strokeStyle = ws.railColor;
     ctx.lineWidth = 3 * z;
+    ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(a.x, a.y - wainH);
     ctx.lineTo(b.x, b.y - wainH);
     ctx.stroke();
+    ctx.restore();
 
     // Bottom baseboard stroke
     ctx.strokeStyle = ws.beamColor;
@@ -270,34 +299,6 @@ export function drawRoomFloorAndWalls(
     const isHov = hoverSurface?.slot === 'wall' && hoverSurface.key === key;
     drawWallSegment(pts[0], pts[1], styleId, true, isHov);
   }
-
-  // ---- Timber wall beams & crown molding ----
-  // Align outer vertical beams flush with the outer edge of the floor slab stroke
-  // so the wall silhouette drops cleanly into the slab corner with no overhang step.
-  const beamW = 7 * z;
-  const slabStrokeW = 2 * z;
-  const leftBeamX = leftCorner.x + (beamW - slabStrokeW) * 0.5;
-  const rightBeamX = rightCorner.x - (beamW - slabStrokeW) * 0.5;
-  ctx.save();
-  ctx.strokeStyle = getWallStyle(surfaces.wallSegments['L:0'] ?? DEFAULT_WALL_STYLE).beamColor;
-  ctx.lineWidth = beamW;
-  ctx.lineCap = 'butt';
-  ctx.beginPath();
-  ctx.moveTo(leftBeamX, leftCorner.y);
-  ctx.lineTo(leftBeamX, leftCorner.y - wallH);
-  ctx.moveTo(topPt.x, topPt.y);
-  ctx.lineTo(topPt.x, topPt.y - wallH);
-  ctx.moveTo(rightBeamX, rightCorner.y);
-  ctx.lineTo(rightBeamX, rightCorner.y - wallH);
-  ctx.stroke();
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(leftBeamX, leftCorner.y - wallH);
-  ctx.lineTo(topPt.x, topPt.y - wallH);
-  ctx.lineTo(rightBeamX, rightCorner.y - wallH);
-  ctx.stroke();
-  ctx.restore();
 
   // ---- Wrapped SVG Wall Decorations (windows, menu boards, shelves, etc.) ----
   const getWallSegCorners = (side: 'left' | 'right', index: number) => {
@@ -483,99 +484,88 @@ export function drawRoomFloorAndWalls(
         ctx.stroke();
       }
 
-      // Floor slab edge trim (individually customizable per front segment)
+      // Floor slab edge trim: the default style uses the seamless outer shell directly;
+      // non-default painted styles or hover highlights draw cleanly inside the slab region.
       if (gy === gridH - 1) {
         const edgeKey = `L:${gx}`;
         const edgeStyle = getEdgeStyle(surfaces.edgeSegments[edgeKey] ?? DEFAULT_EDGE_STYLE);
-        const edgeTex = getSurfaceTexture(edgeStyle.textures.trim, 512);
+        const isCustomEdge = edgeStyle.id !== DEFAULT_EDGE_STYLE;
         const isEdgeHov = hoverSurface?.slot === 'edge' && hoverSurface.key === edgeKey;
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(pts[3].x, pts[3].y);
-        ctx.lineTo(pts[2].x, pts[2].y);
-        ctx.lineTo(pts[2].x, pts[2].y + thick);
-        ctx.lineTo(pts[3].x, pts[3].y + thick);
-        ctx.closePath();
-        ctx.clip();
-        ctx.fillStyle = edgeStyle.fallbackLeft;
-        ctx.fill();
-        if (edgeTex) {
-          drawTexturedParallelogram(
-            ctx,
-            edgeTex,
-            pts[3],
-            pts[2],
-            { x: pts[3].x, y: pts[3].y + thick },
-            1,
-            1,
-          );
+        if (isCustomEdge || isEdgeHov) {
+          const botLeft = gx === 0 ? outerLeftCorner : { x: pts[3].x, y: pts[3].y + slabDrop };
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(pts[3].x, pts[3].y);
+          ctx.lineTo(pts[2].x, pts[2].y);
+          ctx.lineTo(pts[2].x, pts[2].y + slabDrop);
+          ctx.lineTo(botLeft.x, botLeft.y);
+          ctx.closePath();
+          ctx.clip();
+          if (isCustomEdge) {
+            ctx.fillStyle = edgeStyle.fallbackLeft;
+            ctx.fill();
+            const edgeTex = getSurfaceTexture(edgeStyle.textures.trim, 512);
+            if (edgeTex) {
+              drawTexturedParallelogram(
+                ctx,
+                edgeTex,
+                pts[3],
+                pts[2],
+                { x: pts[3].x, y: pts[3].y + slabDrop },
+                1,
+                1,
+              );
+            }
+          }
+          if (isEdgeHov) {
+            ctx.fillStyle = 'rgba(255, 244, 175, 0.36)';
+            ctx.fill();
+          }
+          ctx.restore();
         }
-        // No per-segment outline: segments share exact edge points and are joined by the
-        // continuous slab outline drawn after the floor loop, so the ends meet seamlessly.
-        if (isEdgeHov) {
-          ctx.fillStyle = 'rgba(255, 244, 175, 0.36)';
-          ctx.fill();
-        }
-        ctx.restore();
       }
       if (gx === gridW - 1) {
         const edgeKey = `R:${gy}`;
         const edgeStyle = getEdgeStyle(surfaces.edgeSegments[edgeKey] ?? DEFAULT_EDGE_STYLE);
-        const edgeTex = getSurfaceTexture(edgeStyle.textures.trim, 512);
+        const isCustomEdge = edgeStyle.id !== DEFAULT_EDGE_STYLE;
         const isEdgeHov = hoverSurface?.slot === 'edge' && hoverSurface.key === edgeKey;
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(pts[2].x, pts[2].y);
-        ctx.lineTo(pts[1].x, pts[1].y);
-        ctx.lineTo(pts[1].x, pts[1].y + thick);
-        ctx.lineTo(pts[2].x, pts[2].y + thick);
-        ctx.closePath();
-        ctx.clip();
-        ctx.fillStyle = edgeStyle.fallbackRight;
-        ctx.fill();
-        if (edgeTex) {
-          drawTexturedParallelogram(
-            ctx,
-            edgeTex,
-            pts[2],
-            pts[1],
-            { x: pts[2].x, y: pts[2].y + thick },
-            1,
-            1,
-          );
-          // Shade non-default trims on the right edge for 3D depth; keep the default
-          // mahogany frame uniform so it matches the unshaded timber wall beams.
-          if (edgeStyle.id !== DEFAULT_EDGE_STYLE) {
-            ctx.fillStyle = 'rgba(20, 10, 4, 0.24)';
+        if (isCustomEdge || isEdgeHov) {
+          const botRight = gy === 0 ? outerRightCorner : { x: pts[1].x, y: pts[1].y + slabDrop };
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(pts[2].x, pts[2].y);
+          ctx.lineTo(pts[1].x, pts[1].y);
+          ctx.lineTo(botRight.x, botRight.y);
+          ctx.lineTo(pts[2].x, pts[2].y + slabDrop);
+          ctx.closePath();
+          ctx.clip();
+          if (isCustomEdge) {
+            ctx.fillStyle = edgeStyle.fallbackRight;
+            ctx.fill();
+            const edgeTex = getSurfaceTexture(edgeStyle.textures.trim, 512);
+            if (edgeTex) {
+              drawTexturedParallelogram(
+                ctx,
+                edgeTex,
+                pts[2],
+                pts[1],
+                { x: pts[2].x, y: pts[2].y + slabDrop },
+                1,
+                1,
+              );
+              ctx.fillStyle = 'rgba(20, 10, 4, 0.24)';
+              ctx.fill();
+            }
+          }
+          if (isEdgeHov) {
+            ctx.fillStyle = 'rgba(255, 244, 175, 0.36)';
             ctx.fill();
           }
+          ctx.restore();
         }
-        if (isEdgeHov) {
-          ctx.fillStyle = 'rgba(255, 244, 175, 0.36)';
-          ctx.fill();
-        }
-        ctx.restore();
       }
     }
   }
-
-  // ---- Continuous floor slab outline (top edge, bottom edge, end caps) ----
-  // Closed outer loop so all corners join smoothly with lineJoin = 'round',
-  // coloured like the wall timber beams and aligned with the vertical beams at both ends.
-  ctx.save();
-  ctx.strokeStyle = getWallStyle(surfaces.wallSegments['L:0'] ?? DEFAULT_WALL_STYLE).beamColor;
-  ctx.lineWidth = slabStrokeW;
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(leftCorner.x, leftCorner.y);
-  ctx.lineTo(leftCorner.x, leftCorner.y + thick);
-  ctx.lineTo(frontCorner.x, frontCorner.y + thick);
-  ctx.lineTo(rightCorner.x, rightCorner.y + thick);
-  ctx.lineTo(rightCorner.x, rightCorner.y);
-  ctx.lineTo(frontCorner.x, frontCorner.y);
-  ctx.closePath();
-  ctx.stroke();
-  ctx.restore();
 
   // ---- Golden sunbeams pouring from any placed windows ----
   for (const st of wallDecor) {
