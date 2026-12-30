@@ -5,7 +5,6 @@ import { getXpProgress } from '../../data/levels';
 import { getActiveQuest, isQuestClaimable } from '../../systems/quests';
 import {
   svgCoin,
-  svgDockIcon,
   svgFullscreen,
   svgGrandmaPortrait,
   svgJade,
