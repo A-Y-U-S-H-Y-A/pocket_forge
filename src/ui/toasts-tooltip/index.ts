@@ -1,4 +1,5 @@
 import {
+  REGISTER_ENABLED,
   MIX_GAME_ENABLED,
   SPEEDUP_JADE_COST,
   SPOIL_DURATION_SEC,
@@ -15,7 +16,8 @@ import { getIngredient } from '../../data/ingredients';
 import { getPet } from '../../data/pets';
 import { getSurfaceDef } from '../../data/surfaces';
 import { getTea } from '../../data/teas';
-import { getSpoilSaveCost } from '../../systems/brewing';
+import { getBrewSpeedupCost, getSpoilSaveCost } from '../../systems/brewing';
+import { getNextRegisterTier, getRegisterTier } from '../../systems/register';
 import { getDisplayQuantity, getDisplayTeaId } from '../../systems/displays';
 import { getSurfaceInventoryCount } from '../../systems/surfaces';
 import { svgJade, svgTeaCup } from '../icons';
@@ -135,7 +137,7 @@ export class ToastsTooltipView {
       if (!this.offlineBody.dataset.shown) {
         this.offlineBody.dataset.shown = '1';
         const chips: string[] = [];
-        if (s.cupsSold > 0) chips.push(`<span class="reward-chip">${s.cupsSold} Cups Sold (+${s.coinsEarned}c)</span>`);
+        if (s.cupsSold > 0) chips.push(`<span class="reward-chip">${s.cupsSold} Cups Sold (+${s.coinsEarned}c${REGISTER_ENABLED ? ' in Register' : ''})</span>`);
         if (s.xpEarned > 0) chips.push(`<span class="reward-chip">+${s.xpEarned} XP</span>`);
         if (s.levelsGained > 0) chips.push(`<span class="reward-chip">+${s.levelsGained} Level!</span>`);
         if (s.plantersReady > 0 || (s.cupsSold === 0 && s.kettlesSpoiled === 0 && s.trashSpawned === 0)) {
@@ -187,6 +189,8 @@ export class ToastsTooltipView {
           const rem = (st.planter.growDurationSec - st.planter.progressSec) / rate;
           liveLabel = `${ing.name} · ${formatDuration(rem)}`;
         }
+      } else if (st?.type === 'register') {
+        structKey += `|reg:${state.registerTierId}:${state.registerPendingCoins ?? 0}:${state.level}:${state.reputation}:${state.coins}:${state.jade}`;
       } else if (st?.type === 'decor' && st.decorId && getDecor(st.decorId).isDoor) {
         structKey += `|door:${st.doorOpen !== false}`;
       } else if (st?.type === 'kettle' && st.kettle) {
@@ -244,15 +248,19 @@ export class ToastsTooltipView {
         const isDoor = st.type === 'decor' && !!st.decorId && !!getDecor(st.decorId).isDoor;
         lbl.textContent = st.type === 'decor' && st.decorId
           ? getDecor(st.decorId).name
-          : st.type === 'planter' && st.planter?.ingredientId
-            ? getIngredient(st.planter.ingredientId).name
-            : st.type === 'kettle'
-              ? 'Magic Kettle'
-              : st.type === 'display_table'
-                ? 'Display Table'
-                : st.type.replace('_', ' ');
+          : st.type === 'register'
+            ? getRegisterTier(state).name
+            : st.type === 'planter' && st.planter?.ingredientId
+              ? getIngredient(st.planter.ingredientId).name
+              : st.type === 'kettle'
+                ? 'Magic Kettle'
+                : st.type === 'display_table'
+                  ? 'Display Table'
+                  : st.type.replace('_', ' ');
         this.addBtn('Move', 'primary', () => this.onAction({ type: 'START_MOVE_STATION', stationId: st.id }));
-        if (isDoor) {
+        if (st.type === 'register') {
+          // Registers are shop fixtures (sell value 0 in Pocket Potions) — move only.
+        } else if (isDoor) {
           const open = st.doorOpen !== false;
           this.addBtn(open ? 'Close Door' : 'Open Door', open ? 'honey' : 'jade', () => this.onAction({ type: 'TOGGLE_DOOR', stationId: st.id }));
         } else {
@@ -260,7 +268,26 @@ export class ToastsTooltipView {
         }
         return;
       }
-      if (st.type === 'planter' && st.planter) {
+      if (st.type === 'register') {
+        const tier = getRegisterTier(state);
+        const pending = Math.max(0, Math.round(state.registerPendingCoins ?? 0));
+        lbl.textContent = REGISTER_ENABLED
+          ? (pending > 0 ? `${tier.name} · +${pending}c waiting` : `${tier.name} · Register empty`)
+          : `${tier.name} · Auto-collect on`;
+        this.addBtn(
+          REGISTER_ENABLED ? `Collect ${pending}c` : 'Auto-collect',
+          'primary',
+          () => this.onAction({ type: 'COLLECT_REGISTER' }),
+          !REGISTER_ENABLED || pending <= 0,
+        );
+        const next = getNextRegisterTier(state);
+        if (next) {
+          const afford = next.currency === 'coins' ? state.coins >= next.cost : state.jade >= next.cost;
+          const gated = state.level < next.unlockLevel || state.reputation < next.minReputation;
+          const costLabel = next.currency === 'jade' ? `${next.cost} ${svgJade(13)}` : `${next.cost}c`;
+          this.addBtn(`Upgrade: ${next.name} (${costLabel})`, 'honey', () => this.onAction({ type: 'UPGRADE_REGISTER' }), !afford || gated);
+        }
+      } else if (st.type === 'planter' && st.planter) {
         const p = st.planter;
         if (p.ingredientId) {
           const ing = getIngredient(p.ingredientId);
@@ -300,7 +327,8 @@ export class ToastsTooltipView {
           } else {
             lbl.textContent = `${tea.name} · ${formatDuration(k.brewDurationSec - k.progressSec)}`;
             if (MIX_GAME_ENABLED && !k.mixAttempted) this.addBtn('Stir!', 'honey', () => this.onAction({ type: 'TAP_MIX', stationId: st.id }));
-            this.addBtn(`Finish ${SPEEDUP_JADE_COST} ${svgJade(13)}`, 'jade', () => this.onAction({ type: 'SPEEDUP_BREW', stationId: st.id }), state.jade < SPEEDUP_JADE_COST);
+            const speedupCost = getBrewSpeedupCost(k.teaId);
+            this.addBtn(`Finish ${speedupCost} ${svgJade(13)}`, 'jade', () => this.onAction({ type: 'SPEEDUP_BREW', stationId: st.id }), state.jade < speedupCost);
           }
         }
       } else if (st.type === 'display_table' && st.display) {

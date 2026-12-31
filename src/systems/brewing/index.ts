@@ -1,12 +1,19 @@
 import {
+  BREW_TIME_MULTIPLIER,
+  BREW_YIELD_MULTIPLIER,
   MANUAL_TABLE_PLACEMENT,
   MIX_GAME_ENABLED,
   MIX_GOOD_HALF_WIDTH,
   MIX_GOOD_MULTIPLIER,
+  MIX_NEEDLE_LEVEL_SCALE,
   MIX_NEEDLE_SPEED,
   MIX_PERFECT_HALF_WIDTH,
   MIX_PERFECT_MULTIPLIER,
+  MIX_WINDOW_END,
+  MIX_WINDOW_START,
+  SPEEDUP_COST_RATIO,
   SPEEDUP_JADE_COST,
+  SPEEDUP_SCALED_ENABLED,
   SPOIL_DURATION_SEC,
   SPOIL_ENABLED,
   SPOIL_SAVE_JADE_BASE,
@@ -20,9 +27,28 @@ import { getTea } from '../../data/teas';
 import { getDisplayMaxQuantity, getDisplayQuantity, getDisplayTeaId } from '../displays';
 import { addXp } from '../economy/currency';
 
+/** Jade cost to finish a brew instantly: flat, or scaled by tea value when speedupScaledEnabled. */
+export function getBrewSpeedupCost(teaId: TeaId): number {
+  if (!SPEEDUP_SCALED_ENABLED) return SPEEDUP_JADE_COST;
+  return Math.max(SPEEDUP_JADE_COST, Math.ceil(getTea(teaId).sellPrice * SPEEDUP_COST_RATIO));
+}
+
 export function getSpoilSaveCost(teaId: TeaId): number {
   const lvl = getTea(teaId).unlockLevel;
   return SPOIL_SAVE_JADE_BASE + (lvl >= 9 ? 3 : lvl >= 6 ? 2 : lvl >= 3 ? 1 : 0);
+}
+
+/** Effective brew duration for a new brew: teas.json brewSeconds × config brewTimeMultiplier. */
+export function getBrewDurationSec(teaId: TeaId): number {
+  return Math.max(1, Math.round(getTea(teaId).brewSeconds * BREW_TIME_MULTIPLIER));
+}
+
+/** Effective cups from one brew: (brewQuantity + mastery bonus) × kettle yield × config brewYieldMultiplier. */
+export function getBrewedQuantity(teaId: TeaId, kettleYieldMult = 1, bonusQuantity = 0): number {
+  return Math.max(
+    1,
+    Math.round(((getTea(teaId).brewQuantity ?? 1) + bonusQuantity) * kettleYieldMult * BREW_YIELD_MULTIPLIER),
+  );
 }
 
 export function getTeaMasteryInfo(state: GameState, teaId: TeaId): {
@@ -74,7 +100,7 @@ export function startBrew(state: GameState, stationId: string, teaId: TeaId, bus
   }
   st.kettle.teaId = teaId;
   st.kettle.progressSec = 0;
-  st.kettle.brewDurationSec = tea.brewSeconds;
+  st.kettle.brewDurationSec = getBrewDurationSec(teaId);
   st.kettle.ready = false;
   st.kettle.spoilProgressSec = 0;
   st.kettle.spoilDurationSec = SPOIL_DURATION_SEC;
@@ -84,7 +110,9 @@ export function startBrew(state: GameState, stationId: string, teaId: TeaId, bus
   st.kettle.mixMultiplier = 1;
   st.kettle.mixNeedlePos = 0;
   st.kettle.mixNeedleDir = 1;
-  st.kettle.mixSweetCenter = 0.28 + Math.random() * 0.44;
+  const sweetLo = Math.min(MIX_WINDOW_START, MIX_WINDOW_END);
+  const sweetHi = Math.max(MIX_WINDOW_START, MIX_WINDOW_END);
+  st.kettle.mixSweetCenter = sweetLo + Math.random() * (sweetHi - sweetLo);
   bus.emit({ type: 'sfx', sfx: 'brewStart' });
   bus.emit({ type: 'burst', gx: st.gx, gy: st.gy, kind: 'steam', color: '#ffffff', count: 8 });
   bus.emit({ type: 'state_changed' });
@@ -107,14 +135,14 @@ export function tapMix(state: GameState, stationId: string, bus: EventBus): Brew
     st.kettle.mixQuality = 'perfect';
     st.kettle.mixMultiplier = MIX_PERFECT_MULTIPLIER;
     bus.emit({ type: 'sfx', sfx: 'mixPerfect' });
-    bus.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: 'PERFECT! +35%', color: '#ffe66b', scale: 1.25 });
+    bus.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: `PERFECT! +${Math.round((MIX_PERFECT_MULTIPLIER - 1) * 100)}%`, color: '#ffe66b', scale: 1.25 });
     bus.emit({ type: 'burst', gx: st.gx, gy: st.gy, kind: 'sparkle', color: '#ffe66b', count: 14 });
     bus.emit({ type: 'quest_event', goalType: 'perfect_brew', amount: 1 });
   } else if (dist <= MIX_GOOD_HALF_WIDTH) {
     st.kettle.mixQuality = 'good';
     st.kettle.mixMultiplier = MIX_GOOD_MULTIPLIER;
     bus.emit({ type: 'sfx', sfx: 'mixGood' });
-    bus.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: 'GOOD! +15%', color: '#9cf0b3', scale: 1.1 });
+    bus.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: `GOOD! +${Math.round((MIX_GOOD_MULTIPLIER - 1) * 100)}%`, color: '#9cf0b3', scale: 1.1 });
     bus.emit({ type: 'burst', gx: st.gx, gy: st.gy, kind: 'sparkle', color: '#9cf0b3', count: 10 });
   } else {
     st.kettle.mixQuality = 'normal';
@@ -196,7 +224,7 @@ export function collectBrew(state: GameState, stationId: string, bus: EventBus):
     const mastery = getTeaMasteryInfo(state, tea.id);
 
     const kettleYieldMult = getStationVariant('kettle', st.variant).yieldMultiplier ?? 1;
-    totalQty = Math.max(1, Math.round(((tea.brewQuantity ?? 1) + mastery.bonusQuantity) * kettleYieldMult));
+    totalQty = getBrewedQuantity(tea.id, kettleYieldMult, mastery.bonusQuantity);
     cup = {
       uid: nextId(state, 'cup'),
       teaId: tea.id,
@@ -333,12 +361,13 @@ export function saveSpoiledBrew(state: GameState, stationId: string, bus: EventB
 export function speedUpBrew(state: GameState, stationId: string, bus: EventBus): boolean {
   const st = state.stations.find((s) => s.id === stationId && s.type === 'kettle' && s.kettle);
   if (!st || !st.kettle || !st.kettle.teaId || st.kettle.ready) return false;
-  if (state.jade < SPEEDUP_JADE_COST) {
+  const cost = getBrewSpeedupCost(st.kettle.teaId);
+  if (state.jade < cost) {
     bus.emit({ type: 'sfx', sfx: 'error' });
-    bus.emit({ type: 'toast', text: 'Need Jade Leaf!', tone: 'warn' });
+    bus.emit({ type: 'toast', text: `Need ${cost} Jade Leaf!`, tone: 'warn' });
     return false;
   }
-  state.jade -= SPEEDUP_JADE_COST;
+  state.jade -= cost;
   st.kettle.progressSec = st.kettle.brewDurationSec;
   st.kettle.ready = true;
   st.kettle.spoilProgressSec = 0;
@@ -369,7 +398,7 @@ export function updateBrewing(state: GameState, dtSec: number, bus?: EventBus): 
       }
       continue;
     }
-    const speed = MIX_NEEDLE_SPEED * (1 + (getTea(k.teaId).unlockLevel - 1) * 0.04);
+    const speed = MIX_NEEDLE_SPEED * (1 + (getTea(k.teaId).unlockLevel - 1) * MIX_NEEDLE_LEVEL_SCALE);
     k.progressSec = Math.min(k.brewDurationSec, k.progressSec + dtSec);
     k.mixNeedlePos += k.mixNeedleDir * speed * dtSec;
     if (k.mixNeedlePos >= 1) {

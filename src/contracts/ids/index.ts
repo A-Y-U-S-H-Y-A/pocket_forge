@@ -91,7 +91,7 @@ export const TEA_EFFECT_IDS = [
 ] as const;
 export type TeaEffectId = (typeof TEA_EFFECT_IDS)[number];
 
-export type StationType = 'planter' | 'kettle' | 'display_table' | 'decor';
+export type StationType = 'planter' | 'kettle' | 'display_table' | 'register' | 'decor';
 export type CurrencyType = 'coins' | 'jade';
 export type BrewQuality = 'normal' | 'good' | 'perfect';
 
@@ -119,6 +119,8 @@ export type QuestGoalType =
 export type SfxId =
   | 'pop'
   | 'coin'
+  | 'register'
+  | 'doober'
   | 'plant'
   | 'harvest'
   | 'brewStart'

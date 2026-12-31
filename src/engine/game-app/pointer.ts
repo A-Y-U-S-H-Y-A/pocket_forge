@@ -24,7 +24,9 @@ import {
   toggleShopDoor,
 } from '../../systems/economy';
 import { buyPet, movePet, petMascot } from '../../systems/pets';
+import { collectDoober } from '../../systems/doobers';
 import { harvestPlanter } from '../../systems/planters';
+import { collectRegister } from '../../systems/register';
 import { paintSurfaceAt } from '../../systems/surfaces';
 import { cleanTrash } from '../../systems/trash';
 import type { GameRenderer } from '../renderer-orchestrator';
@@ -182,6 +184,10 @@ export function handleSceneClick(
     if (cleanTrash(state, hit.id, bus)) recomputeReputation(state);
     return;
   }
+  if (hit.kind === 'doober' && hit.id) {
+    collectDoober(state, hit.id, bus);
+    return;
+  }
   if (hit.kind === 'pet' && hit.id) {
     state.selected = { kind: 'pet', id: hit.id };
     if (state.decorateMode) {
@@ -227,6 +233,8 @@ export function handleSceneClick(
       state.teaInventory.length > 0
     ) {
       playedActionSfx = stockDisplayTable(state, st.id, bus);
+    } else if (st.type === 'register') {
+      playedActionSfx = collectRegister(state, bus, st.id);
     } else if (isDoorStation(st)) {
       playedActionSfx = toggleShopDoor(state, st.id, bus);
     }

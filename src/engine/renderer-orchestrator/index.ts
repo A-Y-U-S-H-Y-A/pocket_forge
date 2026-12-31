@@ -6,7 +6,7 @@ import { isWallDecorStation } from '../../systems/economy';
 import { FxLayer } from '../../render/fx';
 import { drawMixBarOverlay, getMixBarRect, isPointInMixBar } from '../../render/minigame-overlay';
 import { drawRoomBackdrop, drawRoomFloorAndWalls } from '../../render/room';
-import { drawCustomer, drawPet, drawTrash } from '../../render/sprites-entities';
+import { drawCustomer, drawDoober, drawPet, drawTrash } from '../../render/sprites-entities';
 import { drawStation } from '../../render/sprites-stations';
 
 export class GameRenderer {
@@ -128,7 +128,7 @@ export class GameRenderer {
             drawStation(ctx, st, p.x, p.y - 12 * camera.zoom, camera.zoom, timeSec, true);
             ctx.restore();
           } else {
-            drawStation(ctx, st, p.x, p.y, camera.zoom, timeSec, isSel, hasBottledTea);
+            drawStation(ctx, st, p.x, p.y, camera.zoom, timeSec, isSel, hasBottledTea, state.registerPendingCoins ?? 0);
           }
         },
       });
@@ -139,6 +139,15 @@ export class GameRenderer {
         draw: () => {
           const p = gridToScreen(tr.gx, tr.gy, this.viewWidth, this.viewHeight, camera);
           drawTrash(ctx, tr, p.x, p.y, camera.zoom, timeSec);
+        },
+      });
+    }
+    for (const db of state.doobers) {
+      drawables.push({
+        key: depthKey(db.gx, db.gy, -3),
+        draw: () => {
+          const p = gridToScreen(db.gx, db.gy, this.viewWidth, this.viewHeight, camera);
+          drawDoober(ctx, db, p.x, p.y, camera.zoom, timeSec);
         },
       });
     }

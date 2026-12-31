@@ -60,7 +60,7 @@ export interface SurfaceTarget {
 }
 
 export interface HitResult {
-  kind: 'none' | 'trash' | 'pet' | 'customer' | 'station' | 'tile';
+  kind: 'none' | 'trash' | 'doober' | 'pet' | 'customer' | 'station' | 'tile';
   id: string | null;
   gx: number;
   gy: number;

@@ -1,0 +1,54 @@
+[
+  {
+    "id": "doober_early",
+    "name": "Early Shop Doober",
+    "minLevel": 1,
+    "maxLevel": 3,
+    "rewards": [
+      { "kind": "coin", "weight": 30, "min": 10, "max": 25 },
+      { "kind": "xp", "weight": 25, "min": 5, "max": 12 },
+      { "kind": "reputation", "weight": 20, "min": 1, "max": 2 },
+      { "kind": "herb", "weight": 8, "amount": 1, "items": ["mint", "chamomile"] },
+      { "kind": "jade", "weight": 3, "min": 1, "max": 1 }
+    ]
+  },
+  {
+    "id": "doober_mid",
+    "name": "Growing Shop Doober",
+    "minLevel": 4,
+    "maxLevel": 6,
+    "rewards": [
+      { "kind": "coin", "weight": 30, "min": 20, "max": 40 },
+      { "kind": "xp", "weight": 25, "min": 10, "max": 20 },
+      { "kind": "reputation", "weight": 20, "min": 1, "max": 3 },
+      { "kind": "herb", "weight": 8, "amount": 1, "items": ["mint", "chamomile", "hibiscus", "sakura"] },
+      { "kind": "jade", "weight": 3, "min": 1, "max": 1 }
+    ]
+  },
+  {
+    "id": "doober_late",
+    "name": "Busy Shop Doober",
+    "minLevel": 7,
+    "maxLevel": 9,
+    "rewards": [
+      { "kind": "coin", "weight": 30, "min": 35, "max": 65 },
+      { "kind": "xp", "weight": 25, "min": 18, "max": 32 },
+      { "kind": "reputation", "weight": 20, "min": 2, "max": 3 },
+      { "kind": "herb", "weight": 8, "amount": 1, "items": ["hibiscus", "sakura", "matcha", "jasmine"] },
+      { "kind": "jade", "weight": 4, "min": 1, "max": 2 }
+    ]
+  },
+  {
+    "id": "doober_master",
+    "name": "Master Shop Doober",
+    "minLevel": 10,
+    "maxLevel": 99,
+    "rewards": [
+      { "kind": "coin", "weight": 30, "min": 50, "max": 90 },
+      { "kind": "xp", "weight": 25, "min": 25, "max": 45 },
+      { "kind": "reputation", "weight": 20, "min": 2, "max": 4 },
+      { "kind": "herb", "weight": 8, "amount": 1, "items": ["matcha", "jasmine", "ginger", "lotus"] },
+      { "kind": "jade", "weight": 5, "min": 2, "max": 2 }
+    ]
+  }
+]

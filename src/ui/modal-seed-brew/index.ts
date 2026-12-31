@@ -3,7 +3,7 @@ import { formatDuration } from '../../core/id-gen';
 import { getIngredient } from '../../data/ingredients';
 import { getStationVariant } from '../../data/stations';
 import { TEA_LIST } from '../../data/teas';
-import { getTeaMasteryInfo } from '../../systems/brewing';
+import { getBrewDurationSec, getBrewedQuantity, getTeaMasteryInfo } from '../../systems/brewing';
 import { attachDragScroll, createFlipCard } from '../flip-card';
 import { svgClose, svgTeaCup } from '../icons';
 
@@ -69,7 +69,7 @@ export class SeedBrewModalView {
       const locked = state.level < tea.unlockLevel;
       const hasAll = tea.ingredients.every((req) => (state.herbs[req.id] ?? 0) >= req.amount);
       const m = getTeaMasteryInfo(state, tea.id);
-      const totalQty = Math.max(1, Math.round(((tea.brewQuantity ?? 1) + m.bonusQuantity) * kettleMult));
+      const totalQty = getBrewedQuantity(tea.id, kettleMult, m.bonusQuantity);
       const unitSell = Math.round((tea.sellPrice + m.bonusCoins) * m.sellMultiplier);
       const stars = `${'★'.repeat(m.level)}${'☆'.repeat(Math.max(0, 3 - m.level))}`;
       const masteryProgress = m.nextRequiredBrews !== null ? `${m.brewCount}/${m.nextRequiredBrews} brews` : 'MAX';
@@ -84,7 +84,7 @@ export class SeedBrewModalView {
           description: tea.description,
           ownedText: locked
             ? `Unlocks At Lvl. ${tea.unlockLevel}`
-            : `${ingText}\n${unitSell}c ea · ${formatDuration(tea.brewSeconds)} · ×${totalQty}\n${stars} ${masteryProgress}${coinBonus}`,
+            : `${ingText}\n${unitSell}c ea · ${formatDuration(getBrewDurationSec(tea.id))} · ×${totalQty}\n${stars} ${masteryProgress}${coinBonus}`,
           ribbon: m.level > 0 ? `Mastery ${m.level}` : (tea.effectLabel.split(' ')[0] ?? 'Tea'),
           locked,
           actionLabelHtml: locked ? `Unlocks Lv.${tea.unlockLevel}` : 'Brew Tea',

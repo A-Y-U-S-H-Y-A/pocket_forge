@@ -92,6 +92,7 @@
       "gy": 4,
       "display": { "maxSlots": 3, "slots": [] }
     },
+    { "id": "st_register_1", "type": "register", "gx": 7, "gy": 3, "variant": "reg_wood" },
     { "id": "st_decor_1", "type": "decor", "gx": 3, "gy": 2, "decorId": "pastel_rug" },
     { "id": "st_decor_2", "type": "decor", "gx": 0, "gy": 0, "decorId": "paper_lantern" },
     { "id": "st_decor_3", "type": "decor", "gx": 7, "gy": 0, "decorId": "flower_arch" },

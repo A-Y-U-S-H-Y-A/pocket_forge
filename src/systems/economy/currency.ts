@@ -2,6 +2,7 @@ import {
   BASE_REPUTATION,
   REPUTATION_PER_LEVEL,
   STATION_PRICES,
+  TRASH_PENALTY_ENABLED,
   TRASH_PENALTY_THRESHOLD,
   TRASH_REP_PENALTY_EACH,
 } from '../../contracts/constants';
@@ -47,9 +48,10 @@ export function recomputeReputation(state: GameState): number {
       rep += getDecor(st.decorId).reputationBonus;
     } else if (st.type === 'kettle' || st.type === 'display_table') {
       rep += getStationVariant(st.type, st.variant).reputationBonus;
-    } else if (st.type !== 'decor') {
-      rep += STATION_PRICES[st.type].repBonus;
+    } else if (st.type === 'planter') {
+      rep += STATION_PRICES.planter.repBonus;
     }
+    // Register: Pocket Potions tiers gate on minimum reputation — they grant none.
   }
   for (const p of state.pets) {
     rep += getPet(p.petId).reputationBonus;
@@ -75,7 +77,7 @@ export function recomputeReputation(state: GameState): number {
 
   rep += state.reputationDelta ?? 0;
 
-  if (state.trash.length > TRASH_PENALTY_THRESHOLD) {
+  if (TRASH_PENALTY_ENABLED && state.trash.length > TRASH_PENALTY_THRESHOLD) {
     rep -= (state.trash.length - TRASH_PENALTY_THRESHOLD) * TRASH_REP_PENALTY_EACH;
   }
   state.reputation = Math.max(1, rep);

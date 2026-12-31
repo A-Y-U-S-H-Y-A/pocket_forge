@@ -16,9 +16,6 @@
   "limits": {
     "maxCustomersBase": 2,
     "maxCustomersCap": 6,
-    "maxTrashCount": 3,
-    "trashPenaltyThreshold": 4,
-    "trashRepPenaltyEach": 3,
     "maxLevel": 12,
     "maxDisplaySlots": 1,
     "maxDisplayQuantity": 200,
@@ -31,27 +28,46 @@
     "wateringEnabled": false,
     "waterSpeedMultiplier": 2.0,
     "speedupJadeCost": 1,
+    "speedupScaledEnabled": true,
+    "speedupCostRatio": 0.02,
     "sellRefundRatio": 0.5,
     "baseReputation": 10,
     "reputationPerLevel": 5,
     "customerSpawnMinSec": 5,
-    "customerSpawnMaxSec": 10,
-    "trashSpawnChance": 0.28,
-    "trashSpawnIntervalSec": 8,
-    "trashCleanCoins": 4,
-    "trashCleanXp": 5
+    "customerSpawnMaxSec": 10
+  },
+  "trash": {
+    "enabled": true,
+    "penaltyEnabled": true,
+    "maxCount": 5,
+    "penaltyThreshold": 2,
+    "repPenaltyEach": 3,
+    "spawnChance": 0.28,
+    "spawnIntervalSec": 8,
+    "cleanCoins": 4,
+    "cleanXp": 5
+  },
+  "doobers": {
+    "enabled": true,
+    "maxActive": 3,
+    "expireSec": 90,
+    "spawnChanceOnCustomerLeave": 0.35,
+    "spawnIntervalSec": 45
   },
   "mixing": {
     "enabled": true,
-    "windowStart": 0.15,
-    "windowEnd": 0.85,
+    "windowStart": 0.28,
+    "windowEnd": 0.72,
     "needleSpeed": 1.35,
+    "needleLevelScale": 0.04,
     "perfectHalfWidth": 0.08,
     "goodHalfWidth": 0.18,
     "goodMultiplier": 1.15,
     "perfectMultiplier": 1.35
   },
   "brewing": {
+    "brewTimeMultiplier": 1,
+    "brewYieldMultiplier": 1,
     "spoilEnabled": true,
     "spoilDurationSec": 1200,
     "spoilWarnSec": 120,
@@ -68,8 +84,26 @@
     "minPurchaseSec": 3.6,
     "maxPurchaseSec": 25.2
   },
+  "register": {
+    "enabled": true,
+    "defaultX": 7,
+    "defaultY": 3,
+    "tiers": [
+      { "id": "reg_wood", "name": "Wood Register", "cost": 0, "currency": "coins", "minReputation": 10, "unlockLevel": 1, "color": "#8c5630", "accent": "#e0b454" },
+      { "id": "reg_copper", "name": "Copper Register", "cost": 450, "currency": "coins", "minReputation": 30, "unlockLevel": 3, "color": "#b86b42", "accent": "#f0c888" },
+      { "id": "reg_steel", "name": "Steel Register", "cost": 10, "currency": "jade", "minReputation": 50, "unlockLevel": 5, "color": "#6f7d8a", "accent": "#cfe0ed" },
+      { "id": "reg_silver", "name": "Silver Register", "cost": 18, "currency": "jade", "minReputation": 70, "unlockLevel": 7, "color": "#b4bec9", "accent": "#f2f7fc" },
+      { "id": "reg_gold", "name": "Gold Register", "cost": 28, "currency": "jade", "minReputation": 90, "unlockLevel": 9, "color": "#e0a938", "accent": "#fff2a8" }
+    ]
+  },
   "customers": {
     "demandsEnabled": true
+  },
+  "quests": {
+    "skipEnabled": true,
+    "skipScaledEnabled": true,
+    "skipJadeCost": 1,
+    "skipCostRatio": 0.5
   },
   "expansion": {
     "baseCostCoins": 200,

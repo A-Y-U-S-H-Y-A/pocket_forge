@@ -10,6 +10,7 @@ import {
   SALE_REP_GAIN,
   SPOIL_DURATION_SEC,
   SPOIL_ENABLED,
+  TRASH_ENABLED,
   WATER_SPEED_MULTIPLIER,
   WATERING_ENABLED,
 } from '../../contracts/constants';
@@ -18,11 +19,13 @@ import { clamp, nextId, pickRandom } from '../../core/id-gen';
 import { getLevelDef, getLevelForXp } from '../../data/levels';
 import { getTea } from '../../data/teas';
 import { recomputeReputation } from '../economy/currency';
+import { creditSaleCoins } from '../register';
 import { isShopDoorOpen } from '../economy/placement';
 
 const OFFLINE_TRASH_KINDS = ['spill', 'cup', 'crumbs'] as const;
 
 function spawnOfflineTrash(state: GameState, count: number, nowMs: number): number {
+  if (!TRASH_ENABLED) return 0;
   const emptyTiles: Array<{ gx: number; gy: number }> = [];
   for (let gy = 2; gy < state.gridH - 1; gy += 1) {
     for (let gx = 1; gx < state.gridW - 1; gx += 1) {
@@ -142,7 +145,8 @@ export function applyOfflineProgress(state: GameState, nowMs = Date.now()): Offl
       }
       const tea = getTea(slot.teaId);
       const payout = Math.round((tea.sellPrice + (slot.bonusCoins ?? 0)) * slot.sellMultiplier);
-      state.coins += payout;
+      // Offline sales accumulate in the register too — tap it on return to bank them.
+      creditSaleCoins(state, payout);
       state.xp += tea.xpReward;
       coinsEarned += payout;
       xpEarned += tea.xpReward;

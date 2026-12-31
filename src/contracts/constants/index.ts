@@ -18,9 +18,6 @@ export const DOOR_GRID_Y = gameConfig.grid.doorY;
 // Limits
 export const MAX_CUSTOMERS_BASE = gameConfig.limits.maxCustomersBase;
 export const MAX_CUSTOMERS_CAP = gameConfig.limits.maxCustomersCap;
-export const MAX_TRASH_COUNT = gameConfig.limits.maxTrashCount;
-export const TRASH_PENALTY_THRESHOLD = gameConfig.limits.trashPenaltyThreshold;
-export const TRASH_REP_PENALTY_EACH = gameConfig.limits.trashRepPenaltyEach;
 export const MAX_LEVEL = gameConfig.limits.maxLevel;
 export const MAX_DISPLAY_SLOTS = gameConfig.limits.maxDisplaySlots;
 export const MAX_DISPLAY_QUANTITY = gameConfig.limits.maxDisplayQuantity;
@@ -33,12 +30,17 @@ export const STARTING_JADE = gameConfig.economy.startingJade;
 export const WATERING_ENABLED = gameConfig.economy.wateringEnabled;
 export const WATER_SPEED_MULTIPLIER = gameConfig.economy.waterSpeedMultiplier;
 export const SPEEDUP_JADE_COST = gameConfig.economy.speedupJadeCost;
+// When true, brew speed-up costs scale with the tea's sell price:
+// cost = max(SPEEDUP_JADE_COST, ceil(sellPrice * SPEEDUP_COST_RATIO)) jade.
+export const SPEEDUP_SCALED_ENABLED = gameConfig.economy.speedupScaledEnabled;
+export const SPEEDUP_COST_RATIO = gameConfig.economy.speedupCostRatio;
 export const SELL_REFUND_RATIO = gameConfig.economy.sellRefundRatio;
 
 // Brewing timing mini-game (needle moves 0..1..0)
 export const MIX_WINDOW_START = gameConfig.mixing.windowStart;
 export const MIX_WINDOW_END = gameConfig.mixing.windowEnd;
 export const MIX_NEEDLE_SPEED = gameConfig.mixing.needleSpeed;
+export const MIX_NEEDLE_LEVEL_SCALE = gameConfig.mixing.needleLevelScale;
 export const MIX_PERFECT_HALF_WIDTH = gameConfig.mixing.perfectHalfWidth;
 export const MIX_GOOD_HALF_WIDTH = gameConfig.mixing.goodHalfWidth;
 export const MIX_GOOD_MULTIPLIER = gameConfig.mixing.goodMultiplier;
@@ -49,6 +51,9 @@ export const CUSTOMER_DEMANDS_ENABLED = gameConfig.customers.demandsEnabled;
 export const MIX_GAME_ENABLED = gameConfig.mixing.enabled;
 
 // Pocket Potions-style brewing flow, spoil timer & table reputation tuning
+// brewTime/brewYield multipliers scale every tea's brewSeconds/brewQuantity from teas.json.
+export const BREW_TIME_MULTIPLIER = gameConfig.brewing.brewTimeMultiplier;
+export const BREW_YIELD_MULTIPLIER = gameConfig.brewing.brewYieldMultiplier;
 export const SPOIL_ENABLED = gameConfig.brewing.spoilEnabled;
 export const SPOIL_DURATION_SEC = gameConfig.brewing.spoilDurationSec;
 export const SPOIL_WARN_SEC = gameConfig.brewing.spoilWarnSec;
@@ -65,6 +70,28 @@ export const OFFLINE_REP_DECAY_MAX = gameConfig.offline.repDecayMax;
 export const OFFLINE_MIN_PURCHASE_SEC = gameConfig.offline.minPurchaseSec;
 export const OFFLINE_MAX_PURCHASE_SEC = gameConfig.offline.maxPurchaseSec;
 
+// Register collection tuning (matches Pocket Potions Registers)
+export const REGISTER_ENABLED = gameConfig.register.enabled;
+export const REGISTER_DEFAULT_X = gameConfig.register.defaultX;
+export const REGISTER_DEFAULT_Y = gameConfig.register.defaultY;
+export const REGISTER_TIERS = gameConfig.register.tiers as ReadonlyArray<{
+  id: string;
+  name: string;
+  cost: number;
+  currency: 'coins' | 'jade';
+  minReputation: number;
+  unlockLevel: number;
+  color: string;
+  accent: string;
+}>;
+
+// Quest skip tuning (game.config.json "quests"): skipping forfeits the quest reward.
+// When skipScaledEnabled, cost = max(skipJadeCost, ceil(rewardJade * skipCostRatio)).
+export const QUEST_SKIP_ENABLED = gameConfig.quests.skipEnabled;
+export const QUEST_SKIP_SCALED_ENABLED = gameConfig.quests.skipScaledEnabled;
+export const QUEST_SKIP_JADE_COST = gameConfig.quests.skipJadeCost;
+export const QUEST_SKIP_COST_RATIO = gameConfig.quests.skipCostRatio;
+
 // Expansion tuning
 export const EXPANSION_BASE_COST_COINS = gameConfig.expansion.baseCostCoins;
 export const EXPANSION_BASE_COST_JADE = gameConfig.expansion.baseCostJade;
@@ -80,10 +107,25 @@ export const BASE_REPUTATION = gameConfig.economy.baseReputation;
 export const REPUTATION_PER_LEVEL = gameConfig.economy.reputationPerLevel;
 export const CUSTOMER_SPAWN_MIN_SEC = gameConfig.economy.customerSpawnMinSec;
 export const CUSTOMER_SPAWN_MAX_SEC = gameConfig.economy.customerSpawnMaxSec;
-export const TRASH_SPAWN_CHANCE = gameConfig.economy.trashSpawnChance;
-export const TRASH_SPAWN_INTERVAL_SEC = gameConfig.economy.trashSpawnIntervalSec;
-export const TRASH_CLEAN_COINS = gameConfig.economy.trashCleanCoins;
-export const TRASH_CLEAN_XP = gameConfig.economy.trashCleanXp;
+
+// Trash tuning (game.config.json "trash"): enabled gates spawning,
+// penaltyEnabled gates the reputation penalty in recomputeReputation.
+export const TRASH_ENABLED = gameConfig.trash.enabled;
+export const TRASH_PENALTY_ENABLED = gameConfig.trash.penaltyEnabled;
+export const MAX_TRASH_COUNT = gameConfig.trash.maxCount;
+export const TRASH_PENALTY_THRESHOLD = gameConfig.trash.penaltyThreshold;
+export const TRASH_REP_PENALTY_EACH = gameConfig.trash.repPenaltyEach;
+export const TRASH_SPAWN_CHANCE = gameConfig.trash.spawnChance;
+export const TRASH_SPAWN_INTERVAL_SEC = gameConfig.trash.spawnIntervalSec;
+export const TRASH_CLEAN_COINS = gameConfig.trash.cleanCoins;
+export const TRASH_CLEAN_XP = gameConfig.trash.cleanXp;
+
+// Doober tuning (game.config.json "doobers"; reward tables in data/doobers/doobers.json)
+export const DOOBERS_ENABLED = gameConfig.doobers.enabled;
+export const DOOBER_MAX_ACTIVE = gameConfig.doobers.maxActive;
+export const DOOBER_EXPIRE_SEC = gameConfig.doobers.expireSec;
+export const DOOBER_SPAWN_CHANCE_ON_LEAVE = gameConfig.doobers.spawnChanceOnCustomerLeave;
+export const DOOBER_SPAWN_INTERVAL_SEC = gameConfig.doobers.spawnIntervalSec;
 
 // Station purchase prices
 export const STATION_PRICES = gameConfig.stationPrices;

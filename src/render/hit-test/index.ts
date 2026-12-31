@@ -25,6 +25,17 @@ export function hitTestScene(
     }
   }
 
+  // 1b. Doobers (floating bonus badges) — never intercept clicks in Decorate Mode
+  if (!state.decorateMode) {
+    const sortedDoobers = [...state.doobers].sort((a, b) => depthKey(b.gx, b.gy) - depthKey(a.gx, a.gy));
+    for (const d of sortedDoobers) {
+      const p = gridToScreen(d.gx, d.gy, viewWidth, viewHeight, camera);
+      if (Math.hypot(sx - p.x, sy - (p.y - 16 * z)) <= 26 * z) {
+        return { kind: 'doober', id: d.id, gx: d.gx, gy: d.gy };
+      }
+    }
+  }
+
   // 2. Pets
   const sortedPets = [...state.pets].sort((a, b) => depthKey(b.gx, b.gy) - depthKey(a.gx, a.gy));
   for (const pet of sortedPets) {

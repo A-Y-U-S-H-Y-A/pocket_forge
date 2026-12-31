@@ -1,5 +1,6 @@
+import { QUEST_SKIP_ENABLED } from '../../contracts/constants';
 import type { GameState, UIAction } from '../../contracts/types';
-import { getActiveQuest } from '../../systems/quests';
+import { getActiveQuest, getQuestSkipCost } from '../../systems/quests';
 import { svgClose, svgCoin, svgGrandmaPortrait, svgJade, svgStar } from '../icons';
 
 export class InventoryQuestsModalView {
@@ -43,7 +44,7 @@ export class InventoryQuestsModalView {
     }
     this.backdrop.classList.remove('hidden');
 
-    const key = `${state.level}|${state.quest.currentIndex}|${state.quest.progress}|${state.quest.completedAll}`;
+    const key = `${state.level}|${state.quest.currentIndex}|${state.quest.progress}|${state.quest.completedAll}|${state.jade}`;
     if (key === this.lastKey) return;
     this.lastKey = key;
 
@@ -83,6 +84,15 @@ export class InventoryQuestsModalView {
     btn.disabled = current < q.required;
     btn.addEventListener('click', () => this.onAction({ type: 'CLAIM_QUEST' }));
     box.appendChild(btn);
+    if (QUEST_SKIP_ENABLED && current < q.required) {
+      const cost = getQuestSkipCost(q);
+      const skipBtn = document.createElement('button');
+      skipBtn.className = 'ui-btn';
+      skipBtn.innerHTML = `Skip Quest (${cost} ${svgJade(13)}, no reward)`;
+      skipBtn.disabled = state.jade < cost;
+      skipBtn.addEventListener('click', () => this.onAction({ type: 'SKIP_QUEST' }));
+      box.appendChild(skipBtn);
+    }
     this.bodyEl.appendChild(box);
   }
 

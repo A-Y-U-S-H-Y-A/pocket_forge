@@ -6,6 +6,7 @@ import { drawBasicDecor } from './decor-basic';
 import { drawMagicDecor } from './decor-magic';
 import { drawKettleSprite } from './kettle';
 import { drawPlanterSprite } from './planter';
+import { drawRegisterSprite } from './register';
 import { drawDisplayTableSprite } from './table';
 
 export function drawStation(
@@ -17,6 +18,7 @@ export function drawStation(
   timeSec: number,
   isSelected: boolean,
   hasBottledTea = false,
+  registerPendingCoins = 0,
 ): void {
   if (isSelected) {
     // Flashing selection ring
@@ -40,6 +42,9 @@ export function drawStation(
       break;
     case 'display_table':
       drawDisplayTableSprite(ctx, station.display, cx, cy, zoom, timeSec, station.variant, hasBottledTea);
+      break;
+    case 'register':
+      drawRegisterSprite(ctx, station, cx, cy, zoom, timeSec, registerPendingCoins);
       break;
     case 'decor': {
       if (!station.decorId) break;

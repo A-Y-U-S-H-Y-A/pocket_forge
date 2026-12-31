@@ -1,8 +1,8 @@
 import questsJson from './quests.json';
 import {
   CUSTOMER_DEMANDS_ENABLED,
-  MAX_TRASH_COUNT,
   MIX_GAME_ENABLED,
+  TRASH_ENABLED,
   WATERING_ENABLED,
 } from '../../contracts/constants';
 import type { QuestDef } from '../../contracts/types';
@@ -18,7 +18,7 @@ export function isQuestEnabled(quest: QuestDef): boolean {
     case 'customerDemands':
       return CUSTOMER_DEMANDS_ENABLED;
     case 'trash':
-      return MAX_TRASH_COUNT > 0;
+      return TRASH_ENABLED;
     default:
       return true;
   }

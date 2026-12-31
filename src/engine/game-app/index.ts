@@ -17,11 +17,13 @@ import { preloadSurfaceTextures } from '../../render/room/textures';
 import { createInitialState } from '../../state/factory';
 import { collectBrew, drainBlockedKettles, tapMix, updateBrewing } from '../../systems/brewing';
 import { updateCustomers } from '../../systems/customers';
+import { maybeSpawnDoober, updateDoobers } from '../../systems/doobers';
 import { isWallDecorStation, moveStation, moveWallDecor, recomputeReputation } from '../../systems/economy';
 import { applyOfflineProgress } from '../../systems/offline';
 import { movePet, updatePets } from '../../systems/pets';
 import { updatePlanters } from '../../systems/planters';
 import { recordQuestEvent } from '../../systems/quests';
+import { collectRegister } from '../../systems/register';
 import { maybeSpawnTrash, spawnTrashRandomly } from '../../systems/trash';
 import { TRASH_SPAWN_INTERVAL_SEC } from '../../contracts/constants';
 import { BottomBarView } from '../../ui/bottom-bar';
@@ -193,7 +195,11 @@ export class GameApp {
         recomputeReputation(this.state);
         this.uiDirty = true;
       }
+      if (maybeSpawnDoober(this.state, pos.gx, pos.gy)) {
+        this.uiDirty = true;
+      }
     }
+    updateDoobers(this.state, dtSec, this.bus);
     if (this.state.level !== this.lastKnownLevel) {
       this.lastKnownLevel = this.state.level;
       recomputeReputation(this.state);
@@ -210,7 +216,7 @@ export class GameApp {
       this.state.nextTrashTimer += dtSec;
       if (this.state.nextTrashTimer >= TRASH_SPAWN_INTERVAL_SEC) {
         this.state.nextTrashTimer = 0;
-        spawnTrashRandomly(this.state, this.bus);
+        if (spawnTrashRandomly(this.state, this.bus)) recomputeReputation(this.state);
       }
     }
 
@@ -666,6 +672,9 @@ export class GameApp {
         if (readyK) {
           e.preventDefault();
           collectBrew(this.state, readyK.id, this.bus);
+        } else if ((this.state.registerPendingCoins ?? 0) > 0) {
+          e.preventDefault();
+          collectRegister(this.state, this.bus);
         }
       }
     }

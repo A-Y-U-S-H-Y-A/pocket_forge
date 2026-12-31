@@ -117,6 +117,20 @@ export interface TrashEntity {
   spawnedAt: number;
 }
 
+export type DooberKind = 'coin' | 'xp' | 'reputation' | 'jade' | 'herb';
+
+/** A tappable surprise bonus (Pocket Potions "doober"). Reward is rolled at spawn. */
+export interface DooberEntity {
+  id: string;
+  gx: number;
+  gy: number;
+  kind: DooberKind;
+  amount: number;
+  herbId?: IngredientId;
+  spawnedAt: number;
+  expiresAt: number;
+}
+
 export interface QuestProgressState {
   currentIndex: number;
   progress: number;
@@ -145,6 +159,9 @@ export interface GameState {
   reputation: number;
   // Dynamic reputation offset earned from sales (+1) and lost from empty-table walkouts (-6).
   reputationDelta?: number;
+  // Register collection (Pocket Potions style): sales accumulate here until collected.
+  registerPendingCoins?: number;
+  registerTierId?: string;
   muted: boolean;
   herbs: Record<IngredientId, number>;
   teaInventory: TeaCupItem[];
@@ -153,9 +170,11 @@ export interface GameState {
   customers: CustomerEntity[];
   pets: PetEntity[];
   trash: TrashEntity[];
+  doobers: DooberEntity[];
   quest: QuestProgressState;
   nextCustomerTimer: number;
   nextTrashTimer: number;
+  nextDooberTimer: number;
   nextIdCounter: number;
   selected: SelectionState;
   activeModal: UIModalId;

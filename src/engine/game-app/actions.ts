@@ -19,7 +19,8 @@ import {
 } from '../../systems/economy';
 import { buyPetUnit, getPetInventoryCount, petMascot, sellPet } from '../../systems/pets';
 import { buyIngredient, harvestPlanter, speedUpPlanter, waterPlanter } from '../../systems/planters';
-import { claimQuestReward } from '../../systems/quests';
+import { claimQuestReward, skipQuest } from '../../systems/quests';
+import { collectRegister, upgradeRegister } from '../../systems/register';
 import { buySurfaceUnit } from '../../systems/surfaces';
 import { cleanTrash } from '../../systems/trash';
 
@@ -91,6 +92,12 @@ export function dispatchUIAction(
       break;
     case 'STOCK_DISPLAY':
       stockDisplayTable(state, action.stationId, bus, action.cupUid);
+      break;
+    case 'COLLECT_REGISTER':
+      collectRegister(state, bus);
+      break;
+    case 'UPGRADE_REGISTER':
+      upgradeRegister(state, bus);
       break;
     case 'APPLY_TEA_TO_CUSTOMER':
       if (applyTeaToCustomer(state, action.customerId, action.cupUid, bus)) state.activeModal = 'none';
@@ -194,6 +201,9 @@ export function dispatchUIAction(
       break;
     case 'CLAIM_QUEST':
       claimQuestReward(state, bus);
+      break;
+    case 'SKIP_QUEST':
+      skipQuest(state, bus);
       break;
     case 'DISMISS_OFFLINE':
       state.offlineSummary = null;

@@ -1,5 +1,6 @@
-import { SAVE_SCHEMA_VERSION, SAVE_STORAGE_KEY } from '../../contracts/constants';
+import { DOOBERS_ENABLED, SAVE_SCHEMA_VERSION, SAVE_STORAGE_KEY } from '../../contracts/constants';
 import type { GameState } from '../../contracts/types';
+import { ensureRegisterStation } from '../../systems/register';
 
 export function saveGameState(state: GameState, nowMs = Date.now()): boolean {
   try {
@@ -29,7 +30,7 @@ export function loadGameState(): GameState | null {
     if (!parsed || typeof parsed !== 'object') return null;
     if (parsed.version !== SAVE_SCHEMA_VERSION) return null;
     if (typeof parsed.coins !== 'number' || !Array.isArray(parsed.stations)) return null;
-    return {
+    const state: GameState = {
       ...(parsed as GameState),
       selected: { kind: 'none', id: null },
       activeModal: 'none',
@@ -42,8 +43,17 @@ export function loadGameState(): GameState | null {
       plantInventory: parsed.plantInventory ?? {},
       petInventory: parsed.petInventory ?? {},
       reputationDelta: typeof parsed.reputationDelta === 'number' ? parsed.reputationDelta : 0,
+      registerPendingCoins: typeof parsed.registerPendingCoins === 'number' ? parsed.registerPendingCoins : 0,
+      registerTierId: typeof parsed.registerTierId === 'string' ? parsed.registerTierId : 'reg_wood',
       moveGesture: parsed.moveGesture === 'doubleTap' ? 'doubleTap' : 'hold',
+      // Doobers added after older saves: default empty, drop any that expired while away.
+      doobers: DOOBERS_ENABLED
+        ? (parsed.doobers ?? []).filter((d) => typeof d.expiresAt === 'number' && d.expiresAt > Date.now())
+        : [],
+      nextDooberTimer: typeof parsed.nextDooberTimer === 'number' ? parsed.nextDooberTimer : 0,
     };
+    ensureRegisterStation(state);
+    return state;
   } catch {
     return null;
   }

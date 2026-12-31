@@ -69,6 +69,8 @@ export type UIAction =
   | { type: 'SAVE_SPOILED_BREW'; stationId: string }
   | { type: 'SPEEDUP_BREW'; stationId: string }
   | { type: 'STOCK_DISPLAY'; stationId: string; cupUid?: string }
+  | { type: 'COLLECT_REGISTER' }
+  | { type: 'UPGRADE_REGISTER' }
   | { type: 'APPLY_TEA_TO_CUSTOMER'; customerId: string; cupUid: string }
   | { type: 'PET_MASCOT'; petId: string }
   | { type: 'CLEAN_TRASH'; trashId: string }
@@ -90,5 +92,6 @@ export type UIAction =
   | { type: 'TOGGLE_DOOR'; stationId: string }
   | { type: 'EXPAND_GRID' }
   | { type: 'CLAIM_QUEST' }
+  | { type: 'SKIP_QUEST' }
   | { type: 'DISMISS_OFFLINE' }
   | { type: 'QUICK_SELECT_ENTITY'; kind: 'planter' | 'kettle' | 'display_table' };

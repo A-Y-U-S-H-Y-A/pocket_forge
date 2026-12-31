@@ -2,6 +2,7 @@ import {
   MAX_TRASH_COUNT,
   TRASH_CLEAN_COINS,
   TRASH_CLEAN_XP,
+  TRASH_ENABLED,
   TRASH_SPAWN_CHANCE,
 } from '../../contracts/constants';
 import type { GameState } from '../../contracts/types';
@@ -12,6 +13,7 @@ import { addXp } from '../economy/currency';
 const TRASH_KINDS = ['spill', 'cup', 'crumbs'] as const;
 
 export function maybeSpawnTrash(state: GameState, gx: number, gy: number, nowMs = Date.now()): boolean {
+  if (!TRASH_ENABLED) return false;
   if (state.customers.length === 0) return false;
   if (state.trash.length >= MAX_TRASH_COUNT) return false;
   if (Math.random() >= TRASH_SPAWN_CHANCE) return false;
@@ -33,6 +35,7 @@ export function maybeSpawnTrash(state: GameState, gx: number, gy: number, nowMs 
  * and spawns trash there only while customers are present in the shop.
  */
 export function spawnTrashRandomly(state: GameState, bus: EventBus): boolean {
+  if (!TRASH_ENABLED) return false;
   if (state.customers.length === 0) return false;
   if (state.trash.length >= MAX_TRASH_COUNT) return false;
   if (Math.random() >= TRASH_SPAWN_CHANCE) return false;
@@ -44,7 +47,8 @@ export function spawnTrashRandomly(state: GameState, bus: EventBus): boolean {
       const occupied = state.stations.some((s) => s.gx === gx && s.gy === gy);
       const hasPet = state.pets.some((p) => Math.round(p.gx) === gx && Math.round(p.gy) === gy);
       const alreadyTrash = state.trash.some((t) => t.gx === gx && t.gy === gy);
-      if (!occupied && !hasPet && !alreadyTrash) {
+      const hasDoober = state.doobers.some((d) => d.gx === gx && d.gy === gy);
+      if (!occupied && !hasPet && !alreadyTrash && !hasDoober) {
         emptyTiles.push({ gx, gy });
       }
     }

@@ -18,6 +18,7 @@ import { getDecor } from '../../data/decor';
 import { getIngredient } from '../../data/ingredients';
 import { getTea, TEA_LIST } from '../../data/teas';
 import { addXp, recomputeReputation } from '../economy/currency';
+import { creditSaleCoins } from '../register';
 import { getShopDoor, isTileWalkable } from '../economy/placement';
 
 function adjustReputationDelta(state: GameState, delta: number): void {
@@ -177,7 +178,8 @@ function payAndStartEffect(
   const def = getCustomerDef(customer.typeId);
   const favBonus = def.favoriteTeas.includes(cup.teaId) ? 1.25 : 1.0;
   const payout = Math.round((tea.sellPrice + (cup.bonusCoins ?? 0)) * cup.sellMultiplier * def.tipMultiplier * favBonus * bonusTip);
-  state.coins += payout;
+  // Pocket Potions: sale coins land in the register till, not the purse — tap the register to collect.
+  creditSaleCoins(state, payout);
   addXp(state, tea.xpReward, bus);
   adjustReputationDelta(state, SALE_REP_GAIN);
   customer.heldCup = cup;
@@ -187,7 +189,6 @@ function payAndStartEffect(
   customer.phase = 'effect';
   customer.phaseTimer = 4.5;
   bus.emit({ type: 'sfx', sfx: bonusTip > 1 ? 'effect' : 'serve' });
-  bus.emit({ type: 'sfx', sfx: 'coin' });
   bus.emit({ type: 'float_text', gx: customer.gx, gy: customer.gy, text: `+${payout}c`, color: '#ffe66b', scale: 1.1 });
   // Authentic Pocket Potions detail: delighted guests occasionally gift a bonus herb ingredient!
   if (Math.random() < (bonusTip > 1 ? 0.32 : 0.16) && tea.ingredients.length > 0) {

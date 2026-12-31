@@ -1,3 +1,4 @@
+import { REGISTER_ENABLED } from '../../contracts/constants';
 import type { GameState, UIAction } from '../../contracts/types';
 import { isFullscreen, toggleFullscreenLandscape } from '../../core/display';
 import { formatCoins } from '../../core/id-gen';
@@ -137,7 +138,11 @@ export class HudBarView {
     this.xpFill.style.width = `${Math.round(xp.ratio * 100)}%`;
     this.xpLabel.textContent = xp.isMax ? 'MAX' : `${xp.current}/${xp.needed}`;
     this.repVal.textContent = `${state.reputation} Rep`;
-    this.coinsVal.textContent = formatCoins(state.coins);
+    const pending = REGISTER_ENABLED ? Math.max(0, Math.round(state.registerPendingCoins ?? 0)) : 0;
+    this.coinsVal.textContent = pending > 0
+      ? `${formatCoins(state.coins)} +${formatCoins(pending)}`
+      : formatCoins(state.coins);
+    this.coinsVal.title = pending > 0 ? `${formatCoins(pending)}c waiting in the register — tap it to collect!` : '';
     this.jadeVal.textContent = formatCoins(state.jade);
     if (state.muted !== this.lastMuted) {
       this.lastMuted = state.muted;

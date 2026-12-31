@@ -205,5 +205,27 @@ export interface EdgeStyleDef {
   };
 }
 
+export type DooberRewardKind = 'coin' | 'xp' | 'reputation' | 'jade' | 'herb';
+
+export interface DooberRewardDef {
+  kind: DooberRewardKind;
+  weight: number;
+  /** Random amount range for coin/xp/reputation/jade (rolled at spawn). */
+  min?: number;
+  max?: number;
+  /** Fixed amount for herb rewards. */
+  amount?: number;
+  /** Herb pool for herb rewards (filtered to the player's unlock level). */
+  items?: IngredientId[];
+}
+
+export interface DooberTierDef {
+  id: string;
+  name: string;
+  minLevel: number;
+  maxLevel: number;
+  rewards: DooberRewardDef[];
+}
+
 export type SurfaceStyleDef = FloorStyleDef | WallStyleDef | EdgeStyleDef;
 export type SurfaceSlotMap = Record<RoomSurfaceSlot, SurfaceStyleDef[]>;
