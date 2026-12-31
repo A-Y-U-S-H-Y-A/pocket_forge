@@ -6,6 +6,7 @@
     "cost": 140,
     "currency": "coins",
     "reputationBonus": 4,
+    "yieldMultiplier": 1.0,
     "unlockLevel": 1,
     "textureUrl": "./textures/stations/kettle_brass.svg",
     "description": "Warm hammered brass kettle over a cozy stone hearth."
@@ -17,6 +18,7 @@
     "cost": 195,
     "currency": "coins",
     "reputationBonus": 6,
+    "yieldMultiplier": 1.06,
     "unlockLevel": 2,
     "textureUrl": "./textures/stations/kettle_copper.svg",
     "description": "Burnished copper kettle that brews with rustic glow."
@@ -28,6 +30,7 @@
     "cost": 260,
     "currency": "coins",
     "reputationBonus": 9,
+    "yieldMultiplier": 1.12,
     "unlockLevel": 3,
     "textureUrl": "./textures/stations/kettle_sakura.svg",
     "description": "Glazed blush porcelain kettle with gilded blossom trim."
@@ -39,6 +42,7 @@
     "cost": 10,
     "currency": "jade",
     "reputationBonus": 14,
+    "yieldMultiplier": 1.2,
     "unlockLevel": 2,
     "textureUrl": "./textures/stations/kettle_jade.svg",
     "description": "Celadon jade heirloom kettle humming with quiet magic."

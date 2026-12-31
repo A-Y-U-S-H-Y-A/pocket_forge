@@ -11,6 +11,7 @@ export function drawDisplayTableSprite(
   z: number,
   timeSec: number,
   variant?: string,
+  showPlaceHint = false,
 ): void {
   const varDef = getStationVariant('display_table', variant);
   const tex = getSurfaceTexture(varDef.textureUrl, 256);
@@ -80,9 +81,46 @@ export function drawDisplayTableSprite(
   ctx.fill();
   }
 
-  if (!display || display.slots.length === 0) return;
-  const visibleSlots = display.slots.filter((cup) => (cup.quantity ?? 1) > 0);
-  if (visibleSlots.length === 0) return;
+  const visibleSlots = display ? display.slots.filter((cup) => (cup.quantity ?? 1) > 0) : [];
+  if (!display || display.slots.length === 0 || visibleSlots.length === 0) {
+    if (showPlaceHint) {
+      const pulse = 0.5 + 0.5 * Math.sin(timeSec * 4.2);
+      const bob = Math.sin(timeSec * 3.4) * 3.5 * z;
+      ctx.save();
+      // Soft pulsing golden oval ring on the tabletop
+      ctx.fillStyle = `rgba(255, 224, 112, ${0.14 + pulse * 0.14})`;
+      ctx.strokeStyle = `rgba(255, 218, 96, ${0.52 + pulse * 0.36})`;
+      ctx.lineWidth = Math.max(1.5, 2.2 * z);
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - 18 * z, (20 + pulse * 2.5) * z, (10 + pulse * 1.3) * z, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Subtle floating translucent circle/plus icon (+) above the table
+      const iy = cy - 42 * z + bob;
+      const ir = 10.5 * z;
+      ctx.fillStyle = `rgba(255, 246, 214, ${0.62 + pulse * 0.2})`;
+      ctx.strokeStyle = `rgba(118, 72, 22, ${0.62 + pulse * 0.22})`;
+      ctx.lineWidth = Math.max(1.3, 1.8 * z);
+      ctx.beginPath();
+      ctx.arc(cx, iy, ir, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      const arm = 4.8 * z;
+      ctx.strokeStyle = `rgba(102, 54, 16, ${0.78 + pulse * 0.2})`;
+      ctx.lineWidth = Math.max(1.8, 2.4 * z);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - arm, iy);
+      ctx.lineTo(cx + arm, iy);
+      ctx.moveTo(cx, iy - arm);
+      ctx.lineTo(cx, iy + arm);
+      ctx.stroke();
+      ctx.restore();
+    }
+    return;
+  }
 
   const offsets =
     visibleSlots.length === 1

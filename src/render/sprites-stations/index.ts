@@ -16,6 +16,7 @@ export function drawStation(
   zoom: number,
   timeSec: number,
   isSelected: boolean,
+  hasBottledTea = false,
 ): void {
   if (isSelected) {
     // Flashing selection ring
@@ -38,7 +39,7 @@ export function drawStation(
       drawKettleSprite(ctx, station.kettle, cx, cy, zoom, timeSec, station.variant);
       break;
     case 'display_table':
-      drawDisplayTableSprite(ctx, station.display, cx, cy, zoom, timeSec, station.variant);
+      drawDisplayTableSprite(ctx, station.display, cx, cy, zoom, timeSec, station.variant, hasBottledTea);
       break;
     case 'decor': {
       if (!station.decorId) break;

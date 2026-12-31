@@ -102,6 +102,7 @@ export class GameApp {
 
     const summary = applyOfflineProgress(this.state);
     if (summary) {
+      this.lastKnownLevel = this.state.level;
       this.state.offlineSummary = summary;
       this.state.activeModal = 'offline';
     }

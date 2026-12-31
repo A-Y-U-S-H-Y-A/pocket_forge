@@ -20,6 +20,7 @@ export interface TeaCupItem {
   teaId: TeaId;
   quality: BrewQuality;
   sellMultiplier: number;
+  bonusCoins?: number;
   quantity?: number;
 }
 
@@ -36,8 +37,13 @@ export interface KettleData {
   progressSec: number;
   brewDurationSec: number;
   ready: boolean;
+  // Unbottled ready brew spoil timer (matches Pocket Potions: 20 min before spoil).
+  // Once bottled into teaInventory or placed on a table, tea never spoils.
+  spoilProgressSec?: number;
+  spoilDurationSec?: number;
+  spoiled?: boolean;
   // Brew finished and was counted, but did not fit on any display table yet.
-  // The kettle stays occupied holding this cup until a table slot frees up.
+  // Kept for backward compatibility with older saves.
   pendingCup?: TeaCupItem;
   mixAttempted: boolean;
   mixQuality: BrewQuality;
@@ -137,6 +143,8 @@ export interface GameState {
   xp: number;
   level: number;
   reputation: number;
+  // Dynamic reputation offset earned from sales (+1) and lost from empty-table walkouts (-6).
+  reputationDelta?: number;
   muted: boolean;
   herbs: Record<IngredientId, number>;
   teaInventory: TeaCupItem[];

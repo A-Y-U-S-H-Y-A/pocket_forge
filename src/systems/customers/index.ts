@@ -4,8 +4,10 @@ import {
   CUSTOMER_SPAWN_MIN_SEC,
   DOOR_GRID_X,
   DOOR_GRID_Y,
+  EMPTY_TABLE_REP_PENALTY,
   MAX_CUSTOMERS_BASE,
   MAX_CUSTOMERS_CAP,
+  SALE_REP_GAIN,
 } from '../../contracts/constants';
 import type { CustomerEntity, GameState, GridPos, TeaCupItem } from '../../contracts/types';
 import type { EventBus } from '../../core/event-bus';
@@ -15,8 +17,13 @@ import { getCustomerDef, getEligibleCustomerDefs } from '../../data/customers';
 import { getDecor } from '../../data/decor';
 import { getIngredient } from '../../data/ingredients';
 import { getTea, TEA_LIST } from '../../data/teas';
-import { addXp } from '../economy/currency';
+import { addXp, recomputeReputation } from '../economy/currency';
 import { getShopDoor, isTileWalkable } from '../economy/placement';
+
+function adjustReputationDelta(state: GameState, delta: number): void {
+  state.reputationDelta = clamp((state.reputationDelta ?? 0) + delta, -30, 25);
+  recomputeReputation(state);
+}
 
 function getDoorPos(state: GameState): { gx: number; gy: number } {
   const door = getShopDoor(state);
@@ -169,9 +176,10 @@ function payAndStartEffect(
   const tea = getTea(cup.teaId);
   const def = getCustomerDef(customer.typeId);
   const favBonus = def.favoriteTeas.includes(cup.teaId) ? 1.25 : 1.0;
-  const payout = Math.round(tea.sellPrice * cup.sellMultiplier * def.tipMultiplier * favBonus * bonusTip);
+  const payout = Math.round((tea.sellPrice + (cup.bonusCoins ?? 0)) * cup.sellMultiplier * def.tipMultiplier * favBonus * bonusTip);
   state.coins += payout;
   addXp(state, tea.xpReward, bus);
+  adjustReputationDelta(state, SALE_REP_GAIN);
   customer.heldCup = cup;
   customer.reservedStationId = null;
   customer.activeEffect = tea.effectId;
@@ -283,7 +291,22 @@ export function updateCustomers(
         c.phase = 'leaving';
         c.targetGx = dp.gx;
         c.targetGy = dp.gy;
-        bus.emit({ type: 'float_text', gx: c.gx, gy: c.gy, text: 'Maybe later!', color: '#f5d2c4' });
+        const hasStock = state.stations.some(
+          (s) => s.type === 'display_table' && (s.display?.slots.length ?? 0) > 0,
+        );
+        if (!hasStock) {
+          adjustReputationDelta(state, -EMPTY_TABLE_REP_PENALTY);
+          bus.emit({
+            type: 'float_text',
+            gx: c.gx,
+            gy: c.gy,
+            text: `No tea! -${EMPTY_TABLE_REP_PENALTY} Rep`,
+            color: '#ff9c8a',
+          });
+          bus.emit({ type: 'state_changed' });
+        } else {
+          bus.emit({ type: 'float_text', gx: c.gx, gy: c.gy, text: 'Maybe later!', color: '#f5d2c4' });
+        }
       } else if (c.phaseTimer <= 0) {
         let table;
         const stockedTables = state.stations.filter(
@@ -314,10 +337,32 @@ export function updateCustomers(
       c.patienceLeft -= dtSec;
       if (c.patienceLeft <= 0) {
         const dp = getDoorPos(state);
+        const reservedId = c.reservedStationId;
         c.reservedStationId = null;
         c.phase = 'leaving';
         c.targetGx = dp.gx;
         c.targetGy = dp.gy;
+        const hasStock = state.stations.some(
+          (s) => s.type === 'display_table' && (s.display?.slots.length ?? 0) > 0,
+        );
+        const reservedTableEmpty =
+          !reservedId ||
+          !state.stations.some(
+            (s) => s.id === reservedId && s.type === 'display_table' && (s.display?.slots.length ?? 0) > 0,
+          );
+        if (!hasStock || reservedTableEmpty) {
+          adjustReputationDelta(state, -EMPTY_TABLE_REP_PENALTY);
+          bus.emit({
+            type: 'float_text',
+            gx: c.gx,
+            gy: c.gy,
+            text: `No tea! -${EMPTY_TABLE_REP_PENALTY} Rep`,
+            color: '#ff9c8a',
+          });
+          bus.emit({ type: 'state_changed' });
+        } else {
+          bus.emit({ type: 'float_text', gx: c.gx, gy: c.gy, text: 'Maybe later!', color: '#f5d2c4' });
+        }
       } else if (d <= 0.25 && c.reservedStationId) {
         const table = state.stations.find((s) => s.id === c.reservedStationId && s.display);
         if (table && table.display && table.display.slots.length > 0) {

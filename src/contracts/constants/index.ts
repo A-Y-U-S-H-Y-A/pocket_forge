@@ -48,6 +48,23 @@ export const MIX_PERFECT_MULTIPLIER = gameConfig.mixing.perfectMultiplier;
 export const CUSTOMER_DEMANDS_ENABLED = gameConfig.customers.demandsEnabled;
 export const MIX_GAME_ENABLED = gameConfig.mixing.enabled;
 
+// Pocket Potions-style brewing flow, spoil timer & table reputation tuning
+export const SPOIL_ENABLED = gameConfig.brewing.spoilEnabled;
+export const SPOIL_DURATION_SEC = gameConfig.brewing.spoilDurationSec;
+export const SPOIL_WARN_SEC = gameConfig.brewing.spoilWarnSec;
+export const SPOIL_SAVE_JADE_BASE = gameConfig.brewing.spoilSaveJadeBase;
+export const MANUAL_TABLE_PLACEMENT = gameConfig.brewing.manualTablePlacement;
+export const EMPTY_TABLE_REP_PENALTY = gameConfig.brewing.emptyTableRepPenalty;
+export const SALE_REP_GAIN = gameConfig.brewing.saleRepGain;
+
+// Offline return tuning (matches Pocket Potions Game Balance & Reputation Levels)
+export const OFFLINE_TRASH_MULTIPLIER = gameConfig.offline.trashMultiplier;
+export const OFFLINE_TRASH_BASE_SEC = gameConfig.offline.trashBaseSec;
+export const OFFLINE_REP_DECAY_PER_MIN = gameConfig.offline.repDecayPerMin;
+export const OFFLINE_REP_DECAY_MAX = gameConfig.offline.repDecayMax;
+export const OFFLINE_MIN_PURCHASE_SEC = gameConfig.offline.minPurchaseSec;
+export const OFFLINE_MAX_PURCHASE_SEC = gameConfig.offline.maxPurchaseSec;
+
 // Expansion tuning
 export const EXPANSION_BASE_COST_COINS = gameConfig.expansion.baseCostCoins;
 export const EXPANSION_BASE_COST_JADE = gameConfig.expansion.baseCostJade;

@@ -2,7 +2,7 @@ import type { TeaAudioSynth } from '../../audio/synth';
 import type { GameState, UIAction } from '../../contracts/types';
 import type { EventBus } from '../../core/event-bus';
 import { saveGameState } from '../../core/storage';
-import { collectBrew, speedUpBrew, startBrew, tapMix } from '../../systems/brewing';
+import { collectBrew, discardSpoiledBrew, saveSpoiledBrew, speedUpBrew, startBrew, tapMix } from '../../systems/brewing';
 import { applyTeaToCustomer } from '../../systems/customers';
 import { stockDisplayTable } from '../../systems/displays';
 import {
@@ -82,6 +82,12 @@ export function dispatchUIAction(
       break;
     case 'SPEEDUP_BREW':
       speedUpBrew(state, action.stationId, bus);
+      break;
+    case 'DISCARD_SPOILED_BREW':
+      discardSpoiledBrew(state, action.stationId, bus);
+      break;
+    case 'SAVE_SPOILED_BREW':
+      saveSpoiledBrew(state, action.stationId, bus);
       break;
     case 'STOCK_DISPLAY':
       stockDisplayTable(state, action.stationId, bus, action.cupUid);

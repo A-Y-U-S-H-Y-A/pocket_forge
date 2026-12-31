@@ -132,12 +132,20 @@ export class ShopModalView {
         const owned = getStationInventoryCount(state, stationType, v.id);
         const locked = state.level < v.unlockLevel && owned === 0;
         const canAfford = v.currency === 'coins' ? state.coins >= v.cost : state.jade >= v.cost;
+        const bonusNote =
+          stationType === 'kettle'
+            ? (v.yieldMultiplier ?? 1) > 1
+              ? `+${Math.round((v.yieldMultiplier! - 1) * 100)}% brew yield · +${v.reputationBonus} Rep`
+              : `Standard brew yield · +${v.reputationBonus} Rep`
+            : `1 batch per table · +${v.reputationBonus} Rep`;
         grid.appendChild(
           createFlipCard({
             name: v.name,
             artHtml: `<div class="item-art-img" style="background-image:url('${v.textureUrl}')"></div>`,
-            description: v.description,
-            ownedText: locked ? `Unlocks At Lvl. ${v.unlockLevel}` : `You Own: ×${owned}`,
+            description: `${v.description} (${bonusNote})`,
+            ownedText: locked
+              ? `Unlocks At Lvl. ${v.unlockLevel}\n${bonusNote}`
+              : `You Own: ×${owned}\n${bonusNote}`,
             ribbon: owned > 0 ? 'Owned' : stationType === 'kettle' ? 'Magic' : 'Display',
             locked,
             actionLabelHtml:

@@ -21,7 +21,7 @@
     "trashRepPenaltyEach": 3,
     "maxLevel": 12,
     "maxDisplaySlots": 1,
-    "maxDisplayQuantity": 999,
+    "maxDisplayQuantity": 200,
     "minCameraZoom": 0.65,
     "maxCameraZoom": 1.6
   },
@@ -42,7 +42,7 @@
     "trashCleanXp": 5
   },
   "mixing": {
-    "enabled": false,
+    "enabled": true,
     "windowStart": 0.15,
     "windowEnd": 0.85,
     "needleSpeed": 1.35,
@@ -51,8 +51,25 @@
     "goodMultiplier": 1.15,
     "perfectMultiplier": 1.35
   },
+  "brewing": {
+    "spoilEnabled": true,
+    "spoilDurationSec": 1200,
+    "spoilWarnSec": 120,
+    "spoilSaveJadeBase": 1,
+    "manualTablePlacement": true,
+    "emptyTableRepPenalty": 6,
+    "saleRepGain": 1
+  },
+  "offline": {
+    "trashMultiplier": 4.0,
+    "trashBaseSec": 400,
+    "repDecayPerMin": 0.1,
+    "repDecayMax": 10,
+    "minPurchaseSec": 3.6,
+    "maxPurchaseSec": 25.2
+  },
   "customers": {
-    "demandsEnabled": false
+    "demandsEnabled": true
   },
   "expansion": {
     "baseCostCoins": 200,

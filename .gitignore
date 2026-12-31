@@ -1,5 +1,7 @@
 node_modules/
 dist/
+dist-*/
+variants/
 *.log
 .DS_Store
 Thumbs.db

@@ -1,4 +1,5 @@
 import {
+  MANUAL_TABLE_PLACEMENT,
   MIX_GAME_ENABLED,
   MIX_GOOD_HALF_WIDTH,
   MIX_GOOD_MULTIPLIER,
@@ -6,20 +7,30 @@ import {
   MIX_PERFECT_HALF_WIDTH,
   MIX_PERFECT_MULTIPLIER,
   SPEEDUP_JADE_COST,
+  SPOIL_DURATION_SEC,
+  SPOIL_ENABLED,
+  SPOIL_SAVE_JADE_BASE,
 } from '../../contracts/constants';
 import type { BrewQuality, TeaId } from '../../contracts/ids';
 import type { GameState, TeaCupItem } from '../../contracts/types';
 import type { EventBus } from '../../core/event-bus';
 import { nextId } from '../../core/id-gen';
+import { getStationVariant } from '../../data/stations';
 import { getTea } from '../../data/teas';
 import { getDisplayMaxQuantity, getDisplayQuantity, getDisplayTeaId } from '../displays';
 import { addXp } from '../economy/currency';
+
+export function getSpoilSaveCost(teaId: TeaId): number {
+  const lvl = getTea(teaId).unlockLevel;
+  return SPOIL_SAVE_JADE_BASE + (lvl >= 9 ? 3 : lvl >= 6 ? 2 : lvl >= 3 ? 1 : 0);
+}
 
 export function getTeaMasteryInfo(state: GameState, teaId: TeaId): {
   brewCount: number;
   level: number;
   sellMultiplier: number;
   bonusQuantity: number;
+  bonusCoins: number;
   nextRequiredBrews: number | null;
 } {
   const tea = getTea(teaId);
@@ -27,6 +38,7 @@ export function getTeaMasteryInfo(state: GameState, teaId: TeaId): {
   let level = 0;
   let sellMultiplier = 1;
   let bonusQuantity = 0;
+  let bonusCoins = 0;
   let nextRequiredBrews: number | null = null;
   const tiers = [...(tea.mastery ?? [])].sort((a, b) => a.level - b.level);
   for (const tier of tiers) {
@@ -34,11 +46,12 @@ export function getTeaMasteryInfo(state: GameState, teaId: TeaId): {
       level = tier.level;
       sellMultiplier = tier.sellMultiplier;
       bonusQuantity = tier.bonusQuantity;
+      bonusCoins = tier.bonusCoins ?? 0;
     } else if (nextRequiredBrews === null) {
       nextRequiredBrews = tier.requiredBrews;
     }
   }
-  return { brewCount, level, sellMultiplier, bonusQuantity, nextRequiredBrews };
+  return { brewCount, level, sellMultiplier, bonusQuantity, bonusCoins, nextRequiredBrews };
 }
 
 export function canBrewTea(state: GameState, teaId: TeaId): boolean {
@@ -63,12 +76,15 @@ export function startBrew(state: GameState, stationId: string, teaId: TeaId, bus
   st.kettle.progressSec = 0;
   st.kettle.brewDurationSec = tea.brewSeconds;
   st.kettle.ready = false;
+  st.kettle.spoilProgressSec = 0;
+  st.kettle.spoilDurationSec = SPOIL_DURATION_SEC;
+  st.kettle.spoiled = false;
   st.kettle.mixAttempted = false;
   st.kettle.mixQuality = 'normal';
   st.kettle.mixMultiplier = 1;
   st.kettle.mixNeedlePos = 0;
   st.kettle.mixNeedleDir = 1;
-  st.kettle.mixSweetCenter = 0.35 + Math.random() * 0.3;
+  st.kettle.mixSweetCenter = 0.28 + Math.random() * 0.44;
   bus.emit({ type: 'sfx', sfx: 'brewStart' });
   bus.emit({ type: 'burst', gx: st.gx, gy: st.gy, kind: 'steam', color: '#ffffff', count: 8 });
   bus.emit({ type: 'state_changed' });
@@ -116,6 +132,9 @@ function resetKettle(st: GameState['stations'][number]): void {
   st.kettle.progressSec = 0;
   st.kettle.brewDurationSec = 0;
   st.kettle.ready = false;
+  st.kettle.spoilProgressSec = 0;
+  st.kettle.spoilDurationSec = 0;
+  st.kettle.spoiled = false;
   st.kettle.mixAttempted = false;
   st.kettle.mixQuality = 'normal';
   st.kettle.mixMultiplier = 1;
@@ -155,6 +174,11 @@ function placeCupOnTables(state: GameState, cup: TeaCupItem, bus: EventBus): num
 export function collectBrew(state: GameState, stationId: string, bus: EventBus): boolean {
   const st = state.stations.find((s) => s.id === stationId && s.type === 'kettle' && s.kettle);
   if (!st || !st.kettle || !st.kettle.teaId || !st.kettle.ready) return false;
+  if (st.kettle.spoiled) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: 'This brew spoiled! Save or throw it away.', tone: 'warn' });
+    return false;
+  }
   const tea = getTea(st.kettle.teaId);
 
   // A pendingCup means this brew was already counted (mastery/XP/quest) on an earlier
@@ -171,26 +195,44 @@ export function collectBrew(state: GameState, stationId: string, bus: EventBus):
     state.teaMastery[tea.id] = prevMastery.brewCount + 1;
     const mastery = getTeaMasteryInfo(state, tea.id);
 
-    totalQty = Math.max(1, (tea.brewQuantity ?? 1) + mastery.bonusQuantity);
+    const kettleYieldMult = getStationVariant('kettle', st.variant).yieldMultiplier ?? 1;
+    totalQty = Math.max(1, Math.round(((tea.brewQuantity ?? 1) + mastery.bonusQuantity) * kettleYieldMult));
     cup = {
       uid: nextId(state, 'cup'),
       teaId: tea.id,
       quality: st.kettle.mixQuality,
       sellMultiplier: st.kettle.mixMultiplier * mastery.sellMultiplier,
+      bonusCoins: mastery.bonusCoins,
       quantity: totalQty,
     };
 
     addXp(state, tea.xpReward, bus);
     bus.emit({ type: 'quest_event', goalType: 'brew', targetId: tea.id, amount: 1 });
     if (mastery.level > prevMastery.level) {
+      const bonuses: string[] = [];
+      if (mastery.bonusCoins > 0) bonuses.push(`+${mastery.bonusCoins}c`);
+      if (mastery.bonusQuantity > 0) bonuses.push(`+${mastery.bonusQuantity} qty`);
       const pct = Math.round((mastery.sellMultiplier - 1) * 100);
+      if (pct > 0) bonuses.push(`+${pct}% sell`);
+      const bonusText = bonuses.length > 0 ? ` ${bonuses.join(' & ')}!` : '';
       bus.emit({
         type: 'toast',
-        text: `${tea.name} Mastery Lv.${mastery.level}! +${mastery.bonusQuantity} qty & +${pct}% sell!`,
+        text: `${tea.name} Mastery Lv.${mastery.level}!${bonusText}`,
         tone: 'level',
       });
       bus.emit({ type: 'sfx', sfx: 'levelUp' });
     }
+  }
+
+  if (MANUAL_TABLE_PLACEMENT) {
+    state.teaInventory.push(cup);
+    resetKettle(st);
+    bus.emit({ type: 'sfx', sfx: 'harvest' });
+    bus.emit({ type: 'burst', gx: st.gx, gy: st.gy, kind: 'sparkle', color: tea.sparkleColor, count: 12 });
+    bus.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: `Bottled ×${totalQty}`, color: tea.sparkleColor });
+    bus.emit({ type: 'toast', text: `Bottled ×${totalQty} ${tea.name}! Tap an empty table to sell.`, tone: 'good' });
+    bus.emit({ type: 'state_changed' });
+    return true;
   }
 
   const placed = placeCupOnTables(state, cup, bus);
@@ -217,6 +259,7 @@ export function collectBrew(state: GameState, stationId: string, bus: EventBus):
 // Auto-place brews waiting in blocked kettles (and any cups stranded in teaInventory from
 // older saves) onto tables as soon as space frees up. Called every tick; silent when no room.
 export function drainBlockedKettles(state: GameState, bus: EventBus): boolean {
+  if (MANUAL_TABLE_PLACEMENT) return false;
   let drained = false;
 
   for (const st of state.stations) {
@@ -255,6 +298,38 @@ export function drainBlockedKettles(state: GameState, bus: EventBus): boolean {
   return drained;
 }
 
+export function discardSpoiledBrew(state: GameState, stationId: string, bus: EventBus): boolean {
+  const st = state.stations.find((s) => s.id === stationId && s.type === 'kettle' && s.kettle);
+  if (!st || !st.kettle || !st.kettle.spoiled) return false;
+  resetKettle(st);
+  bus.emit({ type: 'sfx', sfx: 'clean' });
+  bus.emit({ type: 'toast', text: 'Discarded spoiled brew.', tone: 'info' });
+  bus.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: 'Discarded', color: '#e2c6b8' });
+  bus.emit({ type: 'state_changed' });
+  return true;
+}
+
+export function saveSpoiledBrew(state: GameState, stationId: string, bus: EventBus): boolean {
+  const st = state.stations.find((s) => s.id === stationId && s.type === 'kettle' && s.kettle);
+  if (!st || !st.kettle || !st.kettle.teaId || !st.kettle.spoiled) return false;
+  const cost = getSpoilSaveCost(st.kettle.teaId);
+  if (state.jade < cost) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: 'Need Jade Leaf!', tone: 'warn' });
+    return false;
+  }
+  state.jade -= cost;
+  st.kettle.spoiled = false;
+  st.kettle.spoilProgressSec = 0;
+  st.kettle.spoilDurationSec = SPOIL_DURATION_SEC;
+  bus.emit({ type: 'sfx', sfx: 'effect' });
+  bus.emit({ type: 'burst', gx: st.gx, gy: st.gy, kind: 'sparkle', color: '#69f0d2', count: 14 });
+  bus.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: 'Saved!', color: '#69f0d2' });
+  bus.emit({ type: 'toast', text: 'Brew saved! Bottle it now!', tone: 'good' });
+  bus.emit({ type: 'state_changed' });
+  return true;
+}
+
 export function speedUpBrew(state: GameState, stationId: string, bus: EventBus): boolean {
   const st = state.stations.find((s) => s.id === stationId && s.type === 'kettle' && s.kettle);
   if (!st || !st.kettle || !st.kettle.teaId || st.kettle.ready) return false;
@@ -266,6 +341,9 @@ export function speedUpBrew(state: GameState, stationId: string, bus: EventBus):
   state.jade -= SPEEDUP_JADE_COST;
   st.kettle.progressSec = st.kettle.brewDurationSec;
   st.kettle.ready = true;
+  st.kettle.spoilProgressSec = 0;
+  st.kettle.spoilDurationSec = SPOIL_DURATION_SEC;
+  st.kettle.spoiled = false;
   bus.emit({ type: 'sfx', sfx: 'effect' });
   bus.emit({ type: 'state_changed' });
   return true;
@@ -275,9 +353,25 @@ export function updateBrewing(state: GameState, dtSec: number, bus?: EventBus): 
   let newlyReady = 0;
   for (const st of state.stations) {
     const k = st.type === 'kettle' ? st.kettle : undefined;
-    if (!k || !k.teaId || k.ready) continue;
+    if (!k || !k.teaId) continue;
+    if (k.ready) {
+      if (SPOIL_ENABLED && !k.spoiled && !k.pendingCup) {
+        const dur = k.spoilDurationSec && k.spoilDurationSec > 0 ? k.spoilDurationSec : SPOIL_DURATION_SEC;
+        k.spoilDurationSec = dur;
+        k.spoilProgressSec = Math.min(dur, (k.spoilProgressSec ?? 0) + dtSec);
+        if (k.spoilProgressSec >= dur) {
+          k.spoiled = true;
+          bus?.emit({ type: 'sfx', sfx: 'error' });
+          bus?.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: 'Spoiled!', color: '#d98282' });
+          bus?.emit({ type: 'toast', text: 'A brew spoiled! Tap the kettle to save or discard it.', tone: 'warn' });
+          bus?.emit({ type: 'state_changed' });
+        }
+      }
+      continue;
+    }
+    const speed = MIX_NEEDLE_SPEED * (1 + (getTea(k.teaId).unlockLevel - 1) * 0.04);
     k.progressSec = Math.min(k.brewDurationSec, k.progressSec + dtSec);
-    k.mixNeedlePos += k.mixNeedleDir * MIX_NEEDLE_SPEED * dtSec;
+    k.mixNeedlePos += k.mixNeedleDir * speed * dtSec;
     if (k.mixNeedlePos >= 1) {
       k.mixNeedlePos = 1;
       k.mixNeedleDir = -1;
@@ -287,8 +381,11 @@ export function updateBrewing(state: GameState, dtSec: number, bus?: EventBus): 
     }
     if (k.progressSec >= k.brewDurationSec) {
       k.ready = true;
+      k.spoilProgressSec = 0;
+      k.spoilDurationSec = SPOIL_DURATION_SEC;
+      k.spoiled = false;
       newlyReady += 1;
-      bus?.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: 'Tea Ready!', color: '#ffe89c' });
+      bus?.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: 'Ready! Bottle soon!', color: '#ffe89c' });
       bus?.emit({ type: 'state_changed' });
     }
   }

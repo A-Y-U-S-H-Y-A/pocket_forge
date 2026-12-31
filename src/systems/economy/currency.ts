@@ -73,6 +73,8 @@ export function recomputeReputation(state: GameState): number {
   for (let i = 0; i < state.gridH; i += 1) usedEdges.add(state.edgeSegments[`R:${i}`] ?? DEFAULT_EDGE_STYLE);
   for (const id of usedEdges) rep += getEdgeStyle(id as Parameters<typeof getEdgeStyle>[0]).reputationBonus;
 
+  rep += state.reputationDelta ?? 0;
+
   if (state.trash.length > TRASH_PENALTY_THRESHOLD) {
     rep -= (state.trash.length - TRASH_PENALTY_THRESHOLD) * TRASH_REP_PENALTY_EACH;
   }

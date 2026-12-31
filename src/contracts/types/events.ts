@@ -65,6 +65,8 @@ export type UIAction =
   | { type: 'START_BREW'; stationId: string; teaId: TeaId }
   | { type: 'TAP_MIX'; stationId: string }
   | { type: 'COLLECT_BREW'; stationId: string }
+  | { type: 'DISCARD_SPOILED_BREW'; stationId: string }
+  | { type: 'SAVE_SPOILED_BREW'; stationId: string }
   | { type: 'SPEEDUP_BREW'; stationId: string }
   | { type: 'STOCK_DISPLAY'; stationId: string; cupUid?: string }
   | { type: 'APPLY_TEA_TO_CUSTOMER'; customerId: string; cupUid: string }

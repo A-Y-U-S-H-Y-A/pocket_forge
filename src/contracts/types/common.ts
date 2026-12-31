@@ -20,7 +20,14 @@ export interface OfflineSummary {
   elapsedSec: number;
   plantersReady: number;
   kettlesReady: number;
+  kettlesSpoiled: number;
   petsReady: number;
+  cupsSold: number;
+  coinsEarned: number;
+  xpEarned: number;
+  trashSpawned: number;
+  repChange: number;
+  levelsGained: number;
 }
 
 export interface SelectionState {

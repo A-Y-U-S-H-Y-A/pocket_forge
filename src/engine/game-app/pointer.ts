@@ -5,7 +5,7 @@ import { hitTestScene } from '../../render/hit-test';
 import { hitTestSurfaceTarget } from '../../render/room/hit';
 import { isInBounds, screenToGrid } from '../../core/iso-math';
 import { collectBrew, tapMix } from '../../systems/brewing';
-import { stockDisplayTable } from '../../systems/displays';
+import { getDisplayQuantity, stockDisplayTable } from '../../systems/displays';
 import {
   canPlaceAt,
   canPlaceWallAt,
@@ -207,7 +207,6 @@ export function handleSceneClick(
       bus.emit({ type: 'state_changed' });
       return;
     }
-    const alreadySelected = state.selected.kind === 'station' && state.selected.id === st.id;
     state.selected = { kind: 'station', id: st.id };
     let playedActionSfx = false;
     if (st.type === 'planter' && st.planter) {
@@ -215,12 +214,18 @@ export function handleSceneClick(
         playedActionSfx = harvestPlanter(state, st.id, bus);
       }
     } else if (st.type === 'kettle' && st.kettle) {
-      if (st.kettle.ready) {
+      if (st.kettle.spoiled) {
+        // Leave selected so the context bar offers Save / Throw Away.
+      } else if (st.kettle.ready) {
         playedActionSfx = collectBrew(state, st.id, bus);
       } else if (!st.kettle.teaId) {
         state.activeModal = 'brew_picker';
       }
-    } else if (st.type === 'display_table' && alreadySelected && state.teaInventory.length > 0) {
+    } else if (
+      st.type === 'display_table' &&
+      getDisplayQuantity(st) === 0 &&
+      state.teaInventory.length > 0
+    ) {
       playedActionSfx = stockDisplayTable(state, st.id, bus);
     } else if (isDoorStation(st)) {
       playedActionSfx = toggleShopDoor(state, st.id, bus);

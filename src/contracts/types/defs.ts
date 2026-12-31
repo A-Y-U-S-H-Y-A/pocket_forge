@@ -39,6 +39,7 @@ export interface TeaMasteryTier {
   requiredBrews: number;
   sellMultiplier: number;
   bonusQuantity: number;
+  bonusCoins?: number;
 }
 
 export interface TeaDef {
@@ -119,6 +120,8 @@ export interface StationVariantDef {
   cost: number;
   currency: CurrencyType;
   reputationBonus: number;
+  // Kettle upgrade yield multiplier (matches Pocket Potions Cauldrons effectRate).
+  yieldMultiplier?: number;
   unlockLevel: number;
   textureUrl: string;
   description: string;

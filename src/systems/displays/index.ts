@@ -25,11 +25,8 @@ export function getDisplayTeaId(station: StationEntity): string | null {
   return station.display?.slots[0]?.teaId ?? null;
 }
 
-export function canTableAcceptTea(station: StationEntity, teaId: string): boolean {
-  if (station.type !== 'display_table' || !station.display) return false;
-  const curTea = getDisplayTeaId(station);
-  if (curTea !== null && curTea !== teaId) return false;
-  return getDisplayQuantity(station) < getDisplayMaxQuantity(station);
+export function canTableAcceptTea(station: StationEntity, _teaId: string): boolean {
+  return station.type === 'display_table' && !!station.display && getDisplayQuantity(station) === 0;
 }
 
 export function stockDisplayTable(
@@ -41,56 +38,35 @@ export function stockDisplayTable(
   const st = state.stations.find((s) => s.id === stationId && s.type === 'display_table' && s.display);
   if (!st || !st.display) return false;
 
-  const maxQty = getDisplayMaxQuantity(st);
-  const curQty = getDisplayQuantity(st);
-  const spaceLeft = maxQty - curQty;
-  if (spaceLeft <= 0) {
+  if (getDisplayQuantity(st) > 0) {
     bus.emit({ type: 'sfx', sfx: 'error' });
-    bus.emit({ type: 'toast', text: `Display table is full (max ${maxQty})!`, tone: 'warn' });
+    bus.emit({ type: 'toast', text: 'Table already holds a batch!', tone: 'warn' });
     return false;
   }
 
-  const curTea = getDisplayTeaId(st);
-  const idx = cupUid
-    ? state.teaInventory.findIndex((c) => c.uid === cupUid)
-    : curTea
-      ? state.teaInventory.findIndex((c) => c.teaId === curTea)
-      : 0;
+  if (state.teaInventory.length === 0) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: 'Bottle a tea first!', tone: 'warn' });
+    return false;
+  }
+
+  const idx = cupUid ? state.teaInventory.findIndex((c) => c.uid === cupUid) : 0;
   if (idx < 0 || idx >= state.teaInventory.length) {
     bus.emit({ type: 'sfx', sfx: 'error' });
-    bus.emit({
-      type: 'toast',
-      text: curTea ? `Need ${getTea(curTea as Parameters<typeof getTea>[0]).name} for this table!` : 'Brew a tea first!',
-      tone: 'warn',
-    });
+    bus.emit({ type: 'toast', text: 'Bottle a tea first!', tone: 'warn' });
     return false;
   }
 
   const stack = state.teaInventory[idx];
-  if (curTea !== null && curTea !== stack.teaId) {
-    bus.emit({ type: 'sfx', sfx: 'error' });
-    bus.emit({
-      type: 'toast',
-      text: `This table only holds ${getTea(curTea as Parameters<typeof getTea>[0]).name}!`,
-      tone: 'warn',
-    });
-    return false;
-  }
-
   const available = stack.quantity ?? 1;
-  const moveQty = Math.min(available, spaceLeft);
+  const moveQty = Math.min(available, MAX_DISPLAY_QUANTITY);
   if (available <= moveQty) {
     state.teaInventory.splice(idx, 1);
   } else {
     stack.quantity = available - moveQty;
   }
 
-  if (st.display.slots.length > 0) {
-    st.display.slots[0].quantity = (st.display.slots[0].quantity ?? 1) + moveQty;
-    st.display.slots[0].sellMultiplier = Math.max(st.display.slots[0].sellMultiplier, stack.sellMultiplier);
-  } else {
-    st.display.slots.push({ ...stack, quantity: moveQty });
-  }
+  st.display.slots.push({ ...stack, quantity: moveQty });
 
   bus.emit({ type: 'sfx', sfx: 'pop' });
   bus.emit({ type: 'burst', gx: st.gx, gy: st.gy, kind: 'sparkle', color: getTea(stack.teaId).sparkleColor, count: 6 });

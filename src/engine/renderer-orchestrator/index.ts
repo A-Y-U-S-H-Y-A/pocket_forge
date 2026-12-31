@@ -79,6 +79,7 @@ export class GameRenderer {
 
     const wallDecor = state.stations.filter((st) => isWallDecorStation(st));
     const selectedStationId = state.selected.kind === 'station' ? state.selected.id : null;
+    const hasBottledTea = state.teaInventory.length > 0 && !state.decorateMode;
     // Item being moved (long-press drag, Decorate drag, or shop Place): follows the cursor.
     const pending = state.pendingPlacement;
     const draggedStationId = pending?.kind === 'move_station' ? (pending.movingStationId ?? null) : null;
@@ -127,7 +128,7 @@ export class GameRenderer {
             drawStation(ctx, st, p.x, p.y - 12 * camera.zoom, camera.zoom, timeSec, true);
             ctx.restore();
           } else {
-            drawStation(ctx, st, p.x, p.y, camera.zoom, timeSec, isSel);
+            drawStation(ctx, st, p.x, p.y, camera.zoom, timeSec, isSel, hasBottledTea);
           }
         },
       });

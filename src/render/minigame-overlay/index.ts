@@ -1,4 +1,10 @@
-import { MIX_GAME_ENABLED, MIX_GOOD_HALF_WIDTH, MIX_PERFECT_HALF_WIDTH } from '../../contracts/constants';
+import {
+  MIX_GAME_ENABLED,
+  MIX_GOOD_HALF_WIDTH,
+  MIX_GOOD_MULTIPLIER,
+  MIX_PERFECT_HALF_WIDTH,
+  MIX_PERFECT_MULTIPLIER,
+} from '../../contracts/constants';
 import type { StationEntity } from '../../contracts/types';
 
 export interface MixBarRect {
@@ -35,6 +41,9 @@ export function drawMixBarOverlay(
   const r = getMixBarRect(cx, cy, zoom);
   ctx.save();
 
+  const goodPct = Math.round((MIX_GOOD_MULTIPLIER - 1) * 100);
+  const perfPct = Math.round((MIX_PERFECT_MULTIPLIER - 1) * 100);
+
   // Embossed gold serif label
   const pulse = 0.85 + Math.sin(timeSec * 8) * 0.15;
   ctx.globalAlpha = pulse;
@@ -42,9 +51,10 @@ export function drawMixBarOverlay(
   ctx.textAlign = 'center';
   ctx.lineWidth = 3.5;
   ctx.strokeStyle = '#3d1c0a';
-  ctx.strokeText('TAP TO STIR!', cx, r.y - 7 * zoom);
+  const titleText = `TAP TO STIR! (+${perfPct}%)`;
+  ctx.strokeText(titleText, cx, r.y - 7 * zoom);
   ctx.fillStyle = '#ffe980';
-  ctx.fillText('TAP TO STIR!', cx, r.y - 7 * zoom);
+  ctx.fillText(titleText, cx, r.y - 7 * zoom);
   ctx.globalAlpha = 1;
 
   // Mahogany outer bezel with brass stroke
@@ -103,6 +113,17 @@ export function drawMixBarOverlay(
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
+
+  // Subtle reward sub-caption underneath the bar
+  const subText = `GOOD +${goodPct}% · PERFECT +${perfPct}%`;
+  ctx.font = `800 ${Math.max(9, Math.round(10 * zoom))}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#3d1c0a';
+  ctx.strokeText(subText, cx, r.y + r.h + 6 * zoom);
+  ctx.fillStyle = '#fff5d1';
+  ctx.fillText(subText, cx, r.y + r.h + 6 * zoom);
 
   ctx.restore();
 }

@@ -1,4 +1,12 @@
-import { MIX_GAME_ENABLED, SPEEDUP_JADE_COST, WATER_SPEED_MULTIPLIER, WATERING_ENABLED } from '../../contracts/constants';
+import {
+  MIX_GAME_ENABLED,
+  SPEEDUP_JADE_COST,
+  SPOIL_DURATION_SEC,
+  SPOIL_ENABLED,
+  SPOIL_WARN_SEC,
+  WATER_SPEED_MULTIPLIER,
+  WATERING_ENABLED,
+} from '../../contracts/constants';
 import type { GameState, UIAction } from '../../contracts/types';
 import { formatDuration } from '../../core/id-gen';
 import { getCustomerDef } from '../../data/customers';
@@ -7,7 +15,8 @@ import { getIngredient } from '../../data/ingredients';
 import { getPet } from '../../data/pets';
 import { getSurfaceDef } from '../../data/surfaces';
 import { getTea } from '../../data/teas';
-import { canTableAcceptTea, getDisplayMaxQuantity, getDisplayQuantity, getDisplayTeaId } from '../../systems/displays';
+import { getSpoilSaveCost } from '../../systems/brewing';
+import { getDisplayQuantity, getDisplayTeaId } from '../../systems/displays';
 import { getSurfaceInventoryCount } from '../../systems/surfaces';
 import { svgJade, svgTeaCup } from '../icons';
 
@@ -125,12 +134,27 @@ export class ToastsTooltipView {
       this.offlineBackdrop.classList.remove('hidden');
       if (!this.offlineBody.dataset.shown) {
         this.offlineBody.dataset.shown = '1';
+        const chips: string[] = [];
+        if (s.cupsSold > 0) chips.push(`<span class="reward-chip">${s.cupsSold} Cups Sold (+${s.coinsEarned}c)</span>`);
+        if (s.xpEarned > 0) chips.push(`<span class="reward-chip">+${s.xpEarned} XP</span>`);
+        if (s.levelsGained > 0) chips.push(`<span class="reward-chip">+${s.levelsGained} Level!</span>`);
+        if (s.plantersReady > 0 || (s.cupsSold === 0 && s.kettlesSpoiled === 0 && s.trashSpawned === 0)) {
+          chips.push(`<span class="reward-chip">${s.plantersReady} Herbs Ready</span>`);
+        }
+        if (s.kettlesReady > 0 || (s.cupsSold === 0 && s.kettlesSpoiled === 0 && s.trashSpawned === 0)) {
+          chips.push(`<span class="reward-chip">${s.kettlesReady} Brews Ready</span>`);
+        }
+        if (s.kettlesSpoiled > 0) chips.push(`<span class="reward-chip" style="background:#f9d7d2;color:#7a1f16">${s.kettlesSpoiled} Brew${s.kettlesSpoiled > 1 ? 's' : ''} Spoiled</span>`);
+        if (s.petsReady > 0) chips.push(`<span class="reward-chip">${s.petsReady} Pets Rested</span>`);
+        if (s.trashSpawned > 0) chips.push(`<span class="reward-chip" style="background:#f6e2c2;color:#6e3d0c">${s.trashSpawned} Spill${s.trashSpawned > 1 ? 's' : ''} to Clean</span>`);
+        if (s.repChange !== 0) {
+          const sign = s.repChange > 0 ? '+' : '';
+          chips.push(`<span class="reward-chip">${sign}${s.repChange} Rep</span>`);
+        }
         this.offlineBody.innerHTML = `
           <div class="item-desc">You were away for <strong>${formatDuration(s.elapsedSec)}</strong>!</div>
           <div class="reward-row">
-            <span class="reward-chip">${s.plantersReady} Herbs Ready</span>
-            <span class="reward-chip">${s.kettlesReady} Brews Ready</span>
-            <span class="reward-chip">${s.petsReady} Pets Rested</span>
+            ${chips.join('\n            ')}
           </div>
         `;
         const ok = document.createElement('button');
@@ -152,6 +176,7 @@ export class ToastsTooltipView {
 
     let structKey = `${state.selected.kind}|${state.selected.id}|${state.decorateMode}|${state.teaInventory.length}|${state.jade >= SPEEDUP_JADE_COST}`;
     let liveLabel = '';
+    let liveLabelWarn = false;
     if (state.selected.kind === 'station') {
       const st = state.stations.find((s) => s.id === state.selected.id);
       if (st?.type === 'planter' && st.planter) {
@@ -165,13 +190,19 @@ export class ToastsTooltipView {
       } else if (st?.type === 'decor' && st.decorId && getDecor(st.decorId).isDoor) {
         structKey += `|door:${st.doorOpen !== false}`;
       } else if (st?.type === 'kettle' && st.kettle) {
-        structKey += `|k:${st.kettle.teaId}:${st.kettle.ready}:${st.kettle.mixAttempted}`;
+        structKey += `|k:${st.kettle.teaId}:${st.kettle.ready}:${st.kettle.mixAttempted}:${st.kettle.spoiled ? 1 : 0}:${state.jade}`;
         if (!state.decorateMode && st.kettle.teaId && !st.kettle.ready) {
           const tea = getTea(st.kettle.teaId);
           liveLabel = `${tea.name} · ${formatDuration(st.kettle.brewDurationSec - st.kettle.progressSec)}`;
+        } else if (!state.decorateMode && st.kettle.teaId && st.kettle.ready && !st.kettle.spoiled && SPOIL_ENABLED) {
+          const tea = getTea(st.kettle.teaId);
+          const remain = Math.max(0, (st.kettle.spoilDurationSec ?? SPOIL_DURATION_SEC) - (st.kettle.spoilProgressSec ?? 0));
+          liveLabel = `${tea.name} · Spoils ${formatDuration(remain)}`;
+          liveLabelWarn = remain <= SPOIL_WARN_SEC;
         }
       } else if (st?.type === 'display_table' && st.display) {
-        structKey += `|d:${getDisplayTeaId(st) ?? 'none'}:${getDisplayQuantity(st)}`;
+        const firstCup = state.teaInventory[0];
+        structKey += `|d:${getDisplayTeaId(st) ?? 'none'}:${getDisplayQuantity(st)}:${firstCup?.uid ?? 'none'}:${firstCup?.quantity ?? 0}`;
       }
     } else if (state.selected.kind === 'customer') {
       const c = state.customers.find((x) => x.id === state.selected.id);
@@ -192,6 +223,7 @@ export class ToastsTooltipView {
           if (btn) btn.textContent = liveLabel;
         } else {
           this.ctxLabelEl.textContent = liveLabel;
+          this.ctxLabelEl.style.color = liveLabelWarn ? '#a62619' : '';
         }
       }
       return;
@@ -250,14 +282,21 @@ export class ToastsTooltipView {
           this.addBtn('Brew Tea', 'primary', () => this.onAction({ type: 'OPEN_MODAL', modal: 'brew_picker' }));
         } else {
           const tea = getTea(k.teaId);
-          if (k.ready) {
-            if (k.pendingCup) {
-              lbl.textContent = `${tea.name} · No empty table!`;
-              this.addBtn('No Empty Table', 'primary', () => this.onAction({ type: 'COLLECT_BREW', stationId: st.id }), true);
+          if (k.spoiled) {
+            const saveCost = getSpoilSaveCost(k.teaId);
+            lbl.textContent = `${tea.name} Spoiled!`;
+            lbl.style.color = '#a62619';
+            this.addBtn(`Save ${saveCost} ${svgJade(13)}`, 'honey', () => this.onAction({ type: 'SAVE_SPOILED_BREW', stationId: st.id }), state.jade < saveCost);
+            this.addBtn('Throw Away', 'danger', () => this.onAction({ type: 'DISCARD_SPOILED_BREW', stationId: st.id }));
+          } else if (k.ready) {
+            if (SPOIL_ENABLED) {
+              const remain = Math.max(0, (k.spoilDurationSec ?? SPOIL_DURATION_SEC) - (k.spoilProgressSec ?? 0));
+              lbl.textContent = `${tea.name} · Spoils ${formatDuration(remain)}`;
+              if (remain <= SPOIL_WARN_SEC) lbl.style.color = '#a62619';
             } else {
               lbl.textContent = `${tea.name} Ready`;
-              this.addBtn('Collect Cup', 'primary', () => this.onAction({ type: 'COLLECT_BREW', stationId: st.id }));
             }
+            this.addBtn('Bottle Tea', 'primary', () => this.onAction({ type: 'COLLECT_BREW', stationId: st.id }));
           } else {
             lbl.textContent = `${tea.name} · ${formatDuration(k.brewDurationSec - k.progressSec)}`;
             if (MIX_GAME_ENABLED && !k.mixAttempted) this.addBtn('Stir!', 'honey', () => this.onAction({ type: 'TAP_MIX', stationId: st.id }));
@@ -267,12 +306,21 @@ export class ToastsTooltipView {
       } else if (st.type === 'display_table' && st.display) {
         const curTea = getDisplayTeaId(st);
         const qty = getDisplayQuantity(st);
-        const maxQty = getDisplayMaxQuantity(st);
-        lbl.textContent = curTea
-          ? `${getTea(curTea as Parameters<typeof getTea>[0]).name} (${qty}/${maxQty})`
-          : `Display Table (Empty · max ${maxQty})`;
-        const canStock = state.teaInventory.some((c) => canTableAcceptTea(st, c.teaId));
-        this.addBtn('Stock Cup', 'primary', () => this.onAction({ type: 'STOCK_DISPLAY', stationId: st.id }), !canStock);
+        if (curTea) {
+          lbl.textContent = `${getTea(curTea as Parameters<typeof getTea>[0]).name} · ×${qty}`;
+        } else if (state.teaInventory.length > 0) {
+          const first = state.teaInventory[0];
+          const t = getTea(first.teaId);
+          lbl.textContent = 'Empty Table (1 batch)';
+          this.addBtn(
+            `${svgTeaCup(first.teaId, 14)} Place ${t.name.split(' ')[0]} ×${first.quantity ?? 1}`,
+            'primary',
+            () => this.onAction({ type: 'STOCK_DISPLAY', stationId: st.id, cupUid: first.uid }),
+          );
+        } else {
+          lbl.textContent = 'Empty Table (Bottle a tea)';
+          this.addBtn('No Bottled Tea', 'primary', () => {}, true);
+        }
       } else if (st.type === 'decor' && st.decorId) {
         const d = getDecor(st.decorId);
         if (d.isDoor) {

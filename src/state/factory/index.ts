@@ -31,6 +31,7 @@ export function createInitialState(nowMs = Date.now()): GameState {
     xp: starter.xp,
     level: starter.level,
     reputation: BASE_REPUTATION + starter.reputationBonus,
+    reputationDelta: 0,
     muted: false,
     herbs: starter.herbs,
     teaInventory: starter.teaInventory,

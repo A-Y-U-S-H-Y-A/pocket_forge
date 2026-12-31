@@ -1,3 +1,4 @@
+import { SPOIL_DURATION_SEC, SPOIL_ENABLED, SPOIL_WARN_SEC } from '../../contracts/constants';
 import type { KettleData } from '../../contracts/types';
 import { getStationVariant } from '../../data/stations';
 import { getTea } from '../../data/teas';
@@ -12,8 +13,9 @@ export function drawKettleSprite(
   timeSec: number,
   variant?: string,
 ): void {
-  const brewing = !!(kettle && kettle.teaId && !kettle.ready);
-  const ready = !!(kettle && kettle.teaId && kettle.ready);
+  const spoiled = !!(kettle && kettle.teaId && kettle.spoiled);
+  const ready = !!(kettle && kettle.teaId && kettle.ready && !spoiled);
+  const brewing = !!(kettle && kettle.teaId && !kettle.ready && !spoiled);
   const tea = kettle?.teaId ? getTea(kettle.teaId) : null;
   const wobble = brewing ? Math.sin(timeSec * 12) * 1.8 * z : 0;
 
@@ -132,14 +134,122 @@ export function drawKettleSprite(
     ctx.stroke();
   }
 
+  if (spoiled) {
+    ctx.save();
+    // Murky green-purple bubbling vapor puffs drifting up from the kettle
+    for (let i = 0; i < 4; i += 1) {
+      const p = (timeSec * 0.7 + i * 0.25) % 1;
+      const sx = cx + (12 + Math.sin(timeSec * 3.4 + i * 1.9) * 12) * z;
+      const sy = cy - (36 + p * 30) * z;
+      const r = (4.5 + p * 6) * z;
+      const alpha = (1 - p) * 0.74;
+      ctx.fillStyle =
+        i % 2 === 0
+          ? `rgba(112, 146, 56, ${alpha})`
+          : `rgba(116, 72, 138, ${alpha})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tiny murky bubble highlight
+      ctx.strokeStyle = `rgba(196, 224, 128, ${alpha * 0.65})`;
+      ctx.lineWidth = Math.max(1, 1.1 * z);
+      ctx.beginPath();
+      ctx.arc(sx - r * 0.25, sy - r * 0.25, r * 0.35, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Pulsing dark-olive / crimson warning badge (!) floating above the kettle
+    const pulse = 0.5 + 0.5 * Math.sin(timeSec * 7.5);
+    const bob = Math.sin(timeSec * 5) * 3 * z;
+    const by = cy - 58 * z + bob;
+    const badgeR = (11.5 + pulse * 1.8) * z;
+
+    ctx.fillStyle = `rgba(214, 58, 52, ${0.26 + pulse * 0.24})`;
+    ctx.beginPath();
+    ctx.arc(cx, by, badgeR + 4.5 * z, 0, Math.PI * 2);
+    ctx.fill();
+
+    const bg = ctx.createRadialGradient(
+      cx - 3 * z, by - 4 * z, 1 * z,
+      cx, by, badgeR,
+    );
+    bg.addColorStop(0, '#c8423a');
+    bg.addColorStop(0.65, '#6e2320');
+    bg.addColorStop(1, '#3b421c');
+    ctx.fillStyle = bg;
+    ctx.strokeStyle = pulse > 0.5 ? '#ff9180' : '#a9b35b';
+    ctx.lineWidth = 2.2 * z;
+    ctx.beginPath();
+    ctx.arc(cx, by, badgeR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fff3d6';
+    ctx.font = `900 ${Math.max(11, Math.round(15 * z))}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('!', cx, by + 0.5 * z);
+    ctx.restore();
+  }
+
   if (ready && tea) {
     // Painted floating porcelain teacup badge (no OS emoji)
     const bob = Math.sin(timeSec * 4.5) * 4 * z;
     const by = cy - 56 * z + bob;
-    ctx.fillStyle = 'rgba(255, 232, 130, 0.45)';
+    const warnPulse = 0.5 + 0.5 * Math.sin(timeSec * 10);
+
+    let showSpoilArc = false;
+    let remainRatio = 1;
+    let arcColor = '#7fe07a';
+    let isWarn = false;
+    if (SPOIL_ENABLED) {
+      showSpoilArc = true;
+      const spoilDur = kettle!.spoilDurationSec ?? SPOIL_DURATION_SEC;
+      const spoilProg = kettle!.spoilProgressSec ?? 0;
+      const remain = Math.max(0, spoilDur - spoilProg);
+      remainRatio = remain / Math.max(1, spoilDur);
+      isWarn = remain <= SPOIL_WARN_SEC;
+      arcColor = isWarn ? '#ff5f56' : remainRatio > 0.5 ? '#7fe07a' : '#f7c948';
+    }
+
+    ctx.save();
+    ctx.fillStyle = isWarn
+      ? `rgba(255, 95, 86, ${0.28 + warnPulse * 0.25})`
+      : 'rgba(255, 232, 130, 0.45)';
     ctx.beginPath();
     ctx.arc(cx, by, 14 * z, 0, Math.PI * 2);
     ctx.fill();
+
+    if (showSpoilArc) {
+      const ringR = 15.8 * z;
+      // Dark backing track for crisp arc readability
+      ctx.strokeStyle = 'rgba(42, 22, 10, 0.65)';
+      ctx.lineWidth = 3.6 * z;
+      ctx.beginPath();
+      ctx.arc(cx, by, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Remaining-freshness radial countdown arc
+      if (remainRatio > 0) {
+        ctx.save();
+        ctx.globalAlpha = isWarn ? 0.55 + warnPulse * 0.45 : 1;
+        ctx.strokeStyle = arcColor;
+        ctx.lineWidth = (isWarn ? 3.2 : 2.8) * z;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(
+          cx,
+          by,
+          ringR,
+          -Math.PI * 0.5,
+          -Math.PI * 0.5 + remainRatio * Math.PI * 2,
+        );
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
     ctx.fillStyle = '#fff8e8';
     ctx.strokeStyle = '#4a2610';
     ctx.lineWidth = 1.8 * z;
@@ -155,5 +265,6 @@ export function drawKettleSprite(
     ctx.beginPath();
     ctx.ellipse(cx, by - 4 * z, 7 * z, 2.5 * z, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
   }
 }

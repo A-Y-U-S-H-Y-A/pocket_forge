@@ -41,6 +41,7 @@ export function loadGameState(): GameState | null {
       decorInventory: parsed.decorInventory ?? {},
       plantInventory: parsed.plantInventory ?? {},
       petInventory: parsed.petInventory ?? {},
+      reputationDelta: typeof parsed.reputationDelta === 'number' ? parsed.reputationDelta : 0,
       moveGesture: parsed.moveGesture === 'doubleTap' ? 'doubleTap' : 'hold',
     };
   } catch {
