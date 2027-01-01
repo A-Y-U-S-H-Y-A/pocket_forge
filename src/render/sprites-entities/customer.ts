@@ -3,6 +3,7 @@ import type { CustomerEntity } from '../../contracts/types';
 import { dist2D } from '../../core/id-gen';
 import { getCustomerDef } from '../../data/customers';
 import { getTea } from '../../data/teas';
+import { drawItemAnimation } from '../room/item-animation';
 import { drawCenteredSprite, getSurfaceTexture } from '../room/textures';
 import { drawCustomerEffect } from './effects';
 
@@ -17,7 +18,7 @@ export function drawCustomer(
 ): void {
   const def = getCustomerDef(customer.typeId);
   const custTex = def.textureUrl ? getSurfaceTexture(def.textureUrl, 320) : null;
-  if (!custTex) return; // All SVGs are preloaded at startup — never flash legacy placeholders
+  if (!custTex && !def.animation) return; // All SVGs are preloaded at startup — never flash legacy placeholders
 
   const effect = customer.activeEffect;
   const isMoving = dist2D(customer.gx, customer.gy, customer.targetGx, customer.targetGy) > 0.04;
@@ -102,13 +103,33 @@ export function drawCustomer(
     drawCustomerEffect(ctx, effect, drawX, bodyY, z, timeSec, 'back', customer.facing);
   }
 
-  // Animated chibi sprite (pivot anchored neatly at boots for realistic squash/stretch & tilt)
-  drawCenteredSprite(ctx, custTex, drawX, bodyY + 4 * z, 64 * z, 80 * z, 0.91, customer.facing < 0, {
+  // Animated chibi sprite (pivot anchored neatly at boots for realistic squash/stretch & tilt).
+  // Flipbook frames (when the customer type defines them) play under the same
+  // walk/idle transforms; otherwise the static sprite is drawn as before.
+  const drewAnim = drawItemAnimation(ctx, {
+    animation: def.animation,
+    happy: !!effect,
+    cx: drawX,
+    cy: bodyY + 4 * z,
+    width: 64 * z,
+    height: 80 * z,
+    anchorY: 0.91,
+    flipX: customer.facing < 0,
+    alpha,
     scaleX,
     scaleY,
     rotation,
-    alpha,
+    timeSec,
+    phase: customer.bobSeed,
   });
+  if (!drewAnim && custTex) {
+    drawCenteredSprite(ctx, custTex, drawX, bodyY + 4 * z, 64 * z, 80 * z, 0.91, customer.facing < 0, {
+      scaleX,
+      scaleY,
+      rotation,
+      alpha,
+    });
+  }
 
   // Front layer of tea effect (stars, petals, Zzz, boba bubble, steam, halo)
   if (effect) {

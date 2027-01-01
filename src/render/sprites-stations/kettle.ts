@@ -2,6 +2,7 @@ import { SPOIL_DURATION_SEC, SPOIL_ENABLED, SPOIL_WARN_SEC } from '../../contrac
 import type { KettleData } from '../../contracts/types';
 import { getStationVariant } from '../../data/stations';
 import { getTea } from '../../data/teas';
+import { drawItemAnimation } from '../room/item-animation';
 import { drawCenteredSprite, getSurfaceTexture } from '../room/textures';
 
 export function drawKettleSprite(
@@ -21,7 +22,20 @@ export function drawKettleSprite(
 
   const varDef = getStationVariant('kettle', variant);
   const tex = getSurfaceTexture(varDef.textureUrl, 256);
-  if (tex) {
+  const drewAnim = drawItemAnimation(ctx, {
+    animation: varDef.animation,
+    happy: brewing,
+    cx: cx + wobble,
+    cy: cy + 12 * z,
+    width: 72 * z,
+    height: 72 * z,
+    anchorY: 0.88,
+    timeSec,
+    phase: cx * 0.01,
+  });
+  if (drewAnim) {
+    // Flipbook frames drawn; brewing/ready overlays below still apply.
+  } else if (tex) {
     drawCenteredSprite(ctx, tex, cx + wobble, cy + 12 * z, 72 * z, 72 * z, 0.88);
   } else {
   // Ground AO shadow

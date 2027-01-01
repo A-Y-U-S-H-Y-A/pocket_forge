@@ -1,6 +1,7 @@
 import type { DisplayData } from '../../contracts/types';
 import { getStationVariant } from '../../data/stations';
 import { getTea } from '../../data/teas';
+import { drawItemAnimation } from '../room/item-animation';
 import { drawCenteredSprite, getSurfaceTexture } from '../room/textures';
 
 export function drawDisplayTableSprite(
@@ -15,7 +16,20 @@ export function drawDisplayTableSprite(
 ): void {
   const varDef = getStationVariant('display_table', variant);
   const tex = getSurfaceTexture(varDef.textureUrl, 256);
-  if (tex) {
+  const drewAnim = drawItemAnimation(ctx, {
+    animation: varDef.animation,
+    happy: showPlaceHint,
+    cx,
+    cy: cy + 16 * z,
+    width: 78 * z,
+    height: 68 * z,
+    anchorY: 0.88,
+    timeSec,
+    phase: cx * 0.01,
+  });
+  if (drewAnim) {
+    // Flipbook frames drawn instead of the static table texture.
+  } else if (tex) {
     drawCenteredSprite(ctx, tex, cx, cy + 16 * z, 78 * z, 68 * z, 0.88);
   } else {
   // Ground shadow
@@ -145,10 +159,21 @@ export function drawDisplayTableSprite(
           : (tea.textureUrlLow ?? tea.textureUrlHalf ?? tea.textureUrl);
     const cupTex = stageUrl ? getSurfaceTexture(stageUrl, 256) : null;
 
-    if (cupTex) {
+    const cupSize = visibleSlots.length === 1 ? 48 * z : 34 * z;
+    const drewCupAnim = drawItemAnimation(ctx, {
+      animation: tea.animation,
+      happy: cup.quality === 'perfect',
+      cx: tx,
+      cy: ty + 3 * z,
+      width: cupSize,
+      height: cupSize,
+      anchorY: 0.82,
+      timeSec,
+      phase: idx * 0.7,
+    });
+    if (!drewCupAnim && cupTex) {
       // Crisp, large high-resolution custom tea cup SVG sitting squarely on the tabletop
-      const size = visibleSlots.length === 1 ? 48 * z : 34 * z;
-      drawCenteredSprite(ctx, cupTex, tx, ty + 3 * z, size, size, 0.82);
+      drawCenteredSprite(ctx, cupTex, tx, ty + 3 * z, cupSize, cupSize, 0.82);
     }
 
     // Soft rising steam curl above the cup rim

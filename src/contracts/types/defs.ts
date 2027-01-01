@@ -26,6 +26,8 @@ export interface IngredientDef {
   xpReward: number;
   unlockLevel: number;
   textureUrl?: string;
+  /** Optional flipbook animation for the planted herb (idle = growing, happy = ripe). */
+  animation?: ItemAnimationDef;
   /** Optional growing-stage (bud) texture; planter uses it until ripe, then textureUrl (fruit). */
   textureUrlGrowing?: string;
   /** Optional small ingredient icon for shop stock cards; falls back to textureUrl, then procedural icon. */
@@ -62,6 +64,8 @@ export interface TeaDef {
   effectId: TeaEffectId;
   effectLabel: string;
   textureUrl?: string;
+  /** Optional flipbook animation for bottled tea on display tables (happy = perfect quality). */
+  animation?: ItemAnimationDef;
   /** Optional stock-stage textures: half = 34-50% of brewed quantity remaining, low = under 34%. Full stock uses textureUrl. */
   textureUrlHalf?: string;
   textureUrlLow?: string;
@@ -85,6 +89,8 @@ export interface DecorDef {
   isDoor?: boolean;
   textureUrl?: string;
   textureUrlOpen?: string;
+  /** Optional flipbook animation played instead of the static texture. */
+  animation?: ItemAnimationDef;
   lightEffect?: 'sunbeam' | 'stained' | 'glow';
   color: string;
   accentColor: string;
@@ -111,17 +117,27 @@ export interface PetDef {
   description: string;
 }
 
-export interface PetAnimationClipDef {
+/** One flipbook loop: image frames shown in order at frameDurationSec each. */
+export interface ItemAnimationClipDef {
   frames: string[];
   frameDurationSec: number;
   durationSec?: number;
 }
 
-export interface PetAnimationDef {
-  clips: Record<string, PetAnimationClipDef>;
+/**
+ * Flipbook animation shared by every item kind (pets, stations, decor,
+ * ingredients, teas, customers): named clips, an always-on idle loop, and an
+ * optional happy/excited loop. Any def may carry one; items without it render
+ * their static texture exactly as before.
+ */
+export interface ItemAnimationDef {
+  clips: Record<string, ItemAnimationClipDef>;
   idleClip: string;
   happyClip?: string;
 }
+
+export type PetAnimationClipDef = ItemAnimationClipDef;
+export type PetAnimationDef = ItemAnimationDef;
 
 export interface CustomerTypeDef {
   id: CustomerTypeId;
@@ -132,6 +148,8 @@ export interface CustomerTypeDef {
   tipMultiplier: number;
   favoriteTeas: TeaId[];
   textureUrl?: string;
+  /** Optional flipbook animation (idle = waiting/browsing, happy = tea effect). */
+  animation?: ItemAnimationDef;
   bodyColor: string;
   hairColor: string;
   hatColor: string;
@@ -149,6 +167,8 @@ export interface StationVariantDef {
   yieldMultiplier?: number;
   unlockLevel: number;
   textureUrl: string;
+  /** Optional flipbook animation played instead of the static texture (happy = brewing/stocked). */
+  animation?: ItemAnimationDef;
   description: string;
 }
 

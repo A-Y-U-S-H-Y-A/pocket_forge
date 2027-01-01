@@ -1,6 +1,7 @@
 import { PALETTE, PLANTER_POT_HEIGHT, PLANTER_POT_WIDTH, WATERING_ENABLED } from '../../contracts/constants';
 import type { PlanterData } from '../../contracts/types';
 import { getIngredient } from '../../data/ingredients';
+import { drawItemAnimation } from '../room/item-animation';
 import { drawCenteredSprite, getSurfaceTexture } from '../room/textures';
 
 function drawFourPointStar(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, fill: string): void {
@@ -103,9 +104,22 @@ export function drawPlanterSprite(
 
   const herbTexUrl = planter.ready ? ing.textureUrl : (ing.textureUrlGrowing ?? ing.textureUrl);
   const herbTex = herbTexUrl ? getSurfaceTexture(herbTexUrl, 256) : null;
-  if (herbTex) {
-    const scale = 0.42 + ratio * 0.62;
-    drawCenteredSprite(ctx, herbTex, cx + sway * 0.5, cy - 14 * z, 46 * scale * z, 46 * scale * z, 0.9);
+  const herbScale = 0.42 + ratio * 0.62;
+  const drewHerbAnim = drawItemAnimation(ctx, {
+    animation: ing.animation,
+    happy: planter.ready,
+    cx: cx + sway * 0.5,
+    cy: cy - 14 * z,
+    width: 46 * herbScale * z,
+    height: 46 * herbScale * z,
+    anchorY: 0.9,
+    timeSec,
+    phase: cx * 0.03,
+  });
+  if (drewHerbAnim) {
+    // Flipbook plant drawn (growing clip until ready, ripe/happy clip when ready).
+  } else if (herbTex) {
+    drawCenteredSprite(ctx, herbTex, cx + sway * 0.5, cy - 14 * z, 46 * herbScale * z, 46 * herbScale * z, 0.9);
   } else {
   // Shaded stem
   ctx.strokeStyle = '#336136';

@@ -4,7 +4,7 @@ import { getIngredient } from '../../data/ingredients';
 import { getStationVariant } from '../../data/stations';
 import { TEA_LIST } from '../../data/teas';
 import { getBrewDurationSec, getBrewedQuantity, getTeaMasteryInfo } from '../../systems/brewing';
-import { attachDragScroll, createFlipCard } from '../flip-card';
+import { animationPreviewProps, attachDragScroll, createFlipCard } from '../flip-card';
 import { svgClose, svgCoin, svgTeaCup } from '../icons';
 
 export class SeedBrewModalView {
@@ -88,6 +88,7 @@ export class SeedBrewModalView {
             tea.useTextureArt && tea.textureUrl
               ? `<div class="item-art-img" style="background-image:url('${tea.textureUrl}')"></div>`
               : svgTeaCup(tea.id, 88),
+          ...animationPreviewProps(tea.animation),
           description: tea.description,
           ownedText: locked
             ? `Unlocks At Lvl. ${tea.unlockLevel}`

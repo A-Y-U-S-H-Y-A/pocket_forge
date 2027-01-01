@@ -1,4 +1,46 @@
 import { ITEM_RIBBON_ENABLED } from '../../contracts/constants';
+import type { ItemAnimationDef } from '../../contracts/types';
+
+/** Shop-card flipbook preview props for any item whose def carries an animation. */
+export function animationPreviewProps(
+  animation?: ItemAnimationDef,
+): { animatedFrames?: string[]; animatedFrameDurationSec?: number } {
+  const clip = animation?.clips[animation.idleClip];
+  return clip && clip.frames.length > 0
+    ? { animatedFrames: clip.frames, animatedFrameDurationSec: clip.frameDurationSec }
+    : {};
+}
+
+interface CardAnimation {
+  el: HTMLElement;
+  frames: string[];
+  frameMs: number;
+}
+const cardAnimations = new Set<CardAnimation>();
+let cardTickerStarted = false;
+
+function registerCardAnimation(el: HTMLElement, frames: string[], frameDurationSec: number): void {
+  for (const src of frames) {
+    const img = new Image();
+    img.src = src;
+  }
+  cardAnimations.add({ el, frames, frameMs: Math.max(16, frameDurationSec * 1000) });
+  if (cardTickerStarted) return;
+  cardTickerStarted = true;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const loop = (t: number): void => {
+    for (const a of [...cardAnimations]) {
+      if (!a.el.isConnected) {
+        cardAnimations.delete(a);
+        continue;
+      }
+      const url = `url("${a.frames[Math.floor(t / a.frameMs) % a.frames.length]}")`;
+      if (a.el.style.backgroundImage !== url) a.el.style.backgroundImage = url;
+    }
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
 
 // Shared shop-style item card: front = name + ⓘ row, large art, count row, one action button.
 // Back (flip) = only a × button on the top row and the description filling the rest of the card.
@@ -14,6 +56,9 @@ export interface FlipCardOptions {
   actionDisabled: boolean;
   actionClass: string;
   onActionButton: () => void;
+  // Optional flipbook frames cycled as the card's art preview (see animationPreviewProps).
+  animatedFrames?: string[];
+  animatedFrameDurationSec?: number;
   // Optional second button shown next to the primary (e.g. Buy alongside Place when owned).
   secondaryAction?: {
     labelHtml: string;
@@ -97,6 +142,12 @@ export function createFlipCard(opts: FlipCardOptions): HTMLDivElement {
     ribbon.className = 'item-ribbon';
     ribbon.textContent = opts.ribbon;
     art.appendChild(ribbon);
+  }
+  if (opts.animatedFrames && opts.animatedFrames.length > 0) {
+    const imgEl = art.querySelector('.item-art-img') as HTMLElement | null;
+    if (imgEl) {
+      registerCardAnimation(imgEl, opts.animatedFrames, opts.animatedFrameDurationSec ?? 0.1);
+    }
   }
   front.append(makeTopRow(true), art, ownedRow, actionsRow);
 

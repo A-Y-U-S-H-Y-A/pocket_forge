@@ -20,7 +20,7 @@ import {
 } from '../../systems/economy';
 import { getPetInventoryCount } from '../../systems/pets';
 import { svgClose, svgCoin, svgDecor, svgHerb, svgJade, svgPet } from '../icons';
-import { attachDragScroll, createFlipCard } from '../flip-card';
+import { animationPreviewProps, attachDragScroll, createFlipCard } from '../flip-card';
 
 type ShopTab =
   | 'kettles'
@@ -144,6 +144,7 @@ export class ShopModalView {
           createFlipCard({
             name: v.name,
             artHtml: `<div class="item-art-img" style="background-image:url('${v.textureUrl}')"></div>`,
+            ...animationPreviewProps(v.animation),
             description: `${v.description} (${bonusNote})`,
             ownedText: locked
               ? `Unlocks At Lvl. ${v.unlockLevel}\n${bonusNote}`
@@ -187,6 +188,7 @@ export class ShopModalView {
               ing.plantName && ing.textureUrl
                 ? `<div class="item-art-img" style="background-image:url('${ing.textureUrl}')"></div>`
                 : svgHerb(ing.id, 88),
+            ...animationPreviewProps(ing.animation),
             description: 'One-time purchase. Regrows after each harvest (does not stack).',
             ownedText: locked ? `Unlocks At Lvl. ${ing.unlockLevel}` : `You Own: ×${owned}`,
             ribbon: owned > 0 ? 'Owned' : 'Garden',
@@ -222,6 +224,7 @@ export class ShopModalView {
             artHtml: (ing.iconUrl ?? ing.textureUrl)
               ? `<div class="item-art-img" style="background-image:url('${ing.iconUrl ?? ing.textureUrl}')"></div>`
               : svgHerb(ing.id, 88),
+            ...animationPreviewProps(ing.animation),
             description: ing.description,
             ownedText: locked ? `Unlocks At Lvl. ${ing.unlockLevel}` : `You Own: ×${stock}`,
             ribbon: stock > 0 ? 'Owned' : 'Fresh',
@@ -246,6 +249,7 @@ export class ShopModalView {
           createFlipCard({
             name: d.name,
             artHtml: svgDecor(d.id, 88),
+            ...animationPreviewProps(d.animation),
             description: d.description,
             ownedText: locked ? `Unlocks At Lvl. ${d.unlockLevel}` : `You Own: ×${owned}`,
             ribbon: owned > 0 ? 'Owned' : 'Decor',
@@ -281,6 +285,7 @@ export class ShopModalView {
             artHtml: p.storeTextureUrl
               ? `<div class="item-art-img" style="background-image:url('${p.storeTextureUrl}')"></div>`
               : svgPet(p.id, 88),
+            ...animationPreviewProps(p.animation),
             description: p.description,
             ownedText: locked ? `Unlocks At Lvl. ${p.unlockLevel}` : `You Own: ×${owned}`,
             ribbon: owned > 0 ? 'Owned' : 'Mascot',
@@ -357,6 +362,7 @@ export class ShopModalView {
             createFlipCard({
               name: v.name,
               artHtml: `<div class="item-art-img" style="background-image:url('${v.textureUrl}')"></div>`,
+            ...animationPreviewProps(v.animation),
               description: v.description,
               ownedText: `In Inventory: ×${owned}`,
               ribbon: stationType === 'kettle' ? 'Kettle' : 'Table',
@@ -380,6 +386,7 @@ export class ShopModalView {
               ing.plantName && ing.textureUrl
                 ? `<div class="item-art-img" style="background-image:url('${ing.textureUrl}')"></div>`
                 : svgHerb(ing.id, 88),
+            ...animationPreviewProps(ing.animation),
             description: 'One-time purchase. Regrows after each harvest (does not stack).',
             ownedText: `In Inventory: ×${owned}`,
             ribbon: 'Plant',
@@ -399,6 +406,7 @@ export class ShopModalView {
           createFlipCard({
             name: d.name,
             artHtml: svgDecor(d.id, 88),
+            ...animationPreviewProps(d.animation),
             description: d.description,
             ownedText: `In Inventory: ×${owned}`,
             ribbon: 'Decor',
@@ -420,6 +428,7 @@ export class ShopModalView {
             artHtml: p.storeTextureUrl
               ? `<div class="item-art-img" style="background-image:url('${p.storeTextureUrl}')"></div>`
               : svgPet(p.id, 88),
+            ...animationPreviewProps(p.animation),
             description: p.description,
             ownedText: `In Inventory: ×${owned}`,
             ribbon: 'Mascot',

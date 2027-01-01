@@ -1,6 +1,7 @@
 import { PALETTE } from '../../contracts/constants';
 import type { StationEntity } from '../../contracts/types';
 import { getDecor } from '../../data/decor';
+import { drawItemAnimation } from '../room/item-animation';
 import { drawCenteredSprite, getSurfaceTexture } from '../room/textures';
 import { drawBasicDecor } from './decor-basic';
 import { drawMagicDecor } from './decor-magic';
@@ -62,27 +63,42 @@ export function drawStation(
         ctx.fill();
       }
 
-      if (def.textureUrl) {
-        const tex = getSurfaceTexture(def.textureUrl, 256);
-        if (tex) {
-          const isRug = station.decorId === 'pastel_rug' || station.decorId === 'jade_rug';
-          const isCushion = station.decorId === 'velvet_cushion' || station.decorId === 'emerald_cushion';
-          const isArch = station.decorId === 'flower_arch';
-          const isShelf = station.decorId === 'tea_bookshelf';
-          const isFloating = station.decorId === 'crystal_lamp' || station.decorId === 'moon_lamp';
-          const floatOff = isFloating ? Math.sin(timeSec * 2.8 + cx * 0.02) * 3.5 * zoom : 0;
+      const tex = def.textureUrl ? getSurfaceTexture(def.textureUrl, 256) : null;
+      if (def.animation || tex) {
+        const isRug = station.decorId === 'pastel_rug' || station.decorId === 'jade_rug';
+        const isCushion = station.decorId === 'velvet_cushion' || station.decorId === 'emerald_cushion';
+        const isArch = station.decorId === 'flower_arch';
+        const isShelf = station.decorId === 'tea_bookshelf';
+        const isFloating = station.decorId === 'crystal_lamp' || station.decorId === 'moon_lamp';
+        const floatOff = isFloating ? Math.sin(timeSec * 2.8 + cx * 0.02) * 3.5 * zoom : 0;
 
-          if (isRug) {
-            drawCenteredSprite(ctx, tex, cx, cy, 86 * zoom, 48 * zoom, 0.5);
-          } else if (isCushion) {
-            drawCenteredSprite(ctx, tex, cx, cy + 4 * zoom, 52 * zoom, 35 * zoom, 0.65);
-          } else if (isArch) {
-            drawCenteredSprite(ctx, tex, cx, cy + 6 * zoom, 72 * zoom, 54 * zoom, 0.88);
-          } else if (isShelf) {
-            drawCenteredSprite(ctx, tex, cx, cy + 12 * zoom, 68 * zoom, 75 * zoom, 0.88);
-          } else {
-            drawCenteredSprite(ctx, tex, cx, cy + 8 * zoom + floatOff, 58 * zoom, 66 * zoom, 0.88);
-          }
+        let drawW = 58 * zoom;
+        let drawH = 66 * zoom;
+        let anchorY = 0.88;
+        let drawY = cy + 8 * zoom + floatOff;
+        if (isRug) {
+          drawW = 86 * zoom; drawH = 48 * zoom; anchorY = 0.5; drawY = cy;
+        } else if (isCushion) {
+          drawW = 52 * zoom; drawH = 35 * zoom; anchorY = 0.65; drawY = cy + 4 * zoom;
+        } else if (isArch) {
+          drawW = 72 * zoom; drawH = 54 * zoom; anchorY = 0.88; drawY = cy + 6 * zoom;
+        } else if (isShelf) {
+          drawW = 68 * zoom; drawH = 75 * zoom; anchorY = 0.88; drawY = cy + 12 * zoom;
+        }
+
+        const drewAnim = drawItemAnimation(ctx, {
+          animation: def.animation,
+          cx,
+          cy: drawY,
+          width: drawW,
+          height: drawH,
+          anchorY,
+          timeSec,
+          phase: cx * 0.02,
+        });
+        if (drewAnim) break;
+        if (tex) {
+          drawCenteredSprite(ctx, tex, cx, drawY, drawW, drawH, anchorY);
           break;
         }
       }
