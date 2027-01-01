@@ -62,6 +62,36 @@ export const PET_IDS = [
   'jade_dragonet',
   'sakura_calico',
   'honey_shiba',
+  'blackstallion',
+  'dragon',
+  'eagle',
+  'icedragon',
+  'lion',
+  'owl',
+  'phoenix',
+  'pony',
+  'redbobcat',
+  'shadowcat',
+  'snowleopard',
+  'spider',
+  'turkey',
+  'unicorn',
+  'wolf',
+  'pet_pony',
+  'pet_blackstallion',
+  'pet_unicorn',
+  'pet_redbobcat',
+  'pet_snowleopard',
+  'pet_shadowcat',
+  'pet_lion',
+  'pet_owl',
+  'pet_eagle',
+  'pet_pheonix',
+  'pet_dragon',
+  'pet_icedragon',
+  'pet_turkey',
+  'pet_wolf',
+  'pet_spider',
 ] as const;
 export type PetId = (typeof PET_IDS)[number];
 
@@ -141,6 +171,7 @@ export type UIModalId =
   | 'brew_picker'
   | 'shop'
   | 'quests'
+  | 'inventory'
   | 'settings'
   | 'offline';
 

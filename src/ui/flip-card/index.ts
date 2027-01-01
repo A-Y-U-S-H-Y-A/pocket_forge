@@ -1,3 +1,5 @@
+import { ITEM_RIBBON_ENABLED } from '../../contracts/constants';
+
 // Shared shop-style item card: front = name + ⓘ row, large art, count row, one action button.
 // Back (flip) = only a × button on the top row and the description filling the rest of the card.
 export interface FlipCardOptions {
@@ -5,6 +7,7 @@ export interface FlipCardOptions {
   artHtml: string;
   description: string;
   ownedText: string;
+  ownedHtml?: string;
   ribbon: string;
   locked: boolean;
   actionLabelHtml: string;
@@ -61,7 +64,8 @@ export function createFlipCard(opts: FlipCardOptions): HTMLDivElement {
 
   const ownedRow = document.createElement('div');
   ownedRow.className = 'item-owned-row';
-  ownedRow.textContent = opts.ownedText;
+  if (opts.ownedHtml !== undefined) ownedRow.innerHTML = opts.ownedHtml;
+  else ownedRow.textContent = opts.ownedText;
 
   const btn = document.createElement('button');
   btn.className = `ui-btn ${opts.actionClass}`;
@@ -88,10 +92,12 @@ export function createFlipCard(opts: FlipCardOptions): HTMLDivElement {
   const art = document.createElement('div');
   art.className = 'item-art';
   art.innerHTML = opts.artHtml;
-  const ribbon = document.createElement('div');
-  ribbon.className = 'item-ribbon';
-  ribbon.textContent = opts.ribbon;
-  art.appendChild(ribbon);
+  if (ITEM_RIBBON_ENABLED) {
+    const ribbon = document.createElement('div');
+    ribbon.className = 'item-ribbon';
+    ribbon.textContent = opts.ribbon;
+    art.appendChild(ribbon);
+  }
   front.append(makeTopRow(true), art, ownedRow, actionsRow);
 
   const back = document.createElement('div');

@@ -30,7 +30,8 @@ in plain JSON, and the engine is split into small, single-purpose systems:
 - `src/data/**` — swap the JSON (herbs, recipes, decor, pets, customers, quests,
   levels) for your own game's content. No code changes needed for new content.
 - `src/config/game.config.json` — grid size, limits, economy & mixing tuning,
-  station prices, and palette all live here.
+  station prices, palette, and the configurable `trash.textures` SVG/PNG/WebP
+  pool all live here.
 - `src/render/**` — the canvas renderer and sprite drawing. Replace the draw
   functions with your own art direction.
 - `src/systems/**` — gameplay systems (brewing, customers, quests, economy…),
@@ -52,11 +53,17 @@ All balance numbers, prices, recipes, quests, starter layout, palette, and sound
 - `src/data/ingredients/ingredients.json` — all 8 magical tea herbs
 - `src/data/teas/teas.json` — all 10 tea recipes and customer effects
 - `src/data/decor/decor.json` — all 10 shop decorations
-- `src/data/pets/pets.json` — all 4 mascot pets
+- `src/data/pets/pets.json` — mascot catalog, shop art, and pet stats
+- `src/data/pets/pet-animations.json` — optional PNG/SVG frame lists for each pet clip, with frame timing and idle/happy clip names. Adjacent frames blend during playback, and clip changes fade smoothly.
 - `src/data/customers/customers.json` — all 6 customer archetypes
 - `src/data/quests/quests.json` — all 10 Grandma Willow mentor quests
 - `src/data/levels/levels.json` — all 12 shop level milestones
 - `src/audio/sfx.json` — all 16 Web Audio SFX recipes and ambient music-box notes
+
+To rebuild the imported layered pet animations from an extracted asset folder,
+run `python scripts/convert_pet_animations.py --source <asset-folder>` (Pillow
+is required). The converter writes transparent PNG frames under
+`public/textures/pets/imported/` and refreshes the pet animation manifest.
 
 ## Run Locally
 

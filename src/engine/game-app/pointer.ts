@@ -4,7 +4,7 @@ import { getDecor } from '../../data/decor';
 import { hitTestScene } from '../../render/hit-test';
 import { hitTestSurfaceTarget } from '../../render/room/hit';
 import { isInBounds, screenToGrid } from '../../core/iso-math';
-import { collectBrew, tapMix } from '../../systems/brewing';
+import { collectBrew, placePendingBrewOnTable, tapMix } from '../../systems/brewing';
 import { getDisplayQuantity, stockDisplayTable } from '../../systems/displays';
 import {
   canPlaceAt,
@@ -213,6 +213,21 @@ export function handleSceneClick(
       bus.emit({ type: 'state_changed' });
       return;
     }
+    if (st.type === 'display_table' && st.display && getDisplayQuantity(st) === 0) {
+      const selectedStationId = state.selected.kind === 'station' ? state.selected.id : null;
+      const selectedPending = selectedStationId
+        ? state.stations.find((s) => s.id === selectedStationId && s.type === 'kettle' && s.kettle?.pendingCup)
+        : undefined;
+      const pendingKettle = selectedPending ?? state.stations.find((s) => s.type === 'kettle' && s.kettle?.pendingCup);
+      if (pendingKettle && placePendingBrewOnTable(state, pendingKettle.id, st.id, bus)) {
+        state.selected = pendingKettle.kettle?.pendingCup
+          ? { kind: 'station', id: pendingKettle.id }
+          : { kind: 'station', id: st.id };
+        bus.emit({ type: 'state_changed' });
+        return;
+      }
+    }
+    const selectedTeaUid = state.selected.kind === 'tea' ? state.selected.id : null;
     state.selected = { kind: 'station', id: st.id };
     let playedActionSfx = false;
     if (st.type === 'planter' && st.planter) {
@@ -220,19 +235,22 @@ export function handleSceneClick(
         playedActionSfx = harvestPlanter(state, st.id, bus);
       }
     } else if (st.type === 'kettle' && st.kettle) {
-      if (st.kettle.spoiled) {
+      if (st.kettle.pendingCup) {
+        // The global placement banner owns the next action for this kettle.
+      } else if (st.kettle.spoiled) {
         // Leave selected so the context bar offers Save / Throw Away.
       } else if (st.kettle.ready) {
         playedActionSfx = collectBrew(state, st.id, bus);
       } else if (!st.kettle.teaId) {
         state.activeModal = 'brew_picker';
       }
-    } else if (
-      st.type === 'display_table' &&
-      getDisplayQuantity(st) === 0 &&
-      state.teaInventory.length > 0
-    ) {
-      playedActionSfx = stockDisplayTable(state, st.id, bus);
+    } else if (st.type === 'display_table' && getDisplayQuantity(st) === 0) {
+      if (selectedTeaUid) {
+        // Pocket Potions flow: tap a bottled batch first, then tap the table to place that batch.
+        playedActionSfx = stockDisplayTable(state, st.id, bus, selectedTeaUid);
+      } else if (state.teaInventory.length > 0) {
+        bus.emit({ type: 'toast', text: 'Pick a bottled tea from Stock, then tap the table.', tone: 'info' });
+      }
     } else if (st.type === 'register') {
       playedActionSfx = collectRegister(state, bus, st.id);
     } else if (isDoorStation(st)) {

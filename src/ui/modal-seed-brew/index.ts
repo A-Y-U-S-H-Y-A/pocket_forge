@@ -5,7 +5,7 @@ import { getStationVariant } from '../../data/stations';
 import { TEA_LIST } from '../../data/teas';
 import { getBrewDurationSec, getBrewedQuantity, getTeaMasteryInfo } from '../../systems/brewing';
 import { attachDragScroll, createFlipCard } from '../flip-card';
-import { svgClose, svgTeaCup } from '../icons';
+import { svgClose, svgCoin, svgTeaCup } from '../icons';
 
 export class SeedBrewModalView {
   private backdrop: HTMLDivElement;
@@ -74,17 +74,27 @@ export class SeedBrewModalView {
       const stars = `${'★'.repeat(m.level)}${'☆'.repeat(Math.max(0, 3 - m.level))}`;
       const masteryProgress = m.nextRequiredBrews !== null ? `${m.brewCount}/${m.nextRequiredBrews} brews` : 'MAX';
       const coinBonus = m.bonusCoins > 0 ? ` · +${m.bonusCoins}c` : '';
-      const ingText = tea.ingredients
-        .map((req) => `${getIngredient(req.id).name.split(' ').pop()} ${state.herbs[req.id] ?? 0}/${req.amount}`)
-        .join(' · ');
+      const ingHtml = tea.ingredients
+        .map((req) => {
+          const ing = getIngredient(req.id);
+          const icon = ing.iconUrl ?? ing.textureUrlGrowing ?? ing.textureUrl;
+          return `<span class="brew-ingredient" title="${ing.name}: ${state.herbs[req.id] ?? 0}/${req.amount}"><img src="${icon}" alt="${ing.name}"><span>${state.herbs[req.id] ?? 0}/${req.amount}</span></span>`;
+        })
+        .join('');
       grid.appendChild(
         createFlipCard({
           name: tea.name,
-          artHtml: svgTeaCup(tea.id, 88),
+          artHtml:
+            tea.useTextureArt && tea.textureUrl
+              ? `<div class="item-art-img" style="background-image:url('${tea.textureUrl}')"></div>`
+              : svgTeaCup(tea.id, 88),
           description: tea.description,
           ownedText: locked
             ? `Unlocks At Lvl. ${tea.unlockLevel}`
-            : `${ingText}\n${unitSell}c ea · ${formatDuration(getBrewDurationSec(tea.id))} · ×${totalQty}\n${stars} ${masteryProgress}${coinBonus}`,
+            : `${unitSell}c ea · ${formatDuration(getBrewDurationSec(tea.id))} · ×${totalQty}\n${stars} ${masteryProgress}${coinBonus}`,
+          ownedHtml: locked
+            ? undefined
+            : `<div class="brew-ingredients">${ingHtml}</div><div class="brew-meta"><span class="brew-price">${svgCoin(14)} ${unitSell}</span><span>· ${formatDuration(getBrewDurationSec(tea.id))} · ×${totalQty}</span></div><div>${stars} ${masteryProgress}${coinBonus}</div>`,
           ribbon: m.level > 0 ? `Mastery ${m.level}` : (tea.effectLabel.split(' ')[0] ?? 'Tea'),
           locked,
           actionLabelHtml: locked ? `Unlocks Lv.${tea.unlockLevel}` : 'Brew Tea',

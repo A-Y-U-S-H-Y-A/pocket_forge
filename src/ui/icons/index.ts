@@ -144,6 +144,12 @@ export function svgGrandmaPortrait(size = 44): string {
   </svg>`;
 }
 
+export function grandmaPortrait(size = 44, imageUrl = ''): string {
+  return imageUrl
+    ? `<img src="${imageUrl}" alt="" width="${size}" height="${size}" style="object-fit:contain">`
+    : svgGrandmaPortrait(size);
+}
+
 export function svgHerb(id: IngredientId, size = 34): string {
   const ing = getIngredient(id);
   const c = ing.color;

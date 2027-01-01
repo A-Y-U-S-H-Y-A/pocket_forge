@@ -111,6 +111,7 @@ export const CUSTOMER_SPAWN_MAX_SEC = gameConfig.economy.customerSpawnMaxSec;
 // Trash tuning (game.config.json "trash"): enabled gates spawning,
 // penaltyEnabled gates the reputation penalty in recomputeReputation.
 export const TRASH_ENABLED = gameConfig.trash.enabled;
+export const TRASH_TEXTURES = gameConfig.trash.textures as readonly string[];
 export const TRASH_PENALTY_ENABLED = gameConfig.trash.penaltyEnabled;
 export const MAX_TRASH_COUNT = gameConfig.trash.maxCount;
 export const TRASH_PENALTY_THRESHOLD = gameConfig.trash.penaltyThreshold;
@@ -119,6 +120,8 @@ export const TRASH_SPAWN_CHANCE = gameConfig.trash.spawnChance;
 export const TRASH_SPAWN_INTERVAL_SEC = gameConfig.trash.spawnIntervalSec;
 export const TRASH_CLEAN_COINS = gameConfig.trash.cleanCoins;
 export const TRASH_CLEAN_XP = gameConfig.trash.cleanXp;
+export const PLANTER_POT_WIDTH = gameConfig.planter.potWidth;
+export const PLANTER_POT_HEIGHT = gameConfig.planter.potHeight;
 
 // Doober tuning (game.config.json "doobers"; reward tables in data/doobers/doobers.json)
 export const DOOBERS_ENABLED = gameConfig.doobers.enabled;
@@ -129,6 +132,10 @@ export const DOOBER_SPAWN_INTERVAL_SEC = gameConfig.doobers.spawnIntervalSec;
 
 // Station purchase prices
 export const STATION_PRICES = gameConfig.stationPrices;
+
+// UI toggles (game.config.json "ui")
+export const ITEM_RIBBON_ENABLED = gameConfig.ui.itemRibbonEnabled;
+export const GRANDMA_PORTRAIT_URL = gameConfig.ui.grandmaPortraitUrl;
 
 // Palette
 export const PALETTE = gameConfig.palette;

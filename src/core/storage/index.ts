@@ -66,3 +66,24 @@ export function clearGameSave(): void {
     // ignore storage errors
   }
 }
+
+/**
+ * Remove every localStorage key belonging to THIS build's save namespace
+ * (e.g. pocket_tea_shop_save_* here, pocket_custom_save_* in the clone),
+ * including older rotated keys. The main game and the clone can share an
+ * origin, so never use localStorage.clear() — it would wipe the other
+ * game's save (and anything else on the origin) too.
+ */
+export function clearAllGameLocalData(): void {
+  try {
+    const namespace = SAVE_STORAGE_KEY.replace(/_v\d+.*$/, '');
+    const keys: string[] = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith(namespace)) keys.push(key);
+    }
+    keys.forEach((key) => localStorage.removeItem(key));
+  } catch {
+    // ignore storage errors
+  }
+}

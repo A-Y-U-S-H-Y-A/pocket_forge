@@ -253,12 +253,23 @@ export function collectBrew(state: GameState, stationId: string, bus: EventBus):
   }
 
   if (MANUAL_TABLE_PLACEMENT) {
-    state.teaInventory.push(cup);
-    resetKettle(st);
-    bus.emit({ type: 'sfx', sfx: 'harvest' });
-    bus.emit({ type: 'burst', gx: st.gx, gy: st.gy, kind: 'sparkle', color: tea.sparkleColor, count: 12 });
-    bus.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: `Bottled ×${totalQty}`, color: tea.sparkleColor });
-    bus.emit({ type: 'toast', text: `Bottled ×${totalQty} ${tea.name}! Tap an empty table to sell.`, tone: 'good' });
+    const hasEmptyTable = state.stations.some(
+      (table) => table.type === 'display_table' && table.display && getDisplayQuantity(table) === 0,
+    );
+    if (hasEmptyTable) {
+      st.kettle.pendingCup = cup;
+      bus.emit({ type: 'sfx', sfx: 'harvest' });
+      bus.emit({ type: 'burst', gx: st.gx, gy: st.gy, kind: 'sparkle', color: tea.sparkleColor, count: 12 });
+      bus.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: `Ready to place ×${totalQty}`, color: tea.sparkleColor });
+      bus.emit({ type: 'toast', text: `${tea.name} ready — tap an empty table to place it, or tap × to bottle it.`, tone: 'good' });
+    } else {
+      state.teaInventory.push(cup);
+      resetKettle(st);
+      bus.emit({ type: 'sfx', sfx: 'harvest' });
+      bus.emit({ type: 'burst', gx: st.gx, gy: st.gy, kind: 'sparkle', color: tea.sparkleColor, count: 12 });
+      bus.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: `Bottled ×${totalQty}`, color: tea.sparkleColor });
+      bus.emit({ type: 'toast', text: `No empty table — ${tea.name} bottled ×${totalQty} and added to Stock.`, tone: 'good' });
+    }
     bus.emit({ type: 'state_changed' });
     return true;
   }
@@ -280,6 +291,52 @@ export function collectBrew(state: GameState, stationId: string, bus: EventBus):
   bus.emit({ type: 'sfx', sfx: 'harvest' });
   bus.emit({ type: 'burst', gx: st.gx, gy: st.gy, kind: 'sparkle', color: tea.sparkleColor, count: 12 });
   bus.emit({ type: 'float_text', gx: st.gx, gy: st.gy, text: `+${totalQty} ${tea.name.split(' ')[0]}`, color: tea.sparkleColor });
+  bus.emit({ type: 'state_changed' });
+  return true;
+}
+
+/** Place a manually collected brew onto one empty table, leaving any remainder pending. */
+export function placePendingBrewOnTable(
+  state: GameState,
+  kettleId: string,
+  tableId: string,
+  bus: EventBus,
+): boolean {
+  const kettle = state.stations.find((s) => s.id === kettleId && s.type === 'kettle' && s.kettle);
+  const table = state.stations.find((s) => s.id === tableId && s.type === 'display_table' && s.display);
+  const cup = kettle?.kettle?.pendingCup;
+  if (!kettle?.kettle || !table?.display || !cup || getDisplayQuantity(table) > 0) return false;
+
+  const available = cup.quantity ?? 1;
+  const moveQty = Math.min(available, getDisplayMaxQuantity(table));
+  table.display.slots.push({ ...cup, quantity: moveQty });
+  const remaining = available - moveQty;
+  if (remaining > 0) {
+    kettle.kettle.pendingCup = { ...cup, quantity: remaining };
+    bus.emit({ type: 'toast', text: `${moveQty} placed. Tap another empty table or × to bottle the remaining ${remaining}.`, tone: 'info' });
+  } else {
+    resetKettle(kettle);
+    bus.emit({ type: 'toast', text: `${getTea(cup.teaId).name} placed on the table!`, tone: 'good' });
+  }
+
+  bus.emit({ type: 'sfx', sfx: 'pop' });
+  bus.emit({ type: 'burst', gx: table.gx, gy: table.gy, kind: 'sparkle', color: getTea(cup.teaId).sparkleColor, count: 6 });
+  bus.emit({ type: 'float_text', gx: table.gx, gy: table.gy, text: `Displayed ×${moveQty}!`, color: '#fff2cc' });
+  bus.emit({ type: 'state_changed' });
+  return true;
+}
+
+/** Bottle a pending brew into Stock when the player closes its placement prompt. */
+export function bottlePendingBrew(state: GameState, stationId: string, bus: EventBus): boolean {
+  const kettle = state.stations.find((s) => s.id === stationId && s.type === 'kettle' && s.kettle);
+  const cup = kettle?.kettle?.pendingCup;
+  if (!kettle?.kettle || !cup) return false;
+
+  state.teaInventory.push(cup);
+  resetKettle(kettle);
+  bus.emit({ type: 'sfx', sfx: 'harvest' });
+  bus.emit({ type: 'float_text', gx: kettle.gx, gy: kettle.gy, text: `Bottled ×${cup.quantity ?? 1}`, color: getTea(cup.teaId).sparkleColor });
+  bus.emit({ type: 'toast', text: `${getTea(cup.teaId).name} bottled and added to Stock.`, tone: 'good' });
   bus.emit({ type: 'state_changed' });
   return true;
 }

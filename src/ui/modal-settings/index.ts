@@ -1,4 +1,5 @@
 import type { GameState, UIAction } from '../../contracts/types';
+import { clearAllGameLocalData } from '../../core/storage';
 import { svgClose } from '../icons';
 
 export class SettingsModalView {
@@ -79,6 +80,34 @@ export class SettingsModalView {
       group.append(btn, desc);
       wrap.appendChild(group);
     }
+
+    const dangerLabel = document.createElement('div');
+    dangerLabel.className = 'section-label';
+    dangerLabel.textContent = 'Danger Zone';
+    wrap.appendChild(dangerLabel);
+
+    const dangerGroup = document.createElement('div');
+    dangerGroup.className = 'settings-option';
+    const deleteBtn = document.createElement('button');
+    deleteBtn.className = 'ui-btn settings-danger-btn';
+    deleteBtn.textContent = 'Delete All Local Data';
+    deleteBtn.style.borderColor = '#b3372a';
+    deleteBtn.style.color = '#b3372a';
+    deleteBtn.addEventListener('click', () => {
+      const confirmed = window.confirm(
+        'WARNING: Delete ALL local data?\n\nThis permanently erases your saved game and all local storage for this game in this browser.\n\nThis cannot be undone. Continue?',
+      );
+      if (!confirmed) return;
+      // Scoped to this game's save keys only — the main game and the clone
+      // may share an origin, and each must keep its own save.
+      clearAllGameLocalData();
+      window.location.reload();
+    });
+    const dangerDesc = document.createElement('div');
+    dangerDesc.className = 'item-desc';
+    dangerDesc.textContent = "Erases this game's saved data in this browser (other games are untouched), then restarts fresh. Use after big changes if the save looks broken. Cannot be undone.";
+    dangerGroup.append(deleteBtn, dangerDesc);
+    wrap.appendChild(dangerGroup);
 
     this.bodyEl.appendChild(wrap);
   }

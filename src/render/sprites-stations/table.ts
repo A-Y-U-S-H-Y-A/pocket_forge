@@ -135,7 +135,15 @@ export function drawDisplayTableSprite(
     const tx = cx + off.x * z;
     const ty = cy + off.y * z;
     const tea = getTea(cup.teaId);
-    const cupTex = tea.textureUrl ? getSurfaceTexture(tea.textureUrl, 256) : null;
+    // Stock-stage picture: full bottle >50% remaining, half 34-50%, low <34% (0 is filtered out above).
+    const stockRatio = tea.brewQuantity > 0 ? (cup.quantity ?? 1) / tea.brewQuantity : 1;
+    const stageUrl =
+      stockRatio > 0.5
+        ? tea.textureUrl
+        : stockRatio >= 0.34
+          ? (tea.textureUrlHalf ?? tea.textureUrl)
+          : (tea.textureUrlLow ?? tea.textureUrlHalf ?? tea.textureUrl);
+    const cupTex = stageUrl ? getSurfaceTexture(stageUrl, 256) : null;
 
     if (cupTex) {
       // Crisp, large high-resolution custom tea cup SVG sitting squarely on the tabletop

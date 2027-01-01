@@ -31,7 +31,7 @@ export interface OfflineSummary {
 }
 
 export interface SelectionState {
-  kind: 'none' | 'station' | 'customer' | 'pet' | 'trash';
+  kind: 'none' | 'station' | 'customer' | 'pet' | 'trash' | 'tea';
   id: string | null;
 }
 

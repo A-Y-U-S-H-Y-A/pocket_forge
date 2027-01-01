@@ -16,6 +16,8 @@ import type {
 export interface IngredientDef {
   id: IngredientId;
   name: string;
+  /** Pocket Potions harvestable name; absent when the ingredient has no source plant. */
+  plantName?: string;
   emoji: string;
   growSeconds: number;
   seedCost: number;
@@ -24,6 +26,10 @@ export interface IngredientDef {
   xpReward: number;
   unlockLevel: number;
   textureUrl?: string;
+  /** Optional growing-stage (bud) texture; planter uses it until ripe, then textureUrl (fruit). */
+  textureUrlGrowing?: string;
+  /** Optional small ingredient icon for shop stock cards; falls back to textureUrl, then procedural icon. */
+  iconUrl?: string;
   color: string;
   accentColor: string;
   description: string;
@@ -56,6 +62,11 @@ export interface TeaDef {
   effectId: TeaEffectId;
   effectLabel: string;
   textureUrl?: string;
+  /** Optional stock-stage textures: half = 34-50% of brewed quantity remaining, low = under 34%. Full stock uses textureUrl. */
+  textureUrlHalf?: string;
+  textureUrlLow?: string;
+  /** When true, spellbook cards show the textureUrl picture instead of the procedural cup icon. */
+  useTextureArt?: boolean;
   color: string;
   sparkleColor: string;
   description: string;
@@ -93,9 +104,23 @@ export interface PetDef {
   jadeDrop: number;
   xpDrop: number;
   textureUrl?: string;
+  storeTextureUrl?: string;
+  animation?: PetAnimationDef;
   color: string;
   accentColor: string;
   description: string;
+}
+
+export interface PetAnimationClipDef {
+  frames: string[];
+  frameDurationSec: number;
+  durationSec?: number;
+}
+
+export interface PetAnimationDef {
+  clips: Record<string, PetAnimationClipDef>;
+  idleClip: string;
+  happyClip?: string;
 }
 
 export interface CustomerTypeDef {

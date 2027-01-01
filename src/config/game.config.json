@@ -38,6 +38,11 @@
   },
   "trash": {
     "enabled": true,
+    "textures": [
+      "./textures/trash/spill.svg",
+      "./textures/trash/cup.svg",
+      "./textures/trash/crumbs.svg"
+    ],
     "penaltyEnabled": true,
     "maxCount": 5,
     "penaltyThreshold": 2,
@@ -46,6 +51,10 @@
     "spawnIntervalSec": 8,
     "cleanCoins": 4,
     "cleanXp": 5
+  },
+  "planter": {
+    "potWidth": 64,
+    "potHeight": 55
   },
   "doobers": {
     "enabled": true,
@@ -98,6 +107,10 @@
   },
   "customers": {
     "demandsEnabled": true
+  },
+  "ui": {
+    "itemRibbonEnabled": false,
+    "grandmaPortraitUrl": ""
   },
   "quests": {
     "skipEnabled": true,

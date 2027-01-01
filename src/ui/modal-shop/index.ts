@@ -33,6 +33,7 @@ type ShopTab =
   | 'floor-tiles'
   | 'wall-lines'
   | 'floor-edges'
+  | 'inventory'
   | 'expansion';
 
 const SHOP_TABS: Array<{ id: ShopTab; label: string }> = [
@@ -46,6 +47,7 @@ const SHOP_TABS: Array<{ id: ShopTab; label: string }> = [
   { id: 'floor-tiles', label: 'Floor Tiles' },
   { id: 'wall-lines', label: 'Wall Lines' },
   { id: 'floor-edges', label: 'Floor Edges' },
+  { id: 'inventory', label: 'Inventory' },
   { id: 'expansion', label: 'Expansion' },
 ];
 
@@ -64,7 +66,7 @@ export class ShopModalView {
   constructor(root: HTMLElement, onAction: (action: UIAction) => void) {
     this.onAction = onAction;
     this.backdrop = document.createElement('div');
-    this.backdrop.className = 'modal-backdrop hidden';
+    this.backdrop.className = 'modal-backdrop shop-modal-backdrop hidden';
     this.backdrop.addEventListener('click', (e) => {
       if (e.target === this.backdrop) onAction({ type: 'CLOSE_MODAL' });
     });
@@ -170,13 +172,21 @@ export class ShopModalView {
       }
     } else if (this.activeTab === 'plants') {
       for (const ing of INGREDIENT_LIST) {
+        // Clone data marks plant-less ingredients (Enchanted Amulet: no
+        // harvestable plant in the IPA) with plantName: null — skip only
+        // those. The default data has no plantName fields at all; every
+        // ingredient is a plant there (as in older commits, listed by name).
+        if ((ing.plantName as string | null | undefined) === null) continue;
         const owned = getPlantInventoryCount(state, ing.id);
         const locked = state.level < ing.unlockLevel && owned === 0;
         const canAfford = state.coins >= ing.plantCost;
         grid.appendChild(
           createFlipCard({
-            name: ing.name,
-            artHtml: svgHerb(ing.id, 88),
+            name: ing.plantName ?? ing.name,
+            artHtml:
+              ing.plantName && ing.textureUrl
+                ? `<div class="item-art-img" style="background-image:url('${ing.textureUrl}')"></div>`
+                : svgHerb(ing.id, 88),
             description: 'One-time purchase. Regrows after each harvest (does not stack).',
             ownedText: locked ? `Unlocks At Lvl. ${ing.unlockLevel}` : `You Own: ×${owned}`,
             ribbon: owned > 0 ? 'Owned' : 'Garden',
@@ -209,7 +219,9 @@ export class ShopModalView {
         grid.appendChild(
           createFlipCard({
             name: ing.name,
-            artHtml: svgHerb(ing.id, 88),
+            artHtml: (ing.iconUrl ?? ing.textureUrl)
+              ? `<div class="item-art-img" style="background-image:url('${ing.iconUrl ?? ing.textureUrl}')"></div>`
+              : svgHerb(ing.id, 88),
             description: ing.description,
             ownedText: locked ? `Unlocks At Lvl. ${ing.unlockLevel}` : `You Own: ×${stock}`,
             ribbon: stock > 0 ? 'Owned' : 'Fresh',
@@ -266,7 +278,9 @@ export class ShopModalView {
         grid.appendChild(
           createFlipCard({
             name: p.name,
-            artHtml: svgPet(p.id, 88),
+            artHtml: p.storeTextureUrl
+              ? `<div class="item-art-img" style="background-image:url('${p.storeTextureUrl}')"></div>`
+              : svgPet(p.id, 88),
             description: p.description,
             ownedText: locked ? `Unlocks At Lvl. ${p.unlockLevel}` : `You Own: ×${owned}`,
             ribbon: owned > 0 ? 'Owned' : 'Mascot',
@@ -330,6 +344,120 @@ export class ShopModalView {
                 : undefined,
           }),
         );
+      }
+    } else if (this.activeTab === 'inventory') {
+      // Everything bought but not yet placed, with a Place button each.
+      let ownedTotal = 0;
+      for (const stationType of ['kettle', 'display_table'] as const) {
+        for (const v of getStationVariants(stationType)) {
+          const owned = getStationInventoryCount(state, stationType, v.id);
+          if (owned <= 0) continue;
+          ownedTotal += owned;
+          grid.appendChild(
+            createFlipCard({
+              name: v.name,
+              artHtml: `<div class="item-art-img" style="background-image:url('${v.textureUrl}')"></div>`,
+              description: v.description,
+              ownedText: `In Inventory: ×${owned}`,
+              ribbon: stationType === 'kettle' ? 'Kettle' : 'Table',
+              locked: false,
+              actionLabelHtml: 'Place',
+              actionDisabled: false,
+              actionClass: 'ui-btn-primary',
+              onActionButton: () => this.onAction({ type: 'PLACE_STATION', stationType, variant: v.id }),
+            }),
+          );
+        }
+      }
+      for (const ing of INGREDIENT_LIST) {
+        const owned = getPlantInventoryCount(state, ing.id);
+        if (owned <= 0) continue;
+        ownedTotal += owned;
+        grid.appendChild(
+          createFlipCard({
+            name: ing.plantName ?? ing.name,
+            artHtml:
+              ing.plantName && ing.textureUrl
+                ? `<div class="item-art-img" style="background-image:url('${ing.textureUrl}')"></div>`
+                : svgHerb(ing.id, 88),
+            description: 'One-time purchase. Regrows after each harvest (does not stack).',
+            ownedText: `In Inventory: ×${owned}`,
+            ribbon: 'Plant',
+            locked: false,
+            actionLabelHtml: 'Place',
+            actionDisabled: false,
+            actionClass: 'ui-btn-primary',
+            onActionButton: () => this.onAction({ type: 'PLACE_PLANT', ingredientId: ing.id }),
+          }),
+        );
+      }
+      for (const d of DECOR_LIST) {
+        const owned = getDecorInventoryCount(state, d.id);
+        if (owned <= 0) continue;
+        ownedTotal += owned;
+        grid.appendChild(
+          createFlipCard({
+            name: d.name,
+            artHtml: svgDecor(d.id, 88),
+            description: d.description,
+            ownedText: `In Inventory: ×${owned}`,
+            ribbon: 'Decor',
+            locked: false,
+            actionLabelHtml: 'Place',
+            actionDisabled: false,
+            actionClass: 'ui-btn-primary',
+            onActionButton: () => this.onAction({ type: 'PLACE_DECOR', decorId: d.id }),
+          }),
+        );
+      }
+      for (const p of PET_LIST) {
+        const owned = getPetInventoryCount(state, p.id);
+        if (owned <= 0) continue;
+        ownedTotal += owned;
+        grid.appendChild(
+          createFlipCard({
+            name: p.name,
+            artHtml: p.storeTextureUrl
+              ? `<div class="item-art-img" style="background-image:url('${p.storeTextureUrl}')"></div>`
+              : svgPet(p.id, 88),
+            description: p.description,
+            ownedText: `In Inventory: ×${owned}`,
+            ribbon: 'Mascot',
+            locked: false,
+            actionLabelHtml: 'Place',
+            actionDisabled: false,
+            actionClass: 'ui-btn-primary',
+            onActionButton: () => this.onAction({ type: 'PLACE_PET', petId: p.id }),
+          }),
+        );
+      }
+      for (const slot of ['floor', 'wall', 'edge'] as RoomSurfaceSlot[]) {
+        for (const s of getSurfaceList(slot)) {
+          const stock = getSurfaceInventoryCount(state, slot, s.id);
+          if (stock <= 0) continue;
+          ownedTotal += stock;
+          grid.appendChild(
+            createFlipCard({
+              name: s.name,
+              artHtml: `<div class="item-art-img surface-swatch" style="background-image:url('${getSurfacePreviewUrl(s)}')"></div>`,
+              description: s.description,
+              ownedText: `In Inventory: ×${stock}`,
+              ribbon: slot === 'floor' ? 'Floor' : slot === 'wall' ? 'Wall' : 'Edge',
+              locked: false,
+              actionLabelHtml: 'Paint',
+              actionDisabled: false,
+              actionClass: 'ui-btn-primary',
+              onActionButton: () => this.onAction({ type: 'START_PAINT_SURFACE', slot, styleId: s.id }),
+            }),
+          );
+        }
+      }
+      if (ownedTotal === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'item-card';
+        empty.style.flex = '1 1 auto';
+        empty.innerHTML = `<div class="item-title">Nothing here yet</div><div class="item-desc">Buy something in the shop and it will wait here until you place it.</div>`;
+        grid.appendChild(empty);
       }
     } else if (this.activeTab === 'expansion') {
       const cost = expansionCost(this.lastState);

@@ -13,9 +13,11 @@
 .modal-card {
   position: relative;
   width: min(670px, 95vw);
-  /* Fixed height for every menu so switching modals never resizes the card */
-  height: 82vh;
-  height: 82dvh;
+  /* Fit the content; long menus cap at the viewport and the body scrolls.
+     (A fixed height left short menus half-empty and tall ones clipped.) */
+  height: auto;
+  max-height: 82vh;
+  max-height: 82dvh;
   display: flex;
   flex-direction: column;
   background:
@@ -26,6 +28,23 @@
   border-radius: 16px;
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), inset 0 0 28px rgba(120, 72, 28, 0.22);
   overflow: hidden;
+}
+/* The shop is full-screen by default (mobile); on desktop widths it becomes
+   a centered modal like the other menus — see the min-width block at the end
+   of this file. Full-screen on a tall desktop left a tall strip of empty
+   parchment under the card row. */
+.shop-modal-backdrop { padding: 0; }
+.shop-modal-backdrop .shop-card {
+  box-sizing: border-box;
+  width: 100vw;
+  max-width: none;
+  max-height: none;
+  height: 100vh;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  box-shadow: none;
 }
 
 .modal-header {
@@ -42,6 +61,11 @@
 
 .modal-header h2 {
   margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 4px 26px;
   background: linear-gradient(180deg, var(--ribbon-top) 0%, var(--ribbon-bot) 100%);
   border: 2px solid var(--brass-bright);
@@ -164,10 +188,13 @@
   flex-direction: row;
   flex-wrap: nowrap;
   align-items: stretch;
-  height: 100%;
+  /* Natural card height (row height = tallest card); only as a fallback for
+     very short viewports does the row cap and scroll vertically. */
+  height: auto;
+  max-height: 100%;
   overflow-x: auto;
-  overflow-y: hidden;
-  touch-action: pan-x;
+  overflow-y: auto;
+  touch-action: pan-x pan-y;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   padding-bottom: 4px;
@@ -178,8 +205,20 @@
   flex: 0 0 212px;
   width: 212px;
 }
+@media (max-width: 700px) {
+  .modal-backdrop { padding: calc(8px + var(--sat, 0px)) calc(8px + var(--sar, 0px)) calc(8px + var(--sab, 0px)) calc(8px + var(--sal, 0px)); }
+  .modal-card { width: 96vw; max-height: 94vh; max-height: 94dvh; }
+  .modal-header { padding-top: 8px; padding-bottom: 8px; }
+  .shop-item { flex-basis: min(212px, 72vw); width: min(212px, 72vw); }
+  /* .item-* size overrides live at the end of this file (cascade order) */
+  .shop-item .ui-btn { min-height: 40px; padding: 8px 10px; }
+}
+
 .expansion-scroll {
   height: 100%;
+  /* Single column should not sprawl across the full-screen shop */
+  width: min(460px, 100%);
+  align-self: center;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
@@ -189,6 +228,8 @@
   scrollbar-width: none;
 }
 .expansion-scroll::-webkit-scrollbar { display: none; }
+/* .ui-btn's margin-top:auto would otherwise push this button down the column */
+.expansion-scroll > .ui-btn { margin-top: 0; }
 
 .item-card {
   background: linear-gradient(180deg, #fffaf0 0%, #efe0be 100%);
@@ -257,10 +298,14 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  visibility: hidden;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
+.flip-front { visibility: visible; }
 .flip-back { transform: rotateY(180deg); }
+.shop-item.is-flipped .flip-front { visibility: hidden; }
+.shop-item.is-flipped .flip-back { visibility: visible; }
 @media (prefers-reduced-motion: reduce) {
   .flip-inner { transition: none; }
 }
@@ -349,6 +394,8 @@
 .item-actions {
   display: flex;
   gap: 8px;
+  /* Pin buttons to the bottom of equal-height cards in a row */
+  margin-top: auto;
 }
 .item-actions .ui-btn {
   flex: 1;
@@ -363,6 +410,14 @@
   text-align: left;
   white-space: pre-line;
 }
+.brew-ingredients { display: flex; align-items: center; gap: 7px; min-height: 22px; margin-bottom: 2px; }
+.brew-ingredient { display: inline-flex; align-items: center; gap: 3px; }
+.brew-ingredient img { width: 20px; height: 20px; object-fit: contain; image-rendering: auto; }
+.brew-ingredient span { font-size: 11px; }
+.brew-meta, .brew-price { display: inline-flex; align-items: center; gap: 3px; }
+.brew-meta { flex-wrap: wrap; column-gap: 5px; }
+.brew-price { line-height: 1; vertical-align: middle; }
+.brew-price svg { display: block; width: 14px; height: 14px; flex: 0 0 14px; }
 
 .settings-options {
   display: flex;
@@ -499,4 +554,59 @@
   font-family: var(--font-serif);
   font-weight: 900;
   font-size: 12.5px;
+}
+
+/* Item-size overrides for narrow screens. Kept at the end of the file: the
+   base .item-* rules above would otherwise win the cascade over the earlier
+   max-width block (equal specificity, later rule wins). */
+@media (max-width: 700px) {
+  .item-card { padding: 8px; gap: 5px; }
+  .item-art { min-height: 78px; }
+  .item-art-img { height: 78px; }
+}
+
+/* Short landscape phones (~360-430px tall, 800px+ wide): the width query
+   never fires, so without this the desktop sizes overflow the viewport. */
+@media (max-height: 500px) {
+  .modal-backdrop { padding: calc(6px + var(--sat, 0px)) calc(8px + var(--sar, 0px)) calc(6px + var(--sab, 0px)) calc(8px + var(--sal, 0px)); }
+  .modal-card { max-height: calc(100vh - 12px - var(--sat, 0px) - var(--sab, 0px)); max-height: calc(100dvh - 12px - var(--sat, 0px) - var(--sab, 0px)); }
+  .modal-header { padding-top: 6px; padding-bottom: 6px; }
+  .modal-header h2 { font-size: 16px; padding: 3px 18px; }
+  .modal-body { padding: 8px 10px calc(8px + var(--sab, 0px)); gap: 8px; }
+  .modal-tabs { padding: 0 10px calc(6px + var(--sab, 0px)); }
+  .modal-tab { min-height: 38px; padding: 5px 12px; font-size: 12px; }
+  .shop-item { flex-basis: min(196px, 62vw); width: min(196px, 62vw); }
+  .item-card { padding: 7px; gap: 4px; }
+  .item-art { min-height: 62px; padding: 4px; }
+  .item-art-img { height: 62px; }
+  .item-info-btn { width: 34px; height: 34px; font-size: 15px; }
+  .item-title { font-size: 12.5px; }
+  .item-back-desc { font-size: 13px; padding: 6px 8px; }
+  .shop-item .ui-btn { min-height: 40px; padding: 6px 8px; }
+  .quest-box { padding: 10px; gap: 8px; }
+  .quest-avatar { width: 48px; height: 48px; }
+  .quest-dialogue { font-size: 12.5px; padding: 6px 10px; }
+  .settings-options { gap: 8px; }
+}
+
+/* Whenever the viewport is wide/tall enough that the full-screen shop would
+   leave more empty space below the card row than above it (short landscape
+   phones stay full-screen, where the row fills the height), shrink the shop
+   to a centered modal (like Stock/Quests/Settings) so the slack is split
+   evenly above and below instead of pooling at the bottom. Wider than the
+   670px menus so the four-kettle row fits; height fits content, capped. */
+@media (min-width: 700px) and (min-height: 480px) {
+  .shop-modal-backdrop { padding: calc(20px + var(--sat, 0px)) calc(14px + var(--sar, 0px)) calc(20px + var(--sab, 0px)) calc(14px + var(--sal, 0px)); }
+  .shop-modal-backdrop .shop-card {
+    width: min(960px, 94vw);
+    max-width: none;
+    height: auto;
+    max-height: 82vh;
+    max-height: 82dvh;
+    border: 6px solid var(--wood-dark);
+    outline: 2px solid var(--brass-mid);
+    outline-offset: -4px;
+    border-radius: 16px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), inset 0 0 28px rgba(120, 72, 28, 0.22);
+  }
 }

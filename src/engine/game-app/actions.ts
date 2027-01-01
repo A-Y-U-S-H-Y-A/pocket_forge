@@ -2,8 +2,8 @@ import type { TeaAudioSynth } from '../../audio/synth';
 import type { GameState, UIAction } from '../../contracts/types';
 import type { EventBus } from '../../core/event-bus';
 import { saveGameState } from '../../core/storage';
-import { collectBrew, discardSpoiledBrew, saveSpoiledBrew, speedUpBrew, startBrew, tapMix } from '../../systems/brewing';
-import { applyTeaToCustomer } from '../../systems/customers';
+import { bottlePendingBrew, collectBrew, discardSpoiledBrew, saveSpoiledBrew, speedUpBrew, startBrew, tapMix } from '../../systems/brewing';
+import { getTea } from '../../data/teas';
 import { stockDisplayTable } from '../../systems/displays';
 import {
   buyDecorUnit,
@@ -14,10 +14,11 @@ import {
   getStationInventoryCount,
   recomputeReputation,
   sellStation,
+  putStationInInventory,
   expandGrid,
   toggleShopDoor,
 } from '../../systems/economy';
-import { buyPetUnit, getPetInventoryCount, petMascot, sellPet } from '../../systems/pets';
+import { buyPetUnit, getPetInventoryCount, petMascot, putPetInInventory, sellPet } from '../../systems/pets';
 import { buyIngredient, harvestPlanter, speedUpPlanter, waterPlanter } from '../../systems/planters';
 import { claimQuestReward, skipQuest } from '../../systems/quests';
 import { collectRegister, upgradeRegister } from '../../systems/register';
@@ -81,6 +82,9 @@ export function dispatchUIAction(
     case 'COLLECT_BREW':
       collectBrew(state, action.stationId, bus);
       break;
+    case 'BOTTLE_PENDING_BREW':
+      bottlePendingBrew(state, action.stationId, bus);
+      break;
     case 'SPEEDUP_BREW':
       speedUpBrew(state, action.stationId, bus);
       break;
@@ -91,7 +95,7 @@ export function dispatchUIAction(
       saveSpoiledBrew(state, action.stationId, bus);
       break;
     case 'STOCK_DISPLAY':
-      stockDisplayTable(state, action.stationId, bus, action.cupUid);
+      if (stockDisplayTable(state, action.stationId, bus, action.cupUid)) state.activeModal = 'none';
       break;
     case 'COLLECT_REGISTER':
       collectRegister(state, bus);
@@ -99,30 +103,62 @@ export function dispatchUIAction(
     case 'UPGRADE_REGISTER':
       upgradeRegister(state, bus);
       break;
-    case 'APPLY_TEA_TO_CUSTOMER':
-      if (applyTeaToCustomer(state, action.customerId, action.cupUid, bus)) state.activeModal = 'none';
+    case 'SELECT_TEA': {
+      const cup = state.teaInventory.find((c) => c.uid === action.cupUid);
+      if (!cup) break;
+      state.selected = { kind: 'tea', id: cup.uid };
+      state.activeModal = 'none';
+      bus.emit({ type: 'sfx', sfx: 'pop' });
+      bus.emit({
+        type: 'toast',
+        text: `${getTea(cup.teaId).name} selected — tap an empty table to place it.`,
+        tone: 'info',
+      });
       break;
+    }
     case 'PET_MASCOT':
       petMascot(state, action.petId, bus);
       break;
     case 'CLEAN_TRASH':
       if (cleanTrash(state, action.trashId, bus)) recomputeReputation(state);
       break;
-    // Buy = pay now and hold the item in inventory; Place = put a bag item down (free).
+    // Buy = pay now and immediately start placing the bought item (cancelling
+    // placement leaves it in inventory); Place = put a bag item down (free).
     case 'BUY_STATION':
-      buyStationUnit(state, action.stationType, action.variant, bus);
+      if (buyStationUnit(state, action.stationType, action.variant, bus)) {
+        state.activeModal = 'none';
+        state.decorateMode = true;
+        state.pendingPlacement = {
+          kind: 'buy_station',
+          stationType: action.stationType,
+          stationVariant: action.variant,
+          fromInventory: true,
+        };
+      }
       break;
     case 'BUY_DECOR':
-      buyDecorUnit(state, action.decorId, bus);
+      if (buyDecorUnit(state, action.decorId, bus)) {
+        state.activeModal = 'none';
+        state.decorateMode = true;
+        state.pendingPlacement = { kind: 'buy_decor', decorId: action.decorId, fromInventory: true };
+      }
       break;
     case 'BUY_PLANT':
-      buyPlantUnit(state, action.ingredientId, bus);
+      if (buyPlantUnit(state, action.ingredientId, bus)) {
+        state.activeModal = 'none';
+        state.decorateMode = true;
+        state.pendingPlacement = { kind: 'buy_plant', ingredientId: action.ingredientId, fromInventory: true };
+      }
       break;
     case 'BUY_INGREDIENT':
       buyIngredient(state, action.ingredientId, bus);
       break;
     case 'BUY_PET':
-      buyPetUnit(state, action.petId, bus);
+      if (buyPetUnit(state, action.petId, bus)) {
+        state.activeModal = 'none';
+        state.decorateMode = true;
+        state.pendingPlacement = { kind: 'buy_pet', petId: action.petId, fromInventory: true };
+      }
       break;
     case 'PLACE_STATION':
       if (getStationInventoryCount(state, action.stationType, action.variant) <= 0) {
@@ -174,7 +210,15 @@ export function dispatchUIAction(
       sellPet(state, action.petId, bus);
       break;
     case 'BUY_SURFACE_UNIT':
-      buySurfaceUnit(state, action.slot, action.styleId, action.count, bus);
+      if (buySurfaceUnit(state, action.slot, action.styleId, action.count, bus)) {
+        state.activeModal = 'none';
+        state.decorateMode = true;
+        state.pendingPlacement = {
+          kind: 'paint_surface',
+          surfaceSlot: action.slot,
+          surfaceStyleId: action.styleId,
+        };
+      }
       break;
     case 'START_PAINT_SURFACE':
       state.activeModal = 'none';
@@ -192,6 +236,12 @@ export function dispatchUIAction(
       break;
     case 'SELL_STATION':
       sellStation(state, action.stationId, bus);
+      break;
+    case 'BAG_STATION':
+      putStationInInventory(state, action.stationId, bus);
+      break;
+    case 'BAG_PET':
+      putPetInInventory(state, action.petId, bus);
       break;
     case 'TOGGLE_DOOR':
       toggleShopDoor(state, action.stationId, bus);

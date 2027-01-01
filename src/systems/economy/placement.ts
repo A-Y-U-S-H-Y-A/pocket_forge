@@ -77,7 +77,7 @@ export function buyStationUnit(
   const key = stationInventoryKey(stationType, variant);
   state.stationInventory[key] = (state.stationInventory[key] ?? 0) + 1;
   bus.emit({ type: 'sfx', sfx: 'buy' });
-  bus.emit({ type: 'toast', text: `Bought ${varDef?.name ?? stationType} (in Inventory)`, tone: 'good' });
+  bus.emit({ type: 'toast', text: `Bought ${varDef?.name ?? stationType} — tap a tile to place it!`, tone: 'good' });
   bus.emit({ type: 'state_changed' });
   return true;
 }
@@ -97,7 +97,7 @@ export function buyDecorUnit(state: GameState, decorId: DecorId, bus: EventBus):
   }
   state.decorInventory[decorId] = (state.decorInventory[decorId] ?? 0) + 1;
   bus.emit({ type: 'sfx', sfx: 'buy' });
-  bus.emit({ type: 'toast', text: `Bought ${def.name} (in Inventory)`, tone: 'good' });
+  bus.emit({ type: 'toast', text: `Bought ${def.name} — tap a tile to place it!`, tone: 'good' });
   bus.emit({ type: 'quest_event', goalType: 'buy_decor', targetId: decorId, amount: 1 });
   bus.emit({ type: 'state_changed' });
   return true;
@@ -117,7 +117,7 @@ export function buyPlantUnit(state: GameState, ingredientId: IngredientId, bus: 
   }
   state.plantInventory[ingredientId] = (state.plantInventory[ingredientId] ?? 0) + 1;
   bus.emit({ type: 'sfx', sfx: 'buy' });
-  bus.emit({ type: 'toast', text: `Bought ${ing.name} planter (in Inventory)`, tone: 'good' });
+  bus.emit({ type: 'toast', text: `Bought ${ing.name} planter — tap a tile to place it!`, tone: 'good' });
   bus.emit({ type: 'state_changed' });
   return true;
 }
@@ -483,6 +483,62 @@ export function moveStation(
   st.gx = gx;
   st.gy = gy;
   bus.emit({ type: 'sfx', sfx: 'pop' });
+  bus.emit({ type: 'state_changed' });
+  return true;
+}
+
+/**
+ * Picks a placed station/decor/planter back up into the bag inventory
+ * (the reverse of placing it from inventory). Unlike selling, the item is
+ * kept — it can be placed again from the shop's Inventory tab. Fixtures that
+ * must stay (the shop door, the register) and an occupied kettle can't be bagged.
+ */
+export function putStationInInventory(state: GameState, stationId: string, bus: EventBus): boolean {
+  const idx = state.stations.findIndex((s) => s.id === stationId);
+  if (idx < 0) return false;
+  const st = state.stations[idx];
+  if (st.type === 'register') {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: 'The register is a shop fixture — it stays put!', tone: 'warn' });
+    return false;
+  }
+  if (isDoorStation(st)) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: 'Your shop must have a door!', tone: 'warn' });
+    return false;
+  }
+  if (st.type === 'kettle' && st.kettle?.pendingCup) {
+    bus.emit({ type: 'sfx', sfx: 'error' });
+    bus.emit({ type: 'toast', text: 'Kettle is occupied — place its tea on a table first!', tone: 'warn' });
+    return false;
+  }
+  let name: string = st.type;
+  if (st.type === 'kettle' || st.type === 'display_table') {
+    const varDef = getStationVariant(st.type, st.variant);
+    name = varDef.name;
+    const key = stationInventoryKey(st.type, st.variant);
+    state.stationInventory[key] = (state.stationInventory[key] ?? 0) + 1;
+  } else if (st.type === 'planter') {
+    if (st.planter?.ingredientId) {
+      name = `${getIngredient(st.planter.ingredientId).name} planter`;
+      const key = st.planter.ingredientId;
+      state.plantInventory[key] = (state.plantInventory[key] ?? 0) + 1;
+    } else {
+      name = 'Planter';
+      const key = stationInventoryKey('planter');
+      state.stationInventory[key] = (state.stationInventory[key] ?? 0) + 1;
+    }
+  } else if (st.type === 'decor' && st.decorId) {
+    name = getDecor(st.decorId).name;
+    state.decorInventory[st.decorId] = (state.decorInventory[st.decorId] ?? 0) + 1;
+  }
+  state.stations.splice(idx, 1);
+  if (state.selected.kind === 'station' && state.selected.id === stationId) {
+    state.selected = { kind: 'none', id: null };
+  }
+  recomputeReputation(state);
+  bus.emit({ type: 'sfx', sfx: 'pop' });
+  bus.emit({ type: 'toast', text: `${name} put in Inventory`, tone: 'good' });
   bus.emit({ type: 'state_changed' });
   return true;
 }

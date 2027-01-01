@@ -20,7 +20,7 @@ import { getBrewSpeedupCost, getSpoilSaveCost } from '../../systems/brewing';
 import { getNextRegisterTier, getRegisterTier } from '../../systems/register';
 import { getDisplayQuantity, getDisplayTeaId } from '../../systems/displays';
 import { getSurfaceInventoryCount } from '../../systems/surfaces';
-import { svgJade, svgTeaCup } from '../icons';
+import { svgClose, svgJade, svgTeaCup } from '../icons';
 
 export class ToastsTooltipView {
   private contextBar: HTMLDivElement;
@@ -80,10 +80,18 @@ export class ToastsTooltipView {
 
   render(state: GameState): void {
     const pp = state.pendingPlacement;
+    const selectedStationId = state.selected.kind === 'station' ? state.selected.id : null;
+    const selectedPendingKettle = selectedStationId
+      ? state.stations.find((s) => s.id === selectedStationId && s.type === 'kettle' && s.kettle?.pendingCup)
+      : undefined;
+    const pendingKettle = selectedPendingKettle ?? state.stations.find((s) => s.type === 'kettle' && s.kettle?.pendingCup);
+    const pendingCup = pendingKettle?.kettle?.pendingCup;
     const isWallPlace =
       (pp?.kind === 'buy_decor' && !!pp.decorId && getDecor(pp.decorId).mount === 'wall') ||
       (pp?.kind === 'move_station' && !!pp.movingStationId && !!state.stations.find((s) => s.id === pp.movingStationId)?.wallSide);
-    const hintKey = pp?.kind === 'paint_surface' && pp.surfaceSlot && pp.surfaceStyleId
+    const hintKey = pendingKettle && pendingCup && state.activeModal === 'none' && !state.decorateMode && !state.pendingPlacement
+      ? `tea_place|${pendingKettle.id}|${pendingCup.teaId}|${pendingCup.quantity ?? 1}`
+      : pp?.kind === 'paint_surface' && pp.surfaceSlot && pp.surfaceStyleId
       ? `paint|${pp.surfaceSlot}|${pp.surfaceStyleId}|${getSurfaceInventoryCount(state, pp.surfaceSlot, pp.surfaceStyleId)}|${state.coins}|${state.jade}`
       : isWallPlace
         ? 'wall_placement'
@@ -94,7 +102,18 @@ export class ToastsTooltipView {
             : 'none';
     if (hintKey !== this.lastHintKey) {
       this.lastHintKey = hintKey;
-      if (pp?.kind === 'paint_surface' && pp.surfaceSlot && pp.surfaceStyleId) {
+      if (hintKey.startsWith('tea_place|') && pendingKettle && pendingCup) {
+        const tea = getTea(pendingCup.teaId);
+        this.hintBanner.classList.remove('hidden');
+        this.hintBanner.innerHTML = `<span>Tap an empty table to place <strong>${tea.name} ×${pendingCup.quantity ?? 1}</strong></span>`;
+        const bottle = document.createElement('button');
+        bottle.className = 'ctx-btn danger';
+        bottle.innerHTML = `${svgClose(14)} Bottle to Stock`;
+        bottle.title = 'Bottle this tea into Stock';
+        bottle.setAttribute('aria-label', 'Bottle this tea into Stock');
+        bottle.addEventListener('click', () => this.onAction({ type: 'BOTTLE_PENDING_BREW', stationId: pendingKettle.id }));
+        this.hintBanner.appendChild(bottle);
+      } else if (pp?.kind === 'paint_surface' && pp.surfaceSlot && pp.surfaceStyleId) {
         const def = getSurfaceDef(pp.surfaceSlot, pp.surfaceStyleId);
         const count = getSurfaceInventoryCount(state, pp.surfaceSlot, pp.surfaceStyleId);
         const targetText = pp.surfaceSlot === 'floor' ? 'floor tile' : pp.surfaceSlot === 'wall' ? 'wall line' : 'edge strip';
@@ -124,7 +143,7 @@ export class ToastsTooltipView {
         this.hintBanner.appendChild(cancel);
       } else if (hintKey === 'decorate') {
         this.hintBanner.classList.remove('hidden');
-        this.hintBanner.textContent = 'Decorate Mode — Drag any piece to move, or tap to Move / Sell';
+        this.hintBanner.textContent = 'Decorate Mode — Drag any piece to move, or tap to Move / Bag / Sell';
       } else {
         this.hintBanner.classList.add('hidden');
         this.hintBanner.innerHTML = '';
@@ -194,7 +213,7 @@ export class ToastsTooltipView {
       } else if (st?.type === 'decor' && st.decorId && getDecor(st.decorId).isDoor) {
         structKey += `|door:${st.doorOpen !== false}`;
       } else if (st?.type === 'kettle' && st.kettle) {
-        structKey += `|k:${st.kettle.teaId}:${st.kettle.ready}:${st.kettle.mixAttempted}:${st.kettle.spoiled ? 1 : 0}:${state.jade}`;
+        structKey += `|k:${st.kettle.teaId}:${st.kettle.ready}:${st.kettle.mixAttempted}:${st.kettle.spoiled ? 1 : 0}:${st.kettle.pendingCup?.quantity ?? 0}:${state.jade}`;
         if (!state.decorateMode && st.kettle.teaId && !st.kettle.ready) {
           const tea = getTea(st.kettle.teaId);
           liveLabel = `${tea.name} · ${formatDuration(st.kettle.brewDurationSec - st.kettle.progressSec)}`;
@@ -211,6 +230,9 @@ export class ToastsTooltipView {
     } else if (state.selected.kind === 'customer') {
       const c = state.customers.find((x) => x.id === state.selected.id);
       if (c) structKey += `|c:${c.phase}:${c.desiredTeaId}`;
+    } else if (state.selected.kind === 'tea') {
+      const cup = state.teaInventory.find((x) => x.uid === state.selected.id);
+      structKey += `|tea:${cup?.teaId ?? 'none'}:${cup?.quantity ?? 0}`;
     } else if (state.selected.kind === 'pet') {
       const pet = state.pets.find((x) => x.id === state.selected.id);
       if (pet) {
@@ -264,6 +286,7 @@ export class ToastsTooltipView {
           const open = st.doorOpen !== false;
           this.addBtn(open ? 'Close Door' : 'Open Door', open ? 'honey' : 'jade', () => this.onAction({ type: 'TOGGLE_DOOR', stationId: st.id }));
         } else {
+          this.addBtn('Put in Inventory', 'honey', () => this.onAction({ type: 'BAG_STATION', stationId: st.id }));
           this.addBtn('Sell', 'danger', () => this.onAction({ type: 'SELL_STATION', stationId: st.id }));
         }
         return;
@@ -304,7 +327,10 @@ export class ToastsTooltipView {
         }
       } else if (st.type === 'kettle' && st.kettle) {
         const k = st.kettle;
-        if (!k.teaId) {
+        if (k.pendingCup) {
+          const pendingTea = getTea(k.pendingCup.teaId);
+          lbl.textContent = `${pendingTea.name} ready to place ×${k.pendingCup.quantity ?? 1}`;
+        } else if (!k.teaId) {
           lbl.textContent = 'Magic Kettle';
           this.addBtn('Brew Tea', 'primary', () => this.onAction({ type: 'OPEN_MODAL', modal: 'brew_picker' }));
         } else {
@@ -323,7 +349,7 @@ export class ToastsTooltipView {
             } else {
               lbl.textContent = `${tea.name} Ready`;
             }
-            this.addBtn('Bottle Tea', 'primary', () => this.onAction({ type: 'COLLECT_BREW', stationId: st.id }));
+            this.addBtn('Collect Tea', 'primary', () => this.onAction({ type: 'COLLECT_BREW', stationId: st.id }));
           } else {
             lbl.textContent = `${tea.name} · ${formatDuration(k.brewDurationSec - k.progressSec)}`;
             if (MIX_GAME_ENABLED && !k.mixAttempted) this.addBtn('Stir!', 'honey', () => this.onAction({ type: 'TAP_MIX', stationId: st.id }));
@@ -337,14 +363,8 @@ export class ToastsTooltipView {
         if (curTea) {
           lbl.textContent = `${getTea(curTea as Parameters<typeof getTea>[0]).name} · ×${qty}`;
         } else if (state.teaInventory.length > 0) {
-          const first = state.teaInventory[0];
-          const t = getTea(first.teaId);
           lbl.textContent = 'Empty Table (1 batch)';
-          this.addBtn(
-            `${svgTeaCup(first.teaId, 14)} Place ${t.name.split(' ')[0]} ×${first.quantity ?? 1}`,
-            'primary',
-            () => this.onAction({ type: 'STOCK_DISPLAY', stationId: st.id, cupUid: first.uid }),
-          );
+          this.addBtn('Choose Bottled Tea', 'primary', () => this.onAction({ type: 'OPEN_MODAL', modal: 'inventory' }));
         } else {
           lbl.textContent = 'Empty Table (Bottle a tea)';
           this.addBtn('No Bottled Tea', 'primary', () => {}, true);
@@ -367,13 +387,13 @@ export class ToastsTooltipView {
       lbl.innerHTML = want
         ? `${def.name} · wants ${want.name}`
         : `${def.name} · takes any tea`;
-      if (c.phase === 'browsing' || c.phase === 'waiting_order') {
-        const sorted = [...state.teaInventory].sort((a, b) => (c.desiredTeaId && a.teaId === c.desiredTeaId ? -1 : c.desiredTeaId && b.teaId === c.desiredTeaId ? 1 : 0));
-        sorted.slice(0, 2).forEach((cup) => {
-          const t = getTea(cup.teaId);
-          this.addBtn(`${svgTeaCup(cup.teaId, 14)} Serve ${t.name.split(' ')[0]}`, 'primary', () => this.onAction({ type: 'APPLY_TEA_TO_CUSTOMER', customerId: c.id, cupUid: cup.uid }));
-        });
-      }
+      // Pocket Potions: customers only buy from tables — no serving straight from stock.
+    } else if (state.selected.kind === 'tea') {
+      const cup = state.teaInventory.find((x) => x.uid === state.selected.id);
+      if (!cup) { this.contextBar.classList.add('hidden'); return; }
+      const t = getTea(cup.teaId);
+      lbl.innerHTML = `${t.name} bottled ×${cup.quantity ?? 1}`;
+      this.addBtn('Tap an empty table →', 'primary', () => {}, true);
     } else if (state.selected.kind === 'pet') {
       const pet = state.pets.find((x) => x.id === state.selected.id);
       if (!pet) { this.contextBar.classList.add('hidden'); return; }
@@ -381,6 +401,7 @@ export class ToastsTooltipView {
       lbl.textContent = def.name;
       if (state.decorateMode) {
         this.addBtn('Move', 'primary', () => this.onAction({ type: 'START_MOVE_PET', petId: pet.id }));
+        this.addBtn('Put in Inventory', 'honey', () => this.onAction({ type: 'BAG_PET', petId: pet.id }));
         this.addBtn('Sell', 'danger', () => this.onAction({ type: 'SELL_PET', petId: pet.id }));
         return;
       }

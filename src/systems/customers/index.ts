@@ -126,6 +126,16 @@ export function getMaxCustomers(state: GameState): number {
   return clamp(MAX_CUSTOMERS_BASE + Math.floor(state.reputation / 20), MAX_CUSTOMERS_BASE, MAX_CUSTOMERS_CAP);
 }
 
+/**
+ * Reputation drives how busy the shop feels: well-liked shops draw customers
+ * more often, poorly-liked ones see a trickle. Multiplies the base spawn
+ * interval — ×1.25 at 0 Rep (slow trickle), ×1.0 at 50 Rep, ×0.75 at 100 Rep,
+ * floored at ×0.45 from 160 Rep up (steady foot traffic).
+ */
+export function getCustomerSpawnIntervalMultiplier(state: GameState): number {
+  return clamp(1.25 - state.reputation / 200, 0.45, 1.6);
+}
+
 export function spawnCustomer(state: GameState, bus: EventBus): boolean {
   const door = getShopDoor(state);
   // Customers can only enter through an open door
@@ -210,28 +220,6 @@ function payAndStartEffect(
   bus.emit({ type: 'state_changed' });
 }
 
-export function applyTeaToCustomer(
-  state: GameState,
-  customerId: string,
-  cupUid: string,
-  bus: EventBus,
-): boolean {
-  const customer = state.customers.find((c) => c.id === customerId);
-  if (!customer || (customer.phase !== 'browsing' && customer.phase !== 'waiting_order')) return false;
-  const idx = state.teaInventory.findIndex((c) => c.uid === cupUid);
-  if (idx < 0) return false;
-  const stack = state.teaInventory[idx];
-  const qty = stack.quantity ?? 1;
-  const servedCup: TeaCupItem = { ...stack, quantity: 1 };
-  if (qty <= 1) {
-    state.teaInventory.splice(idx, 1);
-  } else {
-    stack.quantity = qty - 1;
-  }
-  payAndStartEffect(state, customer, servedCup, 1.3, bus);
-  return true;
-}
-
 export function updateCustomers(
   state: GameState,
   dtSec: number,
@@ -245,7 +233,11 @@ export function updateCustomers(
     state.nextCustomerTimer -= dtSec;
     if (state.nextCustomerTimer <= 0) {
       spawnCustomer(state, bus);
-      state.nextCustomerTimer = randomRange(CUSTOMER_SPAWN_MIN_SEC, CUSTOMER_SPAWN_MAX_SEC);
+      const mult = getCustomerSpawnIntervalMultiplier(state);
+      state.nextCustomerTimer = randomRange(
+        CUSTOMER_SPAWN_MIN_SEC * mult,
+        CUSTOMER_SPAWN_MAX_SEC * mult,
+      );
     }
   }
 

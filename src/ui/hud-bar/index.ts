@@ -1,4 +1,4 @@
-import { REGISTER_ENABLED } from '../../contracts/constants';
+import { GRANDMA_PORTRAIT_URL, REGISTER_ENABLED } from '../../contracts/constants';
 import type { GameState, UIAction } from '../../contracts/types';
 import { isFullscreen, toggleFullscreenLandscape } from '../../core/display';
 import { formatCoins } from '../../core/id-gen';
@@ -7,7 +7,7 @@ import { getActiveQuest, isQuestClaimable } from '../../systems/quests';
 import {
   svgCoin,
   svgFullscreen,
-  svgGrandmaPortrait,
+  grandmaPortrait,
   svgJade,
   svgLevelEmblem,
   svgSave,
@@ -63,7 +63,7 @@ export class HudBarView {
     this.medallionBtn = document.createElement('button');
     this.medallionBtn.className = 'quest-medallion';
     this.medallionBtn.title = 'Grandma Willow Quests';
-    this.medallionBtn.innerHTML = svgGrandmaPortrait(52);
+    this.medallionBtn.innerHTML = grandmaPortrait(52, GRANDMA_PORTRAIT_URL);
     this.medallionBadge = document.createElement('span');
     this.medallionBadge.className = 'quest-medallion-badge hidden';
     this.medallionBadge.textContent = '!';
@@ -139,9 +139,7 @@ export class HudBarView {
     this.xpLabel.textContent = xp.isMax ? 'MAX' : `${xp.current}/${xp.needed}`;
     this.repVal.textContent = `${state.reputation} Rep`;
     const pending = REGISTER_ENABLED ? Math.max(0, Math.round(state.registerPendingCoins ?? 0)) : 0;
-    this.coinsVal.textContent = pending > 0
-      ? `${formatCoins(state.coins)} +${formatCoins(pending)}`
-      : formatCoins(state.coins);
+    this.coinsVal.textContent = formatCoins(state.coins);
     this.coinsVal.title = pending > 0 ? `${formatCoins(pending)}c waiting in the register — tap it to collect!` : '';
     this.jadeVal.textContent = formatCoins(state.jade);
     if (state.muted !== this.lastMuted) {

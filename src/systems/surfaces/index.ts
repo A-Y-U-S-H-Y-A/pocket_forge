@@ -94,7 +94,7 @@ export function buySurfaceUnit(
   const cur = getSurfaceInventoryCount(state, slot, styleId);
   setSurfaceInventoryCount(state, slot, styleId, cur + count);
   bus.emit({ type: 'sfx', sfx: 'buy' });
-  bus.emit({ type: 'toast', text: `Bought ${count}× ${def.name} (in Inventory)`, tone: 'good' });
+  bus.emit({ type: 'toast', text: `Bought ${count}× ${def.name} — tap a tile to paint it!`, tone: 'good' });
   return true;
 }
 

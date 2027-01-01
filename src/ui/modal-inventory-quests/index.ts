@@ -1,7 +1,10 @@
 import { QUEST_SKIP_ENABLED } from '../../contracts/constants';
 import type { GameState, UIAction } from '../../contracts/types';
+import { getTea } from '../../data/teas';
+import { getDisplayQuantity } from '../../systems/displays';
 import { getActiveQuest, getQuestSkipCost } from '../../systems/quests';
-import { svgClose, svgCoin, svgGrandmaPortrait, svgJade, svgStar } from '../icons';
+import { GRANDMA_PORTRAIT_URL } from '../../contracts/constants';
+import { grandmaPortrait, svgClose, svgCoin, svgJade, svgStar, svgTeaCup } from '../icons';
 
 export class InventoryQuestsModalView {
   private backdrop: HTMLDivElement;
@@ -37,12 +40,16 @@ export class InventoryQuestsModalView {
   }
 
   render(state: GameState): void {
-    if (state.activeModal !== 'quests') {
+    if (state.activeModal !== 'quests' && state.activeModal !== 'inventory') {
       this.backdrop.classList.add('hidden');
       this.lastKey = '';
       return;
     }
     this.backdrop.classList.remove('hidden');
+    if (state.activeModal === 'inventory') {
+      this.renderStock(state);
+      return;
+    }
 
     const key = `${state.level}|${state.quest.currentIndex}|${state.quest.progress}|${state.quest.completedAll}|${state.jade}`;
     if (key === this.lastKey) return;
@@ -54,7 +61,7 @@ export class InventoryQuestsModalView {
     if (!q) {
       const done = document.createElement('div');
       done.className = 'quest-box';
-      done.innerHTML = `<div class="quest-head"><div class="quest-avatar">${svgGrandmaPortrait(56)}</div><div><div class="item-title">All Quests Complete!</div><p class="quest-dialogue">"Oh my, you truly are a legendary Tea Keeper!"</p></div></div>`;
+      done.innerHTML = `<div class="quest-head"><div class="quest-avatar">${grandmaPortrait(56, GRANDMA_PORTRAIT_URL)}</div><div><div class="item-title">All Quests Complete!</div><p class="quest-dialogue">"Oh my, you truly are a legendary Tea Keeper!"</p></div></div>`;
       this.bodyEl.appendChild(done);
       return;
     }
@@ -64,7 +71,7 @@ export class InventoryQuestsModalView {
     box.className = 'quest-box';
     box.innerHTML = `
       <div class="quest-head">
-        <div class="quest-avatar">${svgGrandmaPortrait(56)}</div>
+        <div class="quest-avatar">${grandmaPortrait(56, GRANDMA_PORTRAIT_URL)}</div>
         <div>
           <div class="item-title">${q.title}</div>
           <div class="item-meta">Progress: ${current} / ${q.required}</div>
@@ -94,6 +101,62 @@ export class InventoryQuestsModalView {
       box.appendChild(skipBtn);
     }
     this.bodyEl.appendChild(box);
+  }
+
+  // Bottled-tea stock view (Pocket Potions inventory): shows every bottled batch.
+  // If opened from an empty table, batches place straight onto it; otherwise
+  // tapping a batch selects it so the next table tap places that exact batch.
+  private renderStock(state: GameState): void {
+    const sel = state.selected;
+    const target =
+      sel.kind === 'station'
+        ? state.stations.find((s) => s.id === sel.id && s.type === 'display_table' && getDisplayQuantity(s) === 0)
+        : undefined;
+    const key = `inv|${target?.id ?? ''}|${sel.kind}:${sel.id ?? ''}|${JSON.stringify(state.teaInventory)}`;
+    if (key === this.lastKey) return;
+    this.lastKey = key;
+
+    this.bodyEl.innerHTML = '';
+    this.titleEl.textContent = 'Bottled Stock';
+
+    if (state.teaInventory.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'item-desc';
+      empty.textContent = 'No bottled tea yet. Bottle a finished brew at a kettle and it will wait here until you place it on a table.';
+      this.bodyEl.appendChild(empty);
+      return;
+    }
+
+    for (const cup of state.teaInventory) {
+      const tea = getTea(cup.teaId);
+      const qty = cup.quantity ?? 1;
+      const unitSell = Math.round((tea.sellPrice + (cup.bonusCoins ?? 0)) * cup.sellMultiplier);
+      const isSelected = sel.kind === 'tea' && sel.id === cup.uid;
+      const box = document.createElement('div');
+      box.className = 'quest-box';
+      box.innerHTML = `
+        <div class="quest-head">
+          <div class="quest-avatar">${svgTeaCup(tea.id, 44)}</div>
+          <div>
+            <div class="item-title">${tea.name}</div>
+            <div class="item-meta">×${qty} bottled · ${unitSell}c ea${cup.bonusCoins ? ` · +${cup.bonusCoins}c bonus` : ''}${cup.quality && cup.quality !== 'normal' ? ` · ${cup.quality}` : ''}</div>
+          </div>
+        </div>
+      `;
+      const btn = document.createElement('button');
+      btn.className = `ui-btn ${target || isSelected ? 'ui-btn-primary' : ''}`;
+      btn.textContent = target ? 'Place on Table' : isSelected ? 'Selected — tap a table' : 'Select for Table';
+      btn.disabled = !target && isSelected;
+      btn.addEventListener('click', () => {
+        if (target) {
+          this.onAction({ type: 'STOCK_DISPLAY', stationId: target.id, cupUid: cup.uid });
+        } else {
+          this.onAction({ type: 'SELECT_TEA', cupUid: cup.uid });
+        }
+      });
+      box.appendChild(btn);
+      this.bodyEl.appendChild(box);
+    }
   }
 
   destroy(): void {

@@ -1,5 +1,5 @@
 import { TeaAudioSynth } from '../../audio/synth';
-import { AUTO_SAVE_INTERVAL_SEC, MIX_GAME_ENABLED } from '../../contracts/constants';
+import { AUTO_SAVE_INTERVAL_SEC, MIX_GAME_ENABLED, TRASH_TEXTURES } from '../../contracts/constants';
 import type { CameraState, GameState, GridPos, SurfaceTarget, UIAction } from '../../contracts/types';
 import { EventBus } from '../../core/event-bus';
 import { clampZoom, isInBounds, screenToGrid } from '../../core/iso-math';
@@ -121,12 +121,10 @@ export class GameApp {
         ...INGREDIENT_LIST.map((i) => i.textureUrl ?? ''),
         ...STATION_VARIANTS.map((v) => v.textureUrl),
         ...DECOR_LIST.map((d) => d.textureUrl ?? ''),
-        ...TEA_LIST.map((t) => t.textureUrl ?? ''),
+        ...TEA_LIST.flatMap((t) => [t.textureUrl ?? '', t.textureUrlHalf ?? '', t.textureUrlLow ?? '']),
         './textures/plants/pot_dry.svg',
         './textures/plants/pot_wet.svg',
-        './textures/trash/spill.svg',
-        './textures/trash/cup.svg',
-        './textures/trash/crumbs.svg',
+        ...TRASH_TEXTURES,
       ].filter(Boolean),
       256,
     );

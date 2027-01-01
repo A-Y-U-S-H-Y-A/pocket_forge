@@ -1,11 +1,22 @@
 import type { TrashEntity } from '../../contracts/types';
+import { TRASH_TEXTURES } from '../../contracts/constants';
 import { drawCenteredSprite, getSurfaceTexture } from '../room/textures';
 
-const TRASH_TEX: Record<TrashEntity['kind'], string> = {
+const DEFAULT_TRASH_TEX: Record<TrashEntity['kind'], string> = {
   spill: './textures/trash/spill.svg',
   cup: './textures/trash/cup.svg',
   crumbs: './textures/trash/crumbs.svg',
 };
+
+function getTrashTextureUrl(trash: TrashEntity): string {
+  if (TRASH_TEXTURES.length === 0) return DEFAULT_TRASH_TEX[trash.kind];
+
+  // Keep a stable choice for each piece of trash without adding another field
+  // to the persisted entity shape. This lets a configured pool contain any
+  // number of SVG/PNG/WebP assets.
+  const seed = Math.abs(trash.gx * 31 + trash.gy * 17 + trash.spawnedAt);
+  return TRASH_TEXTURES[seed % TRASH_TEXTURES.length];
+}
 
 export function drawTrash(
   ctx: CanvasRenderingContext2D,
@@ -15,10 +26,10 @@ export function drawTrash(
   z: number,
   timeSec: number,
 ): void {
-  const tex = getSurfaceTexture(TRASH_TEX[trash.kind], 160);
+  const tex = getSurfaceTexture(getTrashTextureUrl(trash), 160);
   if (tex) {
-    const w = trash.kind === 'spill' ? 40 * z : 34 * z;
-    const h = trash.kind === 'cup' ? 28 * z : 24 * z;
+    const w = 40 * z;
+    const h = w * (tex.height / tex.width);
     drawCenteredSprite(ctx, tex, cx, cy + 4 * z, w, h, 0.55);
   } else if (trash.kind === 'spill') {
     ctx.fillStyle = 'rgba(72, 138, 102, 0.78)';

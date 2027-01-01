@@ -65,13 +65,14 @@ export type UIAction =
   | { type: 'START_BREW'; stationId: string; teaId: TeaId }
   | { type: 'TAP_MIX'; stationId: string }
   | { type: 'COLLECT_BREW'; stationId: string }
+  | { type: 'BOTTLE_PENDING_BREW'; stationId: string }
   | { type: 'DISCARD_SPOILED_BREW'; stationId: string }
   | { type: 'SAVE_SPOILED_BREW'; stationId: string }
   | { type: 'SPEEDUP_BREW'; stationId: string }
   | { type: 'STOCK_DISPLAY'; stationId: string; cupUid?: string }
   | { type: 'COLLECT_REGISTER' }
   | { type: 'UPGRADE_REGISTER' }
-  | { type: 'APPLY_TEA_TO_CUSTOMER'; customerId: string; cupUid: string }
+  | { type: 'SELECT_TEA'; cupUid: string }
   | { type: 'PET_MASCOT'; petId: string }
   | { type: 'CLEAN_TRASH'; trashId: string }
   | { type: 'BUY_STATION'; stationType: StationBuyId; variant?: string }
@@ -89,6 +90,8 @@ export type UIAction =
   | { type: 'START_PAINT_SURFACE'; slot: RoomSurfaceSlot; styleId: string }
   | { type: 'START_MOVE_STATION'; stationId: string }
   | { type: 'SELL_STATION'; stationId: string }
+  | { type: 'BAG_STATION'; stationId: string }
+  | { type: 'BAG_PET'; petId: string }
   | { type: 'TOGGLE_DOOR'; stationId: string }
   | { type: 'EXPAND_GRID' }
   | { type: 'CLAIM_QUEST' }

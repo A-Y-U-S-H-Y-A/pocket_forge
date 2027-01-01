@@ -1,4 +1,4 @@
-import { PALETTE, WATERING_ENABLED } from '../../contracts/constants';
+import { PALETTE, PLANTER_POT_HEIGHT, PLANTER_POT_WIDTH, WATERING_ENABLED } from '../../contracts/constants';
 import type { PlanterData } from '../../contracts/types';
 import { getIngredient } from '../../data/ingredients';
 import { drawCenteredSprite, getSurfaceTexture } from '../room/textures';
@@ -32,7 +32,7 @@ export function drawPlanterSprite(
     256,
   );
   if (potTex) {
-    drawCenteredSprite(ctx, potTex, cx, cy + 14 * z, 64 * z, 55 * z, 0.86);
+    drawCenteredSprite(ctx, potTex, cx, cy + 14 * z, PLANTER_POT_WIDTH * z, PLANTER_POT_HEIGHT * z, 0.86);
   } else {
   // Ground AO shadow
   ctx.fillStyle = 'rgba(38, 16, 6, 0.34)';
@@ -101,7 +101,8 @@ export function drawPlanterSprite(
   const ratio = Math.max(0, Math.min(1, planter.progressSec / Math.max(0.1, planter.growDurationSec)));
   const sway = Math.sin(timeSec * 3 + cx * 0.05) * (planter.ready ? 3 : 1.2) * z;
 
-  const herbTex = ing.textureUrl ? getSurfaceTexture(ing.textureUrl, 256) : null;
+  const herbTexUrl = planter.ready ? ing.textureUrl : (ing.textureUrlGrowing ?? ing.textureUrl);
+  const herbTex = herbTexUrl ? getSurfaceTexture(herbTexUrl, 256) : null;
   if (herbTex) {
     const scale = 0.42 + ratio * 0.62;
     drawCenteredSprite(ctx, herbTex, cx + sway * 0.5, cy - 14 * z, 46 * scale * z, 46 * scale * z, 0.9);

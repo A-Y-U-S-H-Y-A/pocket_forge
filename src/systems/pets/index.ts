@@ -26,7 +26,7 @@ export function buyPetUnit(state: GameState, petId: PetId, bus: EventBus): boole
   }
   state.petInventory[petId] = (state.petInventory[petId] ?? 0) + 1;
   bus.emit({ type: 'sfx', sfx: 'buy' });
-  bus.emit({ type: 'toast', text: `Bought ${def.name} (in Inventory)`, tone: 'good' });
+  bus.emit({ type: 'toast', text: `Bought ${def.name} — tap a tile to place it!`, tone: 'good' });
   bus.emit({ type: 'quest_event', goalType: 'buy_pet', targetId: petId, amount: 1 });
   bus.emit({ type: 'state_changed' });
   return true;
@@ -105,6 +105,23 @@ export function movePet(state: GameState, entityId: string, gx: number, gy: numb
   pet.targetGx = gx;
   pet.targetGy = gy;
   bus.emit({ type: 'sfx', sfx: 'pop' });
+  bus.emit({ type: 'state_changed' });
+  return true;
+}
+
+/** Picks a placed mascot back up into the bag inventory (reverse of placing). */
+export function putPetInInventory(state: GameState, entityId: string, bus: EventBus): boolean {
+  const idx = state.pets.findIndex((p) => p.id === entityId);
+  if (idx < 0) return false;
+  const pet = state.pets[idx];
+  state.petInventory[pet.petId] = (state.petInventory[pet.petId] ?? 0) + 1;
+  state.pets.splice(idx, 1);
+  if (state.selected.kind === 'pet' && state.selected.id === entityId) {
+    state.selected = { kind: 'none', id: null };
+  }
+  recomputeReputation(state);
+  bus.emit({ type: 'sfx', sfx: 'pop' });
+  bus.emit({ type: 'toast', text: `${getPet(pet.petId).name} put in Inventory`, tone: 'good' });
   bus.emit({ type: 'state_changed' });
   return true;
 }

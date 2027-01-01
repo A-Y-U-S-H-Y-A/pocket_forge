@@ -4,6 +4,38 @@ import { getDecor } from '../../data/decor';
 import { isWallDecorStation } from '../../systems/economy';
 import { hitTestSurfaceTarget } from '../room/hit';
 
+/**
+ * Planter hit area follows the drawn sprite — pot body, growth-scaled herb
+ * canopy, and the timer/ready badge — instead of the shared station rectangle.
+ * The rectangle (84x86) is far wider than the pot's opaque pixels (~44 wide),
+ * so clicks in the transparent corners around a pot landed on it and, in a
+ * tight grid, front pots stole clicks meant for the pots behind them.
+ * Coordinates are in unscaled units relative to the tile centre (p).
+ */
+function hitPlanter(
+  sx: number,
+  sy: number,
+  p: { x: number; y: number },
+  z: number,
+  planter: GameState['stations'][number]['planter'],
+): boolean {
+  const dx = (sx - p.x) / z;
+  const dy = (sy - p.y) / z;
+  // Pot body: ellipse over the soil diamond + tapered faces (approx x±22, y -1..36).
+  if ((dx / 25) ** 2 + ((dy - 16) / 23) ** 2 <= 1) return true;
+  if (!planter?.ingredientId) return false;
+  // Herb canopy: drawn size is 46 * (0.42 + ratio * 0.62), centred at cy - 14.
+  // Two ellipses (upper bloom/top leaves + lower leaves) leave the transparent
+  // corners beside the foliage — where a neighbour's pot shows through — alone.
+  const ratio = Math.max(0, Math.min(1, planter.progressSec / Math.max(0.1, planter.growDurationSec)));
+  const scale = 0.42 + ratio * 0.62;
+  if ((dx / (14 * scale)) ** 2 + ((dy + 20) / (13 * scale)) ** 2 <= 1) return true;
+  if ((dx / (18 * scale)) ** 2 + ((dy + 6) / (11 * scale)) ** 2 <= 1) return true;
+  // Timer badge (r9.5 at cy - 50) / ready star (r9.5 at cy - 55, bobbing).
+  if (Math.hypot(dx, dy + 52) <= 13) return true;
+  return planter.ready && Math.hypot(dx - 12, dy + 46) <= 7;
+}
+
 export function hitTestScene(
   state: GameState,
   sx: number,
@@ -73,7 +105,10 @@ export function hitTestScene(
     const isWalkableDecor = st.type === 'decor' && !!st.decorId && getDecor(st.decorId).walkable;
     if (isWalkableDecor && !state.decorateMode) continue;
     const p = gridToScreen(st.gx, st.gy, viewWidth, viewHeight, camera);
-    const hitBox = Math.abs(sx - p.x) <= 42 * z && sy >= p.y - 66 * z && sy <= p.y + 20 * z;
+    const hitBox =
+      st.type === 'planter'
+        ? hitPlanter(sx, sy, p, z, st.planter)
+        : Math.abs(sx - p.x) <= 42 * z && sy >= p.y - 66 * z && sy <= p.y + 20 * z;
     const g = screenToGrid(sx, sy, viewWidth, viewHeight, camera);
     const hitTile = state.decorateMode && g.gx === st.gx && g.gy === st.gy;
     if (hitBox || hitTile) {
